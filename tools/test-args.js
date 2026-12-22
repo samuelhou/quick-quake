@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// 从 quick-quake.hta 里抽出 MODES / BOT_NAMES / buildArgs，对 12 种模式 × insta 开关做参数拼装回归。
+// 用法：node tools/test-args.js      （不需要浏览器，不碰游戏）
+const fs = require('fs');
+const path = require('path');
+
+const hta = path.join(__dirname, '..', 'quick-quake.hta');
+const src = fs.readFileSync(hta, 'utf8');
+
+function grabArr(name) {
+  const re = new RegExp('var ' + name + '\\s*=[\\s\\S]*?\\n\\];', 'm');
+  const m = src.match(re);
+  if (!m) throw new Error('抽不到 ' + name + '，quick-quake.hta 结构改过？');
+  return m[0];
+}
+const fn = (src.match(/function buildArgs[\s\S]*?\n\}/) || [''])[0];
+if (!fn) throw new Error('抽不到 buildArgs');
+
+const ctx = {};
+new Function('exports',
+  [grabArr('MODES'), grabArr('BOT_NAMES'), fn,
+   'exports.MODES = MODES; exports.BOT_NAMES = BOT_NAMES; exports.buildArgs = buildArgs;'].join('\n')
+)(ctx);
+const { MODES, BOT_NAMES, buildArgs } = ctx;
+
+let fail = 0;
+const eq = (cond, msg) => { if (!cond) { console.log('  FAIL ' + msg); fail++; } };
+
+console.log(`模式 ${MODES.length}: ${MODES.map(m => m.id).join(' ')}`);
+console.log(`bot 名单 ${BOT_NAMES.length}: ${BOT_NAMES[0]} … ${BOT_NAMES[BOT_NAMES.length - 1]}`);
+
+for (const mode of MODES) {
+  for (const insta of [false, true]) {
+    const tag = mode.id + (insta ? '/insta' : '');
+    const s = buildArgs({ mode, map: 'aerowalk', bots: 7, skill: 3, insta, extra: '+set timelimit 10' });
+    const count = mode.race ? 0 : (mode.duel ? 1 : 7);
+    const slots = Math.min(16, Math.max(4, count + 1));
+    const iMap = s.indexOf('+map');
+
+    eq(+s.match(/\+set sv_maxclients (\d+)/)[1] === slots, `${tag} sv_maxclients 应为 ${slots}`);
+    eq((s.match(/\+addbot/g) || []).length === count, `${tag} addbot 应为 ${count} 条`);
+    eq(/\+map aerowalk \w+/.exec(s)[0].split(' ')[2] === mode.id, `${tag} +map 尾部模式 id`);
+    eq(s.indexOf('+set timelimit 10') > 0 && s.indexOf('+set timelimit 10') < iMap, `${tag} 追加参数在 +map 之前`);
+    if (count > 0) eq(s.lastIndexOf('+addbot') > iMap, `${tag} addbot 在 +map 之后`);
+    eq(s.trim().endsWith(mode.id) === (count === 0), `${tag} 结尾`);
+
+    // 内置 cvar 不许重复（用户 extra 与内置重名是设计内行为：后写的赢）
+    const keys = [...s.slice(0, iMap).matchAll(/\+set (\w+)/g)].map(m => m[1]);
+    const dup = keys.filter((k, i) => keys.indexOf(k) !== i && k !== 'timelimit');
+    eq(dup.length === 0, `${tag} 内置 cvar 重复: ${dup.join(',')}`);
+
+    if (insta) {
+      eq(/\+set g_instagib 1/.test(s) && /\+set g_startingWeapons 65/.test(s), `${tag} insta 参数齐全`);
+      eq(/\+set g_loadout 0/.test(s) && !/\+set g_loadout 1/.test(s), `${tag} insta 关掉 loadout`);
+    } else {
+      eq(/\+set dmflags 0/.test(s) && /\+set timelimit 0/.test(s) &&
+         /\+set fraglimit 30/.test(s) && /\+set g_loadout 1/.test(s), `${tag} 非 insta 四条自愈`);
+      eq(!/\+set g_instagib/.test(s), `${tag} 非 insta 不带 g_instagib`);
+    }
+    if (mode.id === 'ft') eq(/\+set g_freeze 1/.test(s) && /\+set g_gametype 9/.test(s), `${tag} freeze 专用参数`);
+    if (mode.team && count > 1) {
+      const teams = [...s.matchAll(/\+addbot \S+ \d+ ([RBF])/g)].map(m => m[1]);
+      eq(teams.every(t => t === 'R' || t === 'B'), `${tag} 队伍标记 ${teams.join('')}`);
+      eq(teams[0] !== teams[1], `${tag} 两队交替`);
+    }
+  }
+}
+
+const ffa = MODES.find(m => m.id === 'ffa');
+eq(/sv_maxclients 16/.test(buildArgs({ mode: ffa, map: 'x', bots: 20, skill: 1, insta: false })), 'bot 过多夹到 16 槽');
+eq(/sv_maxclients 4/.test(buildArgs({ mode: ffa, map: 'x', bots: 0, skill: 1, insta: false })), 'bot 过少夹到 4 槽');
+eq((buildArgs({ mode: ffa, map: 'x', bots: 10, skill: 5, insta: true }).match(/\+addbot/g) || []).length === 10, '10 bot 全量展开');
+eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, insta: false })), '难度原样进参数');
+
+console.log(fail ? `\n${fail} 项失败` : '\nALL PASS（12 模式 × insta 开关 + 边界）');
+process.exit(fail ? 1 : 0);

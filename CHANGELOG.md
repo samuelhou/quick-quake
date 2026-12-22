@@ -1,5 +1,25 @@
 # 变更记录
 
+## 1.1.9 — 2026-12-23
+
+**新增**
+
+- 界面右上角显示自身版本：`v1.1.9 · APPID 282440`。之前那里只有 APPID，手上开着哪个构建全靠记；`hta:application` 的 `version` 也从 `"1.1"` 起就没动过。
+- `tools/bump.sh <major.minor.patch>`：版本号只写在 `quick-quake.hta` 两处（`hta:application version` 与 `var VERSION`），界面从 `var VERSION` 读，不再有两份互不相干的手写值。
+- `tools/test-args.js`：参数回归脚本。从 HTA 里直接抽 `MODES` / `BOT_NAMES` / `buildArgs` 跑，12 种模式 × insta 开关共 24 组，外加槽位夹取、队伍交替、难度透传、内置 cvar 不重复。以前这些是临时粘在 node 里的一次性脚本，这次落盘。
+
+**文档**
+
+- `docs/images/ui.png` 换成 1240×900 的当前界面截图（7 bot、缩略图已铺满、「已生成 QL FFA aerowalk.lnk」）。
+- README 补「发版」小节与 `tools/` 目录。
+
+**验证**
+
+- 7 bot 回归：`.lnk` 读回 `-applaunch 282440`、`sv_maxclients 8`、7 条 `+addbot`。
+- `node tools/test-args.js` → `ALL PASS（12 模式 × insta 开关 + 边界）`。
+- JS 语法 `node --check` 通过；`bump.sh` 在副本上改到 9.9.9 正常，参数不合法时报用法并退 1。
+- 1.1.9 界面实测：右上角显示 `v1.1.9 · APPID 282440`，149 张地图、174 张预览正常贴出。
+
 ## 1.1.8 — 2026-12-23
 
 **新增**

@@ -84,12 +84,36 @@ quick-quake/
 ├── quick-quake.hta         # 工具本体，单文件，无依赖
 ├── README.md
 ├── CHANGELOG.md
+├── tools/
+│   ├── bump.sh             # 改版本号：只改 HTA 里两处，界面从它读
+│   └── test-args.js        # 参数回归：12 模式 × insta，node 直接跑
 └── docs/
     ├── 01-参数参考.md       # 每条 cvar 的作用、默认值、是否 archived
     ├── 02-排障.md           # 按现象查原因
     ├── 03-引擎机制.md       # 赛前阶段、archived、启动通道、地图枚举
     └── images/ui.png
 ```
+
+## 自测
+
+```bash
+node tools/test-args.js
+# 模式 12: ffa duel tdm ca ctf oneflag ft dom har ad rr race
+# ALL PASS（12 模式 × insta 开关 + 边界）
+```
+
+脚本从 `quick-quake.hta` 里直接抽 `MODES` / `BOT_NAMES` / `buildArgs` 来跑，不复制一份逻辑，改了拼参代码它会立刻报错。它只覆盖「参数拼得对不对」，进游戏能不能开打是另一回事。
+
+## 发版
+
+```bash
+tools/bump.sh 1.2.0                       # 改 version 与 var VERSION
+# 手写 CHANGELOG 一节，然后
+git add -A && git commit -m '1.2.0: …' && git tag v1.2.0
+git archive v1.2.0 -o quick-quake-1.2.0.zip
+```
+
+界面右上角 `v1.1.9 · APPID 282440` 读的就是 `var VERSION`，别在两处各写一遍。
 
 ## 环境
 

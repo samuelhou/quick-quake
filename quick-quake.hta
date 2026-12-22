@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.1"
+    version="1.1.9"
 />
 <style>
 * { box-sizing: border-box; }
@@ -263,7 +263,7 @@ button.btn-ghost:active { background: #091620; }
 <div id="head">
     <div id="brand"><span class="q1">QUICK</span><span class="q2">-QUAKE</span></div>
     <div id="sub">Quake Live launcher &nbsp;·&nbsp; 一键开打 &nbsp;·&nbsp; steam.exe -applaunch</div>
-    <div id="tag">APPID <b>282440</b></div>
+    <div id="tag"><b id="ver">v-</b> &nbsp;·&nbsp; APPID <b>282440</b></div>
 </div>
 
 <div id="wrap">
@@ -380,6 +380,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
+var VERSION = "1.1.9";
 var APPID = "282440";
 var STEAM_DEFAULT = "C:\\Program Files (x86)\\Steam\\steam.exe";
 
@@ -486,6 +487,7 @@ function init() {
     }
     sel.value = "0";
 
+    $("ver").innerHTML = "v" + VERSION;
     $("steamPath").value = guessSteam();
 
     buildTags();
