@@ -63,6 +63,18 @@ for (const mode of MODES) {
       eq(teams.every(t => t === 'R' || t === 'B'), `${tag} 队伍标记 ${teams.join('')}`);
       eq(teams[0] !== teams[1], `${tag} 两队交替`);
     }
+
+    // 玩家自动落地尾巴：+wait N +team X 两次，X 为 F（非组队）或人少的一队（组队）
+    if (mode.race) {
+      eq(!/\+team/.test(s) && !/\+wait/.test(s), `${tag} race 不挂 team 尾巴`);
+    } else {
+      const tail = [...s.matchAll(/\+wait (\d+) \+team (\w)/g)];
+      eq(tail.length === 2, `${tag} team 尾巴应为 2 段，实际 ${tail.length}`);
+      const want = mode.team ? 'B' : 'F';   // 7 个 bot：R×4 / B×3，玩家补 B
+      eq(tail.every(t => t[2] === want), `${tag} 玩家应进 ${want}，实际 ${tail.map(t => t[2]).join('')}`);
+      eq(s.trim().endsWith('+team ' + want), `${tag} 尾巴收在 +team`);
+      eq(s.indexOf('+wait') > s.lastIndexOf('+addbot'), `${tag} team 尾巴在所有 addbot 之后`);
+    }
   }
 }
 

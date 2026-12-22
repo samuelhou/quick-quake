@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.2.0"
+    version="1.2.1"
 />
 <style>
 * { box-sizing: border-box; }
@@ -465,7 +465,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.2.0";
+var VERSION = "1.2.1";
 var INSTA = false;
 var ALLMAPS = true;
 var APPID = "282440";
@@ -1632,6 +1632,21 @@ function buildArgs(o) {
         var nm = BOT_NAMES[i % BOT_NAMES.length];
         var team = o.mode.team ? (i % 2 === 0 ? "R" : "B") : "F";
         a.push("+addbot " + nm + " " + o.skill + " " + team);
+    }
+
+    // 玩家自动落地：+map 之后客户端还没连上，这时直接 team 是空转，
+    // 会停在 JOIN MATCH（选枪/观战）那一屏。用 wait 把 team 延到连上之后，两次覆盖冷启动。
+    if (!o.mode.race) {
+        var pteam = "F";
+        if (o.mode.team) {
+            var nr = 0, nb = 0;
+            for (var k = 0; k < count; k++) { if (k % 2 === 0) nr++; else nb++; }
+            pteam = (nb < nr) ? "B" : "R";   // 玩家补人少的一边
+        }
+        a.push("+wait 120");
+        a.push("+team " + pteam);
+        a.push("+wait 180");
+        a.push("+team " + pteam);
     }
 
     return a.join(" ");

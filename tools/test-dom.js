@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// 界面自检：HTA 里 JS 引用的每个元素 id 都得真在 body 里，onclick 里点名的函数都得真被定义。
+// 1.2.0 就是这么翻车的：重排界面时漏了 <input id="skill">，getOpts() 抛异常，
+// init() 在 updatePreview() 处半路停摆，界面看着像「什么都没发生」。这类问题静态就能查出来。
+//
+//   node tools/test-dom.js
+
+const fs = require('fs');
+const path = require('path');
+
+const file = process.argv[2] || path.join(__dirname, '..', 'quick-quake.hta');
+const src = fs.readFileSync(file, 'utf8');
+
+const jsStart = src.indexOf('<script language="JScript">');
+const jsEnd = src.lastIndexOf('</script>');
+const js = src.slice(jsStart, jsEnd);
+const html = src.slice(0, jsStart);
+
+const fail = [];
+
+// 1) HTML 里的 id
+const ids = new Set();
+for (const m of html.matchAll(/\bid="([^"]+)"/g)) ids.add(m[1]);
+
+// 2) JS 里 $(...) / getElementById(...) 引用的 id（跳过拼出来的）
+const used = new Set();
+for (const m of js.matchAll(/\$\("([A-Za-z0-9_]+)"\)/g)) used.add(m[1]);
+for (const m of js.matchAll(/getElementById\("([A-Za-z0-9_]+)"\)/g)) used.add(m[1]);
+
+// 运行时才建的节点：renderList 里 innerHTML 造出来的
+const runtime = new Set(['row_direct']);
+for (const m of js.matchAll(/id=\\?"([A-Za-z0-9_]+)\\?"/g)) runtime.add(m[1]);
+
+const missing = [...used].filter((id) => !ids.has(id) && !runtime.has(id)).sort();
+if (missing.length) fail.push('JS 引用了不存在的 id：' + missing.join(', '));
+
+// 3) onclick="fn(...)" 里的函数名
+const handlers = new Set();
+for (const m of html.matchAll(/on(?:click|change|keyup|input)="([A-Za-z0-9_]+)\(/g)) handlers.add(m[1]);
+
+const defined = new Set();
+for (const m of js.matchAll(/function\s+([A-Za-z0-9_]+)\s*\(/g)) defined.add(m[1]);
+
+const undef = [...handlers].filter((f) => !defined.has(f)).sort();
+if (undef.length) fail.push('onclick 指向未定义的函数：' + undef.join(', '));
+
+// 4) 版本号两处一致
+const v1 = (src.match(/version="([\d.]+)"/) || [])[1];
+const v2 = (src.match(/var VERSION = "([\d.]+)"/) || [])[1];
+if (!v1 || v1 !== v2) fail.push(`版本号不一致：hta:application=${v1} var VERSION=${v2}`);
+
+// 5) 主通道只走 -applaunch
+if (!/"-applaunch "\s*\+\s*APPID/.test(js)) fail.push('没找到 -applaunch 拼装');
+if (/steam:\/\//.test(js)) fail.push('代码里还有 steam:// 通道');
+
+console.log(`元素 id: ${ids.size} 个，JS 引用 ${used.size} 个，onclick 处理函数 ${handlers.size} 个，函数定义 ${defined.size} 个`);
+
+if (fail.length) {
+  for (const f of fail) console.log('FAIL ' + f);
+  process.exit(1);
+}
+console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道）');

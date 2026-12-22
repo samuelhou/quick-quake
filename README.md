@@ -15,10 +15,12 @@ steam.exe -applaunch <AppID> [任意参数]
 这条命令把后面的参数原样传给游戏。Quake Live 用 idTech 的控制台语法，带 `+` 前缀的命令按顺序执行，于是只要把它们串在命令行上，游戏一启动就自动跑完：
 
 ```
-"C:\Program Files (x86)\Steam\steam.exe" -applaunch 282440 +set bot_enable 1 ... +map campgrounds ffa +addbot keel 3 F
+"C:\Program Files (x86)\Steam\steam.exe" -applaunch 282440 +set bot_enable 1 ... +map campgrounds ffa +addbot keel 3 F +wait 120 +team F +wait 180 +team F
 ```
 
 工具只做一件事：把界面上的选择拼成这一条命令行，写进 `.lnk` 的 `Arguments` 字段，或者直接 `Run` 出去。
+
+末尾那组 `+wait … +team …` 是让玩家自动落地用的：`+map` 一执行就返回，客户端这时还没连上，`team` 发早了是空转，人会停在 `JOIN MATCH` 那一屏。`wait` 按帧计，延后到连上再入队；写两段是为了覆盖冷启动。组队模式下这里填的是人少的那一队，非组队填 `F`。
 
 ## 快速开始
 
@@ -71,6 +73,8 @@ Steam 路径默认取 `C:\Program Files (x86)\Steam\steam.exe`，不对再去 `A
 - **Steam 必须在运行**（托盘也算）。Steam 没启动时 `-applaunch` 的命令被丢弃，表现是只把 Steam 主窗口拉到前台。
 - **游戏要先关着**。QL 已经在跑时，Steam 一般只切窗口，参数丢弃。
 - **地图必须是本地已有的**，否则游戏退回主菜单而不是报错。
+- 落地走的是自动入队，跳过 `JOIN MATCH` 的选枪界面，出生装备是默认那套。
+- `race` 目前带普通竞技图会退回主菜单，需要专门的竞速图，还没细查。
 - 部分 cvar 带 archived 标记，会写回配置、跨次启动生效；工具在两个分支里显式给值避免互相污染，历史残留要手动清一次，见排障文档。
 - 第一次启动要扫一遍 `baseq3` 下的 pk3（GB 级），0.8s 左右，之后走缓存毫秒级；缓存位置见排障文档。
 - 找不到 Quake Live 目录时，地图列表回落到内置清单，且没有预览图。
@@ -84,7 +88,8 @@ quick-quake/
 ├── CHANGELOG.md
 ├── tools/
 │   ├── bump.sh             # 改版本号：只改 HTA 里两处，界面从它读
-│   └── test-args.js        # 参数回归：12 模式 × insta，node 直接跑
+│   ├── test-args.js        # 参数回归：12 模式 × insta，node 直接跑
+│   └── test-dom.js         # 静态自检：id / onclick / 版本号 / 启动通道
 └── docs/
     ├── 01-参数参考.md       # 每条 cvar 的作用、默认值、是否 archived
     ├── 02-排障.md           # 按现象查原因
@@ -98,9 +103,12 @@ quick-quake/
 node tools/test-args.js
 # 模式 12: ffa duel tdm ca ctf oneflag ft dom har ad rr race
 # ALL PASS（12 模式 × insta 开关 + 边界）
+
+node tools/test-dom.js
+# ALL PASS（id / 处理函数 / 版本号 / 启动通道）
 ```
 
-脚本从 `quick-quake.hta` 里直接抽 `MODES` / `BOT_NAMES` / `buildArgs` 来跑，不复制一份逻辑，改了拼参代码它会立刻报错。它只覆盖「参数拼得对不对」，进游戏能不能开打是另一回事。
+脚本从 `quick-quake.hta` 里直接抽 `MODES` / `BOT_NAMES` / `buildArgs` 来跑，不复制一份逻辑，改了拼参代码它会立刻报错。`test-args.js` 只覆盖「参数拼得对不对」，`test-dom.js` 只覆盖「界面与脚本接得上」，进游戏能不能开打是另一回事——落地这条尾巴是靠实机截图逐条确认的，见 CHANGELOG 1.2.1 的表格。
 
 ## 发版
 

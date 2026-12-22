@@ -1,5 +1,47 @@
 # 变更记录
 
+## 1.2.1 — 2026-12-23
+
+**修复：双击快捷方式后停在 `JOIN MATCH`，人没进图**
+
+1.2.0 的 `.lnk` 把地图、bot、模式都拉起来了，但玩家自己没落地，卡在这一屏：
+
+```
+Free For All - Aerowalk        4/4 Players
+[ JOIN MATCH ]  [ SPECTATE ]
+Starting Weapons  ▮ ▮ ▮
+```
+
+原因是命令缓冲跑完时客户端还没连上服务器，`team` 命令发出去是空转。硬要和 CD 抢时序没意义，于是把落地动作往后挪：在所有 `+addbot` 之后追加
+
+```
++wait 120 +team <X> +wait 180 +team <X>
+```
+
+- `wait` 按帧算，等客户端连上再发 `team`；两段不同等待取或，冷启动慢的机器也落得上
+- 非组队模式 `X = F`；组队模式（TDM / CA / CTF / One Flag / FT / Dom / Harvester / AD / RR）`X` 取 bot 人少的那一队——bot 还是 R/B 交替分，玩家补空位
+- `race` 不挂这条尾巴（本来就没有 bot 和阵营）
+- 副作用只有一条：落地是"自动 join"，不是点 `JOIN MATCH`，所以不会弹出选枪界面，直接拿默认装备
+
+**验证（本机连真游戏，逐条截图确认）**
+
+| 场景 | 结果 |
+| --- | --- |
+| FFA aerowalk，4 bot | 落地，`Press F3 to ready yourself` |
+| CA campgrounds，3 bot（R×2 / B×1） | 落在 Blue Team，队内 2 人 |
+| Duel aerowalk，1 bot | 落地，计分板显示 `Team Free` |
+| 不带 `+wait`，只有 `+team F` | 停在 JOIN MATCH（复现原 bug，确认就是时序） |
+| 走 HTA `GENERATE` 生成 `.lnk` 再双击 | 同上，端到端一次过 |
+
+**已知未修**
+
+- `race` 模式带普通竞技图（如 `blastradius`）会在载入后退回主菜单，与本次改动无关，早前版本同样如此；race 需要专门的竞速图，尚未细查。
+
+**工具链**
+
+- `tools/test-args.js` 补断言：尾巴必须两段、模式队形正确、位置在所有 `+addbot` 之后、`race` 不许出现
+- `tools/test-dom.js` 入库（静态自检：HTML id 与 JS 引用、onclick 处理函数、两处版本号、`-applaunch`、无 `steam://`）
+
 ## 1.2.0 — 2026-12-23
 
 「界面不卡、主界面只留该看的」这一版。核心的一步是把扫描整件事搬出 UI 线程：以前 HTA 自己解 zip，`pak00.pk3` 917MB，首屏 6s、内存 100MB–1G 抖动、190MB/s 连读五分钟；现在 HTA 从不碰 pk3，只读另一个进程写好的结果。
