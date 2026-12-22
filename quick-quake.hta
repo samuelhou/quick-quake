@@ -246,6 +246,7 @@ button.btn-ghost:active { background: #091620; }
 #status.ok { color: #5fc98d; }
 #status.err { color: #ff7a6b; }
 #status.busy { color: #4fd1ff; }
+#status.warn { color: #ffb84d; }
 
 .foot {
     margin-top: 10px; padding: 0 4px;
@@ -458,8 +459,8 @@ var nameDirty = false;
 
 var SCAN = {
     base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-    arenaKeys: [], ai: 0, doneArena: false,
-    thumbJobs: [], ti: 0, thumbBusy: false
+    idx: {}, unread: 0,
+    thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
 };
 
 // ================================================================ 初始化
@@ -832,6 +833,97 @@ function b64(bytes) {
     return out.join("");
 }
 
+// ================================================================ 缓存
+// 整包读一次就是几百 MB 的 IO，所以两件事必须落地缓存：
+//   1) 扫描结果（地图名 / arena 标签 / levelshot 坐标），按 pk3 的大小+修改时间校验
+//   2) 已解码的缩略图（data URL 本身，纯 ASCII，存文本不会损坏）
+
+var CACHE_DIR = "";
+
+function cacheDir() {
+    if (CACHE_DIR) return CACHE_DIR;
+    var t = "";
+    try { t = String(oShell.ExpandEnvironmentStrings("%TEMP%")); } catch (e) { t = ""; }
+    if (!t || t.indexOf("%") === 0) t = htaDir() || ".";
+    var d = t.replace(/[\/\\]+$/, "") + "\\quick-quake";
+    ensureFolder(d);
+    ensureFolder(d + "\\th");
+    CACHE_DIR = d;
+    return d;
+}
+
+function ensureFolder(d) {
+    try { if (oFSO && !oFSO.FolderExists(d)) oFSO.CreateFolder(d); } catch (e) { }
+}
+
+function safeFile(n) { return String(n).replace(/[^a-z0-9_\-]/gi, "_"); }
+
+function loadIndex() {
+    var out = {};
+    try {
+        var p = cacheDir() + "\\index.txt";
+        if (!oFSO.FileExists(p)) return out;
+        var t = oFSO.OpenTextFile(p, 1).ReadAll();
+        var lines = t.split(/\r?\n/), cur = null;
+        for (var i = 0; i < lines.length; i++) {
+            if (!lines[i]) continue;
+            var f = lines[i].split("\t");
+            if (f[0] === "P") {
+                cur = { path: f[1], size: f[2], mtime: f[3], maps: [], shots: [], tags: [] };
+                out[String(f[1]).toLowerCase()] = cur;
+            } else if (!cur) {
+                continue;
+            } else if (f[0] === "m") {
+                cur.maps.push(f[1]);
+            } else if (f[0] === "s") {
+                cur.shots.push({ name: f[1], method: parseInt(f[2], 10), csize: parseInt(f[3], 10), usize: parseInt(f[4], 10), lho: parseInt(f[5], 10) });
+            } else if (f[0] === "a") {
+                cur.tags.push([f[1], f[2]]);
+            }
+        }
+    } catch (e) { }
+    return out;
+}
+
+function saveIndex() {
+    try {
+        var p = cacheDir() + "\\index.txt";
+        var ts = oFSO.CreateTextFile(p, true, false);
+        for (var k in SCAN.idx) {
+            var r = SCAN.idx[k];
+            ts.WriteLine("P\t" + r.path + "\t" + r.size + "\t" + r.mtime);
+            for (var i = 0; i < r.maps.length; i++) ts.WriteLine("m\t" + r.maps[i]);
+            for (var j = 0; j < r.shots.length; j++) {
+                var e = r.shots[j];
+                ts.WriteLine("s\t" + e.name + "\t" + e.method + "\t" + e.csize + "\t" + e.usize + "\t" + e.lho);
+            }
+            for (var m = 0; m < r.tags.length; m++) ts.WriteLine("a\t" + r.tags[m][0] + "\t" + r.tags[m][1]);
+        }
+        ts.Close();
+    } catch (e) { }
+}
+
+function thumbPath(name) { return cacheDir() + "\\th\\" + safeFile(name) + ".b64"; }
+
+function loadThumb(name) {
+    try {
+        var p = thumbPath(name);
+        if (oFSO && oFSO.FileExists(p)) {
+            var t = oFSO.OpenTextFile(p, 1).ReadAll();
+            if (t && t.indexOf("data:image/") === 0) return t;
+        }
+    } catch (e) { }
+    return "";
+}
+
+function saveThumb(name, url) {
+    try {
+        var ts = oFSO.CreateTextFile(thumbPath(name), true, false);
+        ts.Write(url);
+        ts.Close();
+    } catch (e) { }
+}
+
 // ================================================================ 扫描
 
 function steamRoots() {
@@ -885,88 +977,114 @@ function startScan() {
     SCAN.zips = names;
     SCAN.total = names.length;
     SCAN.i = 0;
+    SCAN.idx = loadIndex();
+    SCAN.unread = 0;
     setTimeout(scanTick, 1);
 }
 
 function scanTick() {
     var t0 = now();
-    while (SCAN.i < SCAN.zips.length && now() - t0 < 150) {
-        try { scanPk3(SCAN.zips[SCAN.i]); } catch (e) { }
+    while (SCAN.i < SCAN.zips.length && now() - t0 < 200) {
+        try { stepPak(SCAN.zips[SCAN.i]); } catch (e) { }
         SCAN.i++;
     }
+
     setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 地图 " + countKeys(LOCAL), "busy");
 
     if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 1); return; }
 
-    SCAN.arenaKeys = [];
-    for (var k in ARENAS) SCAN.arenaKeys.push(k);
-    SCAN.ai = 0;
-
-    if (SCAN.arenaKeys.length) setTimeout(arenaTick, 1);
-    else finishScan();
+    saveIndex();
+    finishScan();
 }
 
+function stepPak(p) {
+    var key = String(p).toLowerCase();
+    var size = 0, mt = 0;
+    try {
+        var f = oFSO.GetFile(p);
+        size = f.Size;
+        mt = f.DateLastModified.getTime();
+    } catch (e) { return; }
+
+    var hit = SCAN.idx[key];
+    if (hit && String(hit.size) === String(size) && String(hit.mtime) === String(mt)) {
+        applyRec(hit, p);
+        return;
+    }
+
+    var rec = scanPk3(p);
+    if (!rec) { SCAN.unread++; return; }
+    rec.path = p; rec.size = size; rec.mtime = mt;
+    SCAN.idx[key] = rec;
+    applyRec(rec, p);
+}
+
+// 一个包只开一次流：读中央目录、顺手把 arena 也解了，然后立刻关
 function scanPk3(p) {
+    var rec = { maps: [], shots: [], tags: [] };
     var st = null;
     try {
         st = bioOpen(p);
         var ents = zipIndex(st);
-        if (!ents) return;
+        if (!ents) return null;
 
+        var arenas = [];
         for (var i = 0; i < ents.length; i++) {
             var e = ents[i];
             var low = String(e.name).toLowerCase();
 
             if (low.indexOf("maps/") === 0 && /\.bsp$/.test(low)) {
                 var mn = low.substring(5, low.length - 4);
-                if (mn) LOCAL[mn] = 1;
+                if (mn) rec.maps.push(mn);
             } else if (low.indexOf("levelshots/") === 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
                 var base = low.substring(11).replace(/\.[a-z]+$/, "");
-                if (base && !SHOTS[base]) SHOTS[base] = { pk3: p, e: e };
+                if (base) rec.shots.push({ name: base, method: e.method, csize: e.csize, usize: e.usize, lho: e.lho });
             } else if (low.indexOf("scripts/") === 0 && /\.arena$/.test(low)) {
-                if (!ARENAS[p]) ARENAS[p] = [];
-                ARENAS[p].push(e);
+                arenas.push(e);
             }
         }
-    } catch (e2) { }
-    finally { try { if (st) st.Close(); } catch (e3) { } }
-}
 
-function arenaTick() {
-    var t0 = now();
-    while (SCAN.ai < SCAN.arenaKeys.length && now() - t0 < 220) {
-        var p = SCAN.arenaKeys[SCAN.ai];
-        SCAN.ai++;
-        var list = ARENAS[p] || [];
-        var st = null;
-        try {
-            st = bioOpen(p);
-            for (var i = 0; i < list.length; i++) {
-                var d = entryData(st, list[i]);
-                if (d && d.length) parseArenaText(bytesToStr(d));
-            }
-        } catch (e) { }
-        finally { try { if (st) st.Close(); } catch (e2) { } }
+        for (var j = 0; j < arenas.length; j++) {
+            var d = entryData(st, arenas[j]);
+            if (!d || !d.length) continue;
+            var t = arenaTag(bytesToStr(d));
+            if (t) rec.tags.push(t);
+        }
+    } catch (e2) {
+        return null;
+    } finally {
+        try { if (st) st.Close(); } catch (e3) { }
     }
-
-    if (SCAN.ai < SCAN.arenaKeys.length) { setTimeout(arenaTick, 1); return; }
-    finishScan();
+    return rec;
 }
 
-function parseArenaText(t) {
-    var mn = "", ty = "";
-    var m1 = t.match(/map\s+"?([^"\r\n]+)"?/i);
-    if (m1) mn = trim(m1[1]).toLowerCase();
-    var m2 = t.match(/type\s+"([^"]*)"/i);
-    if (m2) ty = m2[1];
-    if (!mn || !ty) return;
+function applyRec(rec, p) {
+    var i;
+    for (i = 0; i < rec.maps.length; i++) LOCAL[rec.maps[i]] = 1;
+    for (i = 0; i < rec.shots.length; i++) {
+        var s = rec.shots[i];
+        if (!SHOTS[s.name]) SHOTS[s.name] = { pk3: p, e: { name: s.name, method: s.method, csize: s.csize, usize: s.usize, lho: s.lho } };
+    }
+    for (i = 0; i < rec.tags.length; i++) {
+        var pair = rec.tags[i];
+        TAGS[pair[0]] = splitTags(pair[1]);
+    }
+}
 
-    var arr = ty.split(/\s+/), set = {};
+// 返回 [mapname, "ffa ca tdm"]，解析不出来返回 null
+function arenaTag(t) {
+    var m1 = String(t).match(/map\s+"?([^"\r\n]+)"?/i);
+    var m2 = String(t).match(/type\s+"([^"]*)"/i);
+    if (!m1 || !m2) return null;
+
+    var mn = trim(m1[1]).toLowerCase();
+    var arr = String(m2[1]).split(/\s+/), out = [];
     for (var i = 0; i < arr.length; i++) {
         var tk = normMode(arr[i]);
-        if (tk) set[tk] = 1;
+        if (tk) out.push(tk);
     }
-    if (countKeys(set)) TAGS[mn] = set;
+    if (!mn || !out.length) return null;
+    return [mn, out.join(" ")];
 }
 
 function normMode(t) {
@@ -991,7 +1109,10 @@ function finishScan() {
     autoPick();
     renderList();
     updateInfo();
-    setStatus("就绪 · 本机 " + countKeys(LOCAL) + " 张图 / " + countKeys(SHOTS) + " 张预览", "ok");
+
+    var msg = "就绪 · 本机 " + countKeys(LOCAL) + " 张图 / " + countKeys(SHOTS) + " 张预览";
+    if (SCAN.unread) msg += " · " + SCAN.unread + " 个包读不出";
+    setStatus(msg, SCAN.unread ? "warn" : "ok");
 }
 
 function useFallback() {
@@ -1101,8 +1222,6 @@ function renderList() {
     markSelected();
     paintThumbs();
     scheduleThumbs();
-
-    box.onscroll = function () { scheduleThumbs(); };
 }
 
 function rowHtml(name, idx) {
@@ -1191,23 +1310,28 @@ function cellOf(name) {
     return null;
 }
 
+function paintOne(name, url) {
+    var cell = cellOf(name);
+    if (!cell) return;
+    try {
+        cell.style.backgroundImage = "url('" + url + "')";
+        var ph = cell.firstChild;
+        if (ph) ph.style.display = "none";
+    } catch (e) { }
+}
+
 function paintThumbs() {
     for (var i = 0; i < ROWS.length; i++) {
         var n = ROWS[i].getAttribute("data-n");
         var url = THUMBS[n];
-        if (!url) continue;
-        var cell = ROWS[i].firstChild;
-        try {
-            cell.style.backgroundImage = "url('" + url + "')";
-            var ph = cell.firstChild;
-            if (ph) ph.style.display = "none";
-        } catch (e) { }
+        if (url) paintOne(n, url);
     }
 }
 
-// 按 pk3 分组，一个包只开一次流
+// 先吃缓存；剩下的按 pk3 分组，一个包只开一次流，跨帧复用同一个流
 function scheduleThumbs() {
     if (SCAN.thumbBusy) return;
+
     var box = $("maplist");
     var top = box.scrollTop - 260;
     var bot = box.scrollTop + (box.clientHeight || 600) + 320;
@@ -1216,9 +1340,16 @@ function scheduleThumbs() {
     for (i = 0; i < ROWS.length; i++) {
         var row = ROWS[i];
         n = row.getAttribute("data-n");
-        if (!n || THUMBS[n] || !SHOTS[n]) continue;
+        if (!n || THUMBS[n]) continue;
+
+        var cached = loadThumb(n);
+        if (cached) { THUMBS[n] = cached; paintOne(n, cached); continue; }
+
+        if (!SHOTS[n]) continue;
+
         var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh < top || y > bot) continue;      // 只在视口附近解，别一次解几百张
+        if (y + hh < top || y > bot) continue;
+
         var p = SHOTS[n].pk3;
         if (!groups[p]) { groups[p] = []; order.push(p); }
         if (groups[p].length < 200) groups[p].push(n);
@@ -1232,38 +1363,40 @@ function scheduleThumbs() {
     setTimeout(thumbTick, 40);
 }
 
+function closeThumbStream() {
+    try { if (SCAN.st) SCAN.st.Close(); } catch (e) { }
+    SCAN.st = null;
+    SCAN.stPath = "";
+}
+
 function thumbTick() {
-    if (SCAN.ti >= SCAN.thumbJobs.length) { SCAN.thumbBusy = false; return; }
+    if (SCAN.ti >= SCAN.thumbJobs.length) { closeThumbStream(); SCAN.thumbBusy = false; return; }
 
     var job = SCAN.thumbJobs[SCAN.ti];
     var pk3 = job[0], list = job[1];
+
+    if (!SCAN.st || SCAN.stPath !== pk3) {
+        closeThumbStream();
+        try { SCAN.st = bioOpen(pk3); SCAN.stPath = pk3; } catch (e) { SCAN.st = null; }
+        if (!SCAN.st) list.length = 0;
+    }
+
     var t0 = now();
-    var st = null;
-
-    try {
-        st = bioOpen(pk3);
-        while (list.length && now() - t0 < 260) {
-            var nm = list.shift();
-            var url = "";
-            try { url = thumbFor(st, nm); } catch (e) { url = ""; }
-            if (url) {
-                THUMBS[nm] = url;
-                var cell = cellOf(nm);
-                if (cell) {
-                    try {
-                        cell.style.backgroundImage = "url('" + url + "')";
-                        var ph = cell.firstChild;
-                        if (ph) ph.style.display = "none";
-                    } catch (e2) { }
-                }
-            }
+    while (SCAN.st && list.length && now() - t0 < 250) {
+        var nm = list.shift();
+        var url = "";
+        try { url = thumbFor(SCAN.st, nm); } catch (e2) { url = ""; }
+        if (url) {
+            THUMBS[nm] = url;
+            saveThumb(nm, url);
+            paintOne(nm, url);
         }
-    } catch (e3) { list.length = 0; }
-    finally { try { if (st) st.Close(); } catch (e4) { } }
+    }
 
-    if (list.length === 0 && SCAN.ti < SCAN.thumbJobs.length) { SCAN.ti++; }
-    if (SCAN.ti < SCAN.thumbJobs.length) { setTimeout(thumbTick, 20); return; }
-    SCAN.thumbBusy = false;
+    if (!list.length) SCAN.ti++;
+
+    if (SCAN.ti >= SCAN.thumbJobs.length) { closeThumbStream(); SCAN.thumbBusy = false; return; }
+    setTimeout(thumbTick, 15);
 }
 
 function thumbFor(st, name) {
@@ -1590,10 +1723,11 @@ function restartScan() {
     THUMBS = {};
     ARENAS = {};
     SEL.map = "";
+    closeThumbStream();
     SCAN = {
         base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-        arenaKeys: [], ai: 0, doneArena: false,
-        thumbJobs: [], ti: 0, thumbBusy: false
+        idx: {}, unread: 0,
+        thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
     };
     setStatus("重新扫描…", "busy");
     startScan();
