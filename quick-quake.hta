@@ -19,6 +19,7 @@
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
+html { background: #080b10; }
 body {
     background: #080b10;
     color: #c8d3e0;
@@ -53,11 +54,11 @@ body {
 #wrap {
     position: absolute; top: 60px; bottom: 0; left: 0; right: 0;
     padding: 14px 20px 16px 20px;
-    display: flex;
+    display: flex; overflow: hidden;
 }
-#c1 { width: 300px; flex: none; display: flex; flex-direction: column; }
-#c2 { flex: 1; min-width: 380px; margin: 0 14px; display: flex; flex-direction: column; }
-#c3 { width: 336px; flex: none; display: flex; flex-direction: column; }
+#c1 { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+#c2 { flex: 1; min-width: 380px; margin: 0 14px; display: flex; flex-direction: column; min-height: 0; }
+#c3 { width: 336px; flex: none; display: flex; flex-direction: column; min-height: 0; }
 
 /* ---------------------------------------------------------------- 卡片 */
 .card {
@@ -126,7 +127,14 @@ select:disabled, input:disabled { color: #46566a; }
     font-size: 10px; letter-spacing: 1.2px; cursor: pointer; text-transform: uppercase;
     white-space: nowrap; overflow: hidden;
 }
-.tg input { vertical-align: -2px; margin: 0 6px 0 0; }
+.tg .bx {
+    display: inline-block; width: 11px; height: 11px; margin-right: 7px;
+    border: 1px solid #2b3f52; background: #0a1017; vertical-align: -1px;
+    font-size: 9px; line-height: 10px; text-align: center; color: #0b131b;
+    font-style: normal;
+}
+.tg.on .bx { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
+.tg.on .bx:before { content: "\2713"; }
 .tg em { font-style: normal; color: #46607a; text-transform: none; letter-spacing: .3px; }
 .tg:hover { border-color: #33526e; }
 .tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
@@ -195,6 +203,30 @@ button.btn-ghost:active { background: #091620; }
 #prog { height: 3px; background: #101a24; margin-top: 7px; overflow: hidden; display: none; }
 #prog.on { display: block; }
 #prog i { display: block; height: 3px; width: 0; background: #ff7a1a; }
+
+/* ---------------------------------------------------------------- 选中地图大图 */
+#mview {
+    border: 1px solid #1b2635; background: #0a0e14;
+    margin-bottom: 10px; flex: none;
+}
+#mview .mv {
+    height: 158px; background: #0c1218 center center no-repeat; background-size: cover;
+    position: relative; border-bottom: 1px solid #16202c;
+}
+#mview .mv .ph {
+    position: absolute; left: 0; right: 0; bottom: 9px; text-align: center;
+    font-size: 10px; letter-spacing: 2px; color: #2c3f52;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+}
+#mview .mvmeta { padding: 7px 10px 8px 10px; }
+#mview .mvmeta b {
+    display: block; font-size: 13px; color: #8ee2ff; font-weight: 400;
+    font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#mview .mvmeta span {
+    display: block; margin-top: 3px; font-size: 9.5px; letter-spacing: 1px;
+    color: #4e637a; text-transform: uppercase;
+}
 
 /* ---------------------------------------------------------------- 高级抽屉 */
 #adv {
@@ -314,15 +346,16 @@ button.btn-ghost:active { background: #091620; }
             </div>
             <div class="fld">
                 <label class="lb">SKILL <em>难度</em></label>
+                <input type="hidden" id="skill" value="3">
                 <div class="chips" id="skillChips"></div>
             </div>
             <div class="fld last">
-                <label class="tg" id="instaLbl"><input type="checkbox" id="insta" onchange="onInsta()">INSTAGIB <em>Rail + Gauntlet</em></label>
+                <label class="tg" id="instaLbl" onclick="toggleInsta()"><i class="bx" id="instaBx"></i>INSTAGIB <em>Rail + Gauntlet</em></label>
             </div>
             <div class="hint" id="skillHint"></div>
         </div>
 
-        <div class="foot">Steam 需在运行 · QL 需先关闭（冷启动会丢参数）</div>
+        <div class="foot">快捷方式落在本目录 · 双击即进图</div>
 
     </div>
 
@@ -346,6 +379,14 @@ button.btn-ghost:active { background: #091620; }
         <div id="stat">
             <div id="status"></div>
             <div id="prog"><i id="progFill"></i></div>
+        </div>
+
+        <div id="mview">
+            <div class="mv" id="mvImg"><span class="ph" id="mvPh">SELECT A MAP</span></div>
+            <div class="mvmeta">
+                <b id="mvName">—</b>
+                <span id="mvSub">—</span>
+            </div>
         </div>
 
         <div id="adv">
@@ -387,7 +428,7 @@ button.btn-ghost:active { background: #091620; }
                     <button onclick="restartScan(true)">RESCAN <em style="font-style:normal;color:#46607a">重建</em></button>
                 </div>
                 <div class="fld" style="margin-top:9px">
-                    <label class="tg on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL <em>全部地图（不按模式过滤）</em></label>
+                    <label class="tg on" id="allLbl" onclick="toggleAllMaps()"><i class="bx" id="allBx"></i>ALL <em>全部地图（不按模式过滤）</em></label>
                 </div>
 
             </div>
@@ -424,7 +465,9 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.1.9";
+var VERSION = "1.2.0";
+var INSTA = false;
+var ALLMAPS = true;
 var APPID = "282440";
 var STEAM_DEFAULT = "C:\\Program Files (x86)\\Steam\\steam.exe";
 
@@ -494,6 +537,20 @@ try { oFSO = new ActiveXObject("Scripting.FileSystemObject"); } catch (e) { }
 function $(id) { return document.getElementById(id); }
 function trim(s) { return String(s === null || s === undefined ? "" : s).replace(/^\s+|\s+$/g, ""); }
 function now() { return new Date().getTime(); }
+
+// 任何一处抛异常都别让整个 init 半路死掉、界面停在「什么都没发生」的样子：
+// 转成状态栏一行红字，至少能被看见
+var LASTERR = "";
+try {
+    window.onerror = function (m, u, l) {
+        LASTERR = String(m) + " @" + l;
+        try {
+            var el = document.getElementById("status");
+            if (el) { el.className = "err"; el.innerHTML = "脚本错误：" + LASTERR; }
+        } catch (e) { }
+        return true;
+    };
+} catch (e) { }
 
 // ================================================================ 状态
 
@@ -689,9 +746,9 @@ function onSkill() {
     updatePreview();
 }
 
-function onInsta() {
-    var on = !!$("insta").checked;
-    $("instaLbl").className = on ? "tg on" : "tg";
+function toggleInsta() {
+    INSTA = !INSTA;
+    $("instaLbl").className = INSTA ? "tg on" : "tg";
     updatePreview();
 }
 
@@ -849,8 +906,16 @@ function cacheSignature(lines) {
         if (!want) return false;
         try {
             var f = oFSO.GetFile(SCAN.zips[i]);
-            var got = f.Size + "." + new Date(f.DateLastModified).getTime();
-            if (got !== want) return false;
+            // PS 那边写的是「字节数.epoch 秒」，这里用同一个口径比；拿不到时间就只比字节数
+            var sec = "";
+            try {
+                var d = new Date(f.DateLastModified);
+                if (!isNaN(d.getTime())) sec = Math.round(d.getTime() / 1000);
+            } catch (e2) { sec = ""; }
+            var got = sec === "" ? String(f.Size) : f.Size + "." + sec;
+            var w = String(want);
+            if (sec === "") w = w.split(".")[0];
+            if (got !== w) return false;
         } catch (e) { return false; }
     }
     return true;
@@ -898,13 +963,14 @@ var SCAN_PS = [
     '$sw.WriteLine("#scan1")',
     '$sw.WriteLine("N	$n")',
     '$okModes = @("ffa","duel","tdm","ca","ctf","oneflag","ft","dom","har","ad","rr","race")',
-    '$q = [char]34',
+    '$q = [string][char]34',
+    '$sp = [string][char]32',
     '$alias = @{ "tourney"="duel"; "1v1"="duel"; "freeze"="ft"; "freezetag"="ft"; "harvester"="har"; "attackdefend"="ad"; "redrover"="rr" }',
     'for ($i = 0; $i -lt $n; $i++) {',
     '  $p = $paths[$i]',
-    '  $size = 0; $ticks = 0',
-    '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $ticks = $fi.LastWriteTimeUtc.Ticks } catch { }',
-    '  $sw.WriteLine("PAK	$p	$size	$ticks")',
+    '  $size = 0; $sec = 0',
+    '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $sec = [int64]($fi.LastWriteTimeUtc - [datetime]"1970-01-01").TotalSeconds } catch { }',
+    '  $sw.WriteLine("PAK	$p	$size	$sec")',
     '  Set-Content -LiteralPath $ProgFile -Value "$($i)|$n|0|0|0" -Encoding ASCII',
     '  try { $zip = [System.IO.Compression.ZipFile]::OpenRead($p) } catch { $sw.WriteLine("P	$($i+1)	$n"); continue }',
     '  $best = @{}',
@@ -936,21 +1002,20 @@ var SCAN_PS = [
     '        $txt = ""',
     '        try { $sr = New-Object System.IO.StreamReader($e.Open()); $txt = $sr.ReadToEnd(); $sr.Close() } catch { $txt = "" }',
     '        if (-not $txt) { continue }',
-    '        $mn = ""; $types = ""',
+    '        $mn = ""',
     '        foreach ($line in ($txt -split "`n")) {',
     '          $t3 = $line.Trim()',
-    '          if ((-not $mn) -and $t3.StartsWith("map ")) { $mn = $t3.Substring(4).Replace($q, "").Trim().ToLower() }',
-    '          elseif ((-not $types) -and $t3.StartsWith("type ")) { $types = $t3.Substring(5).Replace($q, "").Trim().ToLower() }',
+    '          if (-not $t3) { continue }',
+    '          $tk = @($t3 -split "\\s+")',
+    '          $key = $tk[0].ToLower()',
+    '          if (($key -eq "map") -and ($tk.Count -ge 2)) { $mn = $tk[1].Replace($q, "").ToLower(); continue }',
+    '          if (($key -eq "type") -and $mn -and ($tk.Count -ge 2)) {',
+    '            $out = @()',
+    '            for ($j = 1; $j -lt $tk.Count; $j++) { $t4 = $tk[$j].Replace($q, "").ToLower(); if ($alias.ContainsKey($t4)) { $t4 = $alias[$t4] }; if ($okModes -contains $t4) { $out += $t4 } }',
+    '            if ($out.Count -gt 0) { $sw.WriteLine("TAG	$mn	$($out -join $sp)") }',
+    '            $mn = ""',
+    '          }',
     '        }',
-    '        if ((-not $mn) -or (-not $types)) { continue }',
-    '        $out = @()',
-    '        foreach ($tk in ($types -split "\\s+")) {',
-    '          $t4 = $tk.Trim()',
-    '          if (-not $t4) { continue }',
-    '          if ($alias.ContainsKey($t4)) { $t4 = $alias[$t4] }',
-    '          if ($okModes -contains $t4) { $out += $t4 }',
-    '        }',
-    '        if ($out.Count -gt 0) { $sw.WriteLine("TAG	$mn	$($out -join " ")") }',
     '        continue',
     '      }',
     '    }',
@@ -1063,6 +1128,13 @@ function finishScan(src, fromCache) {
     if (!fromCache) progTo(1);
     setTimeout(progStop, 600);
 
+    // 新扫描完、盘上一张图都没有时自己补一轮：抽图在独立进程里，UI 不参与
+    if (!fromCache) {
+        setTimeout(function () {
+            if (!TH.busy && countKeys(SHOTS) && countKeys(THUMBS) < countKeys(SHOTS)) startThumbs();
+        }, 500);
+    }
+
     if (!maps) {
         setStatus("扫到 pk3 但没读出地图 · 诊断在 %TEMP%\\quick-quake\\diag.txt", "err");
         writeDiag();
@@ -1147,7 +1219,7 @@ function matchesQuery(name, q) {
 
 function renderList() {
     var m = getMode();
-    var um = $("allMaps").checked;
+    var um = ALLMAPS;
     var q = trim($("mapq").value).toLowerCase();
     var box = $("maplist");
 
@@ -1172,8 +1244,13 @@ function renderList() {
     }
 
     if (!shown) {
-        html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">no match / 无匹配</div>' +
-                  '<div class="mtags">清空筛选，或在高级里打开 ALL</div></div></div>');
+        if (!SCAN.done) {
+            html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">scanning… / 扫描中</div>' +
+                      '<div class="mtags">正在读 pk3 目录，稍等一下</div></div></div>');
+        } else {
+            html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">no match / 无匹配</div>' +
+                      '<div class="mtags">清空筛选，或在高级里打开 ALL</div></div></div>');
+        }
     }
 
     box.innerHTML = html.join("");
@@ -1251,9 +1328,9 @@ function onFilter(ev) {
     renderList();
 }
 
-function onAllMaps() {
-    var on = $("allMaps").checked;
-    $("allLbl").className = on ? "tg on" : "tg";
+function toggleAllMaps() {
+    ALLMAPS = !ALLMAPS;
+    $("allLbl").className = ALLMAPS ? "tg on" : "tg";
     renderList();
 }
 
@@ -1361,7 +1438,7 @@ function paintStep() {
             var u = thumbFile(k);
             if (u) THUMBS[k] = u;
         }
-        if (THUMBS[k]) paintOne(k, THUMBS[k]);
+        if (THUMBS[k]) { paintOne(k, THUMBS[k]); if (k === SEL.map) updateMapView(); }
     }
     if (PAINT.queue.length) PAINT.timer = setTimeout(paintStep, 16);
     else updateThumbBtn();
@@ -1497,7 +1574,7 @@ function getOpts() {
         map: SEL.map || "",
         bots: n,
         skill: parseInt($("skill").value, 10) || 3,
-        insta: !!$("insta").checked,
+        insta: INSTA,
         extra: trim($("extra").value)
     };
 }
@@ -1587,6 +1664,34 @@ function updatePreview() {
     $("outPath").innerHTML = d
         ? "<b>&gt;</b> " + esc(d) + "\\" + esc(lnkFileName())
         : "<b>&gt;</b> 取不到本工具所在目录";
+
+    updateMapView();
+}
+
+// 右栏那张大图：选了什么一目了然，图还没补出来就露底
+function updateMapView() {
+    var img = $("mvImg"), ph = $("mvPh"), nm = $("mvName"), sub = $("mvSub");
+    if (!img) return;
+    var name = SEL.map;
+    if (!name) {
+        img.style.backgroundImage = "";
+        ph.innerHTML = "SELECT A MAP";
+        nm.innerHTML = "—";
+        sub.innerHTML = "—";
+        return;
+    }
+    var u = THUMBS[name] || thumbFile(name);
+    if (u) { THUMBS[name] = u; img.style.backgroundImage = "url('" + u + "')"; ph.innerHTML = ""; }
+    else { img.style.backgroundImage = ""; ph.innerHTML = "NO PREVIEW / 无预览"; }
+
+    var m = getMode();
+    nm.innerHTML = esc(name);
+    var bits = [m.ab];
+    var n = m.race ? 0 : (m.duel ? 1 : (parseInt($("bots").value, 10) || 0));
+    bits.push(n + (n === 1 ? " bot" : " bots"));
+    bits.push("skill " + (parseInt($("skill").value, 10) || 3));
+    if (INSTA) bits.push("instagib");
+    sub.innerHTML = bits.join(" · ");
 }
 
 function esc(s) {

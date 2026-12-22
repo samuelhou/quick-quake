@@ -1,5 +1,53 @@
 # 变更记录
 
+## 1.2.0 — 2026-12-23
+
+「界面不卡、主界面只留该看的」这一版。核心的一步是把扫描整件事搬出 UI 线程：以前 HTA 自己解 zip，`pak00.pk3` 917MB，首屏 6s、内存 100MB–1G 抖动、190MB/s 连读五分钟；现在 HTA 从不碰 pk3，只读另一个进程写好的结果。
+
+**性能 / 响应**
+
+- 扫描改由隐藏的 `powershell.exe` + `System.IO.Compression.ZipFile.OpenRead` 干：只读中央目录、按需解 arena，边跑边写 `scan.prog`（`i|n|cnt|maps|shots`），收尾写 `scan.done`
+- HTA 侧 `scanPoll()` 每 280ms 读一次进度文件，只画进度条和贴列表
+- 新增进度条：55ms 一次平滑逼近真实进度，件数用 `cnt/(cnt+250)` 填格子，完成后 600ms 淡出。扫描再快也有东西在动，不至于让人以为程序卡死
+- 首屏先画界面再干活（`setTimeout(startScan, 30)`），列表在扫描完成前显示「scanning… / 扫描中」而不是「无匹配」
+- 本机实测：读缓存到列表就绪 103ms，进程起到列表就绪 616ms；冷扫描 PowerShell 侧 0.8s
+
+**修复：缩略图要重开程序才全显示**
+
+根因是抽图直接写最终文件名，HTA 看到 `xxx.jpg` 存在就贴上去，而那时字节还没写完 → IE 贴到坏图，同时 `THUMBS` 里已经记了这个图，不再重试。现在：
+
+- PowerShell 先写 `xxx.jpg.part`，写完 `Move-Item -Force` 原子改名
+- 列表每次重绘都重贴一遍背景（`paintCached` / `paintStep` 12ms 一片），`startThumbs()` 里清空「判死」表
+- 冷扫描结束后自动在后台补一轮图，不必手按 `THUMBS`
+
+**修复：缓存永远不命中**
+
+`cacheSignature()` 拿 `new Date(f.DateLastModified).getTime()`（epoch 毫秒）去比 PowerShell 写的 `LastWriteTimeUtc.Ticks`（1601 起的 100ns 计数），两个口径，永远不等 → 每次启动都重扫。改成两边都用 epoch 秒，取不到时间时退化成只比字节数。
+
+**修复：`getOpts()` 抛异常导致整屏停摆**
+
+1.2.0 重排界面时漏掉了 `<input type="hidden" id="skill">`，`$("skill").value` 抛异常，`init()` 在 `updatePreview()` 处中断：没有状态栏、没有扫描、地图 0/0，界面看着像「什么都没发生」。补回隐藏字段，并加 `window.onerror` 把异常打到状态栏，同类问题以后看得见。
+
+**界面**
+
+- 主界面只留 MODE / OPPONENTS / MAPS 与 `GENERATE` + `LAUNCH`；Steam 路径、快捷方式名、EXTRA 参数、命令预览、扫描统计、THUMBS/RESCAN、ALL 全部收进右栏 `ADVANCED` 折叠抽屉
+- 右栏新增选中地图大图：`levelshots` 一出就贴，底下跟着 `FFA · 5 BOTS · SKILL 4 · INSTAGIB` 一行摘要，不再是一片空面板
+- 原生 `<input type="checkbox">` 换成自绘方块开关（INSTAGIB、ALL），和 chip、输入框、按钮统一到同一套边框/配色/26px 高度
+- 修正 `html` 背景与三栏 `min-height: 0`，窗口底部不再露出一条白边
+
+**工具链**
+
+- `hta:application version` 与 `var VERSION` 均为 `1.2.0`，界面角标 `v1.2.0 · APPID 282440`
+- `docs/images/ui.png` 换成 1.2.0 截图
+- `docs/02-排障.md`：删掉「保存位置填了别的盘」（输出已固定本目录），重写「PK3 有数但 MAPS/SHOTS 为 0」「点了 THUMBS 没反应」「缩略图灰块」「第一次打开卡住」四节，全部对齐新的进程模型与 `.part` 原子落盘
+
+**验证**
+
+- `node --check` 通过；`node tools/test-args.js` → `ALL PASS（12 模式 × insta 开关 + 边界）`
+- 本机实测（`baseq3` 两包，`pak00.pk3` 962052238 字节）：冷扫描 0.8s 得 149 图 / 174 预览 / 19 条 arena 标签；暖启动 616ms 出全表
+- 冷启动全程截图：1.5s 时列表齐全且状态栏「后台补图…」，5.5s 时 155 张缩略图全部贴上，无需重开
+- `GENERATE` 生成 `.lnk` 回读：`-applaunch 282440`、`sv_maxclients 5`、4 条 `+addbot … 3 F`、Instagib 10 条齐全，图标指向 `quakelive_steam.exe`
+
 ## 1.1.9 — 2026-12-23
 
 **新增**

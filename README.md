@@ -24,8 +24,9 @@ steam.exe -applaunch <AppID> [任意参数]
 
 1. 双击 `quick-quake.hta`
 2. 左栏选模式、定 bot 与难度；中栏点地图（可以先在输入框里筛）
-3. 确认 Steam 路径（默认 C 盘标准位置，不对点右侧 `…` 选目录）
-4. 点 `GENERATE` 生成快捷方式，或 `LAUNCH` 直接开打
+3. 点 `GENERATE` 生成快捷方式，或 `LAUNCH` 直接开打
+
+Steam 路径默认取 `C:\Program Files (x86)\Steam\steam.exe`，不对再去 `ADVANCED` 里改。
 
 ## 界面
 
@@ -33,30 +34,27 @@ steam.exe -applaunch <AppID> [任意参数]
 
 | 控件 | 说明 |
 | --- | --- |
-| MODE | 12 个模式全列，切换时中栏按该模式过滤地图 |
+| MODE | 12 个模式全列，切换时每行的模式标签高亮该项 |
 | BOTS | 决斗锁 1，竞速锁 0 |
 | SKILL | 1 I Can Win / 2 Bring It On / 3 Hurt Me Plenty / 4 Hardcore / 5 Nightmare |
 | INSTAGIB | Rail + Gauntlet，一枪死 |
-| NAME | 快捷方式文件名，手改之后就不再跟着地图变 |
-| STEAM.EXE | 默认 C 盘标准位置；找不到就读注册表 |
-| EXTRA ARGS | 附加参数，插在 `+map` 之前 |
-| SCAN | 本机游戏目录 / 找到的地图数 / 有预览图的地图数 |
 
 **中栏 MAPS**
 
 - 列表来自**本机真实枚举**：扫 `baseq3/*.pk3` 里的 `maps/*.bsp`，装了多少张就是多少张
-- 启动先读上次的扫描缓存，列表瞬间就有；`pk3` 在后台校验，改过的包才重扫
-- 默认不碰图片。要看图按表头的 `THUMBS`：交给 PowerShell + .NET `ZipArchive` 抽取到 `%TEMP%\quick-quake\th\`，HTA 只负责起进程和贴 `file://` 图，不占主线程
-- 缩略图取自 pk3 的 `levelshots/`，也就是进图载入画面那张；JPG/PNG 直接显示，TGA/DDS 留占位块
+- 扫描跑在独立的隐藏 `powershell.exe` 里（`ZipArchive` 只读中央目录），HTA 从不碰 pk3，只读结果文件：首屏先出界面，进度条跟着走，列表完成后一次性贴上
+- 启动先读上次的扫描缓存（按每个包的路径 + 字节数 + 修改时间校验），对得上就毫秒级出全表
+- 缩略图取自 pk3 的 `levelshots/`，即进图载入画面那张；JPG/PNG 直接显示，TGA/DDS 留占位块。冷扫描结束后自动在后台补一轮，也可手按 `THUMBS`
 - 顶部输入框即时筛选，空格分隔多词，例如 `blood ca`
 - `ALL` 关掉后只显示当前模式可用的图；模式标签取自 pk3 里的 `scripts/*.arena`
 - 输入的名字没有精确命中时，列表末尾会多出「USE AS MAP」一行，可以直接拿它当图名
-- 本机实测（`baseq3` 两个包，其中 `pak00.pk3` 单包 917MB）：首次扫描 6.1s 落盘 149 图 / 174 预览；有缓存后约 2s 出完整列表；`THUMBS` 全量抽图 12s 内出 174 张 jpg
+- 本机实测（`baseq3` 两个包，其中 `pak00.pk3` 单包 917MB）：冷扫描 0.8s 得 149 图 / 174 预览；暖启动 616ms 出全表；缩略图 155 张 5s 内铺完
 
 **右栏**
 
 - `GENERATE` 生成 `.lnk`（固定在本工具同目录），`LAUNCH` 直接启动，两个按钮同权重
-- COMMAND 实时显示完整命令行，`copy command` 复制后可粘到 Win+R 验证
+- 下面是选中地图的大图 + `FFA · 5 BOTS · SKILL 4` 一行摘要
+- `ADVANCED` 抽屉：快捷方式名、Steam 路径、EXTRA 参数、完整命令行与复制、扫描统计、`THUMBS` / `RESCAN`、`ALL`
 
 ## 准备阶段：开不开赛由你决定
 
@@ -74,7 +72,7 @@ steam.exe -applaunch <AppID> [任意参数]
 - **游戏要先关着**。QL 已经在跑时，Steam 一般只切窗口，参数丢弃。
 - **地图必须是本地已有的**，否则游戏退回主菜单而不是报错。
 - 部分 cvar 带 archived 标记，会写回配置、跨次启动生效；工具在两个分支里显式给值避免互相污染，历史残留要手动清一次，见排障文档。
-- 首次启动要把 `baseq3` 下的 pk3 整包读一遍（这些包加起来是 GB 级），之后走缓存秒开。缓存位置见排障文档。
+- 第一次启动要扫一遍 `baseq3` 下的 pk3（GB 级），0.8s 左右，之后走缓存毫秒级；缓存位置见排障文档。
 - 找不到 Quake Live 目录时，地图列表回落到内置清单，且没有预览图。
 
 ## 目录结构
@@ -113,7 +111,7 @@ git add -A && git commit -m '1.2.0: …' && git tag v1.2.0
 git archive v1.2.0 -o quick-quake-1.2.0.zip
 ```
 
-界面右上角 `v1.1.9 · APPID 282440` 读的就是 `var VERSION`，别在两处各写一遍。
+界面右上角 `v1.2.0 · APPID 282440` 读的就是 `var VERSION`，别在两处各写一遍。
 
 ## 环境
 
