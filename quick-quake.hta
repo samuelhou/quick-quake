@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.1.9"
+    version="1.2.0"
 />
 <style>
 * { box-sizing: border-box; }
@@ -26,13 +26,12 @@ body {
     font-size: 12px;
     overflow: hidden;
     cursor: default;
-    position: relative;
 }
 
 /* ---------------------------------------------------------------- 头部 */
 #head {
-    position: absolute; top: 0; left: 0; right: 0; height: 66px;
-    padding: 13px 20px 0 20px;
+    position: absolute; top: 0; left: 0; right: 0; height: 60px;
+    padding: 11px 20px 0 20px;
     background: #0b1017;
     border-bottom: 1px solid #1b2635;
 }
@@ -40,39 +39,35 @@ body {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
     background: #1b6a8f;
 }
-#brand { font-size: 21px; font-weight: 700; letter-spacing: 3px; line-height: 1; font-family: "Segoe UI", Tahoma, sans-serif; }
+#brand { font-size: 20px; font-weight: 700; letter-spacing: 3px; line-height: 1; font-family: "Segoe UI", Tahoma, sans-serif; }
 #brand .q1 { color: #e8f2fa; }
 #brand .q2 { color: #ff7a1a; }
-#sub { margin-top: 7px; font-size: 10px; letter-spacing: 1.4px; color: #4e637a; text-transform: uppercase; }
+#sub { margin-top: 6px; font-size: 9.5px; letter-spacing: 1.4px; color: #4e637a; text-transform: uppercase; }
 #tag {
-    position: absolute; right: 20px; top: 18px; text-align: right;
+    position: absolute; right: 20px; top: 16px; text-align: right;
     font-size: 10px; letter-spacing: 1px; color: #3f556b;
 }
 #tag b { color: #6f93ad; font-weight: 600; }
 
 /* ---------------------------------------------------------------- 布局 */
 #wrap {
-    position: absolute; top: 66px; bottom: 0; left: 0; right: 0;
+    position: absolute; top: 60px; bottom: 0; left: 0; right: 0;
     padding: 14px 20px 16px 20px;
     display: flex;
 }
-#c1 { width: 322px; flex: none; display: flex; flex-direction: column; }
+#c1 { width: 300px; flex: none; display: flex; flex-direction: column; }
 #c2 { flex: 1; min-width: 380px; margin: 0 14px; display: flex; flex-direction: column; }
-#c3 { width: 344px; flex: none; display: flex; flex-direction: column; }
-#c1, #c2, #c3 { overflow: hidden; }
-#c1 .foot { margin-top: auto; margin-bottom: 2px; }
-#c3 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; min-height: 0; }
+#c3 { width: 336px; flex: none; display: flex; flex-direction: column; }
 
 /* ---------------------------------------------------------------- 卡片 */
 .card {
     background: #0e131a;
     border: 1px solid #1b2635;
-    padding: 0 0 10px 0;
+    padding: 0 0 11px 0;
     margin-bottom: 10px;
-    position: relative;
 }
 .card > h2 {
-    margin: 0 0 10px 0;
+    margin: 0 0 11px 0;
     padding: 8px 11px 7px 11px;
     font-size: 10px; font-weight: 700; letter-spacing: 2px;
     color: #7fa8c4;
@@ -81,63 +76,75 @@ body {
     text-transform: uppercase;
     font-family: "Segoe UI", Tahoma, sans-serif;
     position: relative;
+    display: flex; align-items: baseline; justify-content: space-between;
 }
 .card > h2:before {
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
 }
-.card > h2 { display: flex; align-items: baseline; justify-content: space-between; }
-.rl { font-size: 10px; user-select: none; margin-left: 14px; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
-.rl:hover { color: #4fd1ff; }
-.rl.on { color: #ff7a1a; }
 .card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
-.card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; margin-right: 3px; }
-.card > h2 .ht { float: left; }
-.card > h2 .hr { float: right; }
-.card > h2 .hdr-chk { margin-left: 14px;
-    float: right; font-size: 10px; letter-spacing: 1px; color: #6f93ad; font-weight: 600;
-    text-transform: uppercase;
-}
-.card > h2 .hdr-chk input { vertical-align: -1px; margin: 0 4px 0 0; }
-.card > h2 .hdr-chk.on { color: #4fd1ff; }
-.pad { padding: 0 11px; }
+.card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; }
 
 /* ---------------------------------------------------------------- 表单 */
-.fld { padding: 0 11px; margin-bottom: 9px; }
-.fld:last-child { margin-bottom: 0; }
+.fld { padding: 0 11px; margin-bottom: 10px; }
+.fld.last { margin-bottom: 0; }
 label.lb {
-    display: block; font-size: 10px; letter-spacing: 1.3px; color: #5b7590;
-    text-transform: uppercase; margin-bottom: 4px; font-weight: 600;
+    display: block; font-size: 9.5px; letter-spacing: 1.3px; color: #5b7590;
+    text-transform: uppercase; margin-bottom: 5px; font-weight: 600;
 }
 label.lb em { font-style: normal; letter-spacing: 0.5px; color: #3e556c; margin-left: 5px; text-transform: none; }
-label.lb b { color: #ff7a1a; font-weight: 700; float: right; font-size: 12px; letter-spacing: 0; }
 select, input[type=text], input[type=number] {
-    width: 100%; background: #080c11; color: #cfe0ee;
-    border: 1px solid #22303f; padding: 5px 7px;
+    width: 100%; height: 26px; background: #080c11; color: #cfe0ee;
+    border: 1px solid #22303f; padding: 0 7px;
     font-size: 12px; font-family: inherit; outline: none;
 }
 select:focus, input[type=text]:focus, input[type=number]:focus { border-color: #2b8fc4; background: #0a1017; }
 select:disabled, input:disabled { color: #46566a; }
-input[type=range] { width: 100%; height: 18px; }
-.inlinerow { display: flex; }
-.inlinerow input { flex: 1; min-width: 0; }
-.inlinerow button { margin-left: 6px; flex: none; }
-.hint { padding: 0 11px; margin: 5px 0 0 0; font-size: 10.5px; color: #4e637a; line-height: 1.5; letter-spacing: 0.2px; }
+
+/* 数量：减 / 值 / 加 */
+.step { display: flex; }
+.step input { flex: 1; min-width: 0; text-align: center; font-family: Consolas, monospace; font-size: 13px; letter-spacing: 1px; }
+.step button { width: 28px; flex: none; padding: 0; font-size: 14px; letter-spacing: 0; }
+.step button.pre { margin-right: 6px; }
+.step button.post { margin-left: 6px; }
+
+/* 难度：五格 */
+.chips { display: flex; }
+.chip {
+    flex: 1; height: 26px; padding: 0; margin-right: 4px;
+    border: 1px solid #22303f; background: #0b131b; color: #5b7590;
+    font-size: 11px; font-family: "Segoe UI", Tahoma, sans-serif; letter-spacing: 0;
+    cursor: pointer;
+}
+.chip:last-child { margin-right: 0; }
+.chip:hover { border-color: #33526e; color: #cfe0ee; }
+.chip.on { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
+
+/* 开关 */
+.tg {
+    display: block; height: 26px; line-height: 24px; padding: 0 9px;
+    border: 1px solid #22303f; background: #0b131b; color: #6f8ba3;
+    font-size: 10px; letter-spacing: 1.2px; cursor: pointer; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden;
+}
+.tg input { vertical-align: -2px; margin: 0 6px 0 0; }
+.tg em { font-style: normal; color: #46607a; text-transform: none; letter-spacing: .3px; }
+.tg:hover { border-color: #33526e; }
+.tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
+.tg.on em { color: #8a5a2a; }
+
+.hint { padding: 0 11px; margin: 6px 0 0 0; font-size: 10px; color: #4e637a; line-height: 1.55; letter-spacing: 0.2px; }
 .hint em { font-style: normal; color: #6f93ad; }
-.warn { color: #d9a13e; }
+.hint.in { padding: 0; }
 
-.chk { display: block; padding: 7px 11px 0 11px; font-size: 10px; letter-spacing: 1.2px; color: #7fa8c4; font-weight: 600; text-transform: uppercase; }
-.chk input { vertical-align: -1px; margin: 0 5px 0 0; }
-.chk em { font-style: normal; color: #46607a; letter-spacing: 0.4px; text-transform: none; font-weight: 400; margin-left: 5px; }
-
-.kv { display: flex; padding: 2px 11px; font-size: 10px; letter-spacing: 0.6px; line-height: 1.7; }
+.kv { display: flex; padding: 2px 11px; font-size: 10px; letter-spacing: 0.6px; line-height: 1.75; }
 .kv span { width: 46px; flex: none; color: #3e556c; letter-spacing: 1.2px; font-weight: 600; }
 .kv b {
     flex: 1; min-width: 0; color: #7fa8c4; font-weight: 400;
     font-family: Consolas, monospace; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; direction: rtl; text-align: left;
+    text-overflow: ellipsis; text-align: left;
 }
 .pathline {
-    padding: 0 11px; margin: -2px 0 9px 0; font-size: 10px; color: #3e556c;
+    padding: 0 11px; margin: -3px 0 10px 0; font-size: 10px; color: #3e556c;
     word-break: break-all; line-height: 1.45; font-family: Consolas, monospace;
 }
 .pathline b { color: #6f93ad; font-weight: 400; }
@@ -145,16 +152,16 @@ input[type=range] { width: 100%; height: 18px; }
 /* ---------------------------------------------------------------- 按钮 */
 button {
     font-family: "Segoe UI", Tahoma, sans-serif; font-size: 11px;
-    border: 1px solid #26384a; background: #16202c; color: #a8c0d4;
-    padding: 6px 12px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
+    height: 26px; border: 1px solid #26384a; background: #16202c; color: #a8c0d4;
+    padding: 0 12px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
 }
 button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
 button:active { background: #101820; }
-button.mini { padding: 5px 9px; font-size: 11px; }
+button.wide { width: 100%; }
 
 .mains { display: flex; margin-bottom: 10px; }
 .mains button {
-    flex: 1; height: 54px; padding: 0; text-align: center; border-width: 1px;
+    flex: 1; height: 52px; padding: 0; text-align: center;
     display: block; line-height: 1;
 }
 .mains button + button { margin-left: 8px; }
@@ -162,36 +169,72 @@ button.mini { padding: 5px 9px; font-size: 11px; }
     display: block; font-size: 13px; letter-spacing: 2.6px; font-weight: 700;
     font-family: "Segoe UI", Tahoma, sans-serif; margin-bottom: 6px;
 }
-.mains button span { display: block; font-size: 11px; letter-spacing: 1.2px; }
+.mains button span { display: block; font-size: 10.5px; letter-spacing: 1.1px; }
 
-button.btn-primary {
-    background: #ff7a1a; border-color: #ff7a1a; color: #150a02;
-}
+button.btn-primary { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; }
 button.btn-primary b { color: #150a02; }
 button.btn-primary span { color: #4a2408; }
 button.btn-primary:hover { background: #ff9038; border-color: #ff9038; }
 button.btn-primary:active { background: #e8690d; }
 
-button.btn-ghost {
-    background: #0c1a24; border-color: #2b8fc4; color: #4fd1ff;
-}
+button.btn-ghost { background: #0c1a24; border-color: #2b8fc4; color: #4fd1ff; }
 button.btn-ghost b { color: #7de0ff; }
 button.btn-ghost span { color: #38809f; }
 button.btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
 button.btn-ghost:active { background: #091620; }
 
-.linkrow { padding: 8px 11px 0 11px; }
-.linkrow a {
-    color: #4b6d88; text-decoration: none; font-size: 10px;
-    letter-spacing: 1.2px; text-transform: uppercase; border-bottom: 1px dotted #2b4152;
-    padding-bottom: 1px; cursor: pointer;
+#adv button.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
+
+/* 状态与进度 */
+#stat { margin-bottom: 10px; min-height: 26px; }
+#status { font-size: 10.5px; color: #4e637a; letter-spacing: 0.4px; line-height: 1.5; min-height: 15px; }
+#status.ok { color: #5fc98d; }
+#status.err { color: #ff7a6b; }
+#status.busy { color: #4fd1ff; }
+#status.warn { color: #ffb84d; }
+#prog { height: 3px; background: #101a24; margin-top: 7px; overflow: hidden; display: none; }
+#prog.on { display: block; }
+#prog i { display: block; height: 3px; width: 0; background: #ff7a1a; }
+
+/* ---------------------------------------------------------------- 高级抽屉 */
+#adv {
+    border: 1px solid #1b2635; background: #0c1117;
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
 }
-.linkrow a:hover { color: #4fd1ff; border-color: #2b8fc4; }
+#adv .hd {
+    height: 30px; padding: 0 11px; cursor: pointer;
+    display: flex; align-items: center;
+    background: #101823; border-bottom: 1px solid #1b2635;
+    font-size: 10px; letter-spacing: 2px; color: #7fa8c4;
+    font-weight: 700; font-family: "Segoe UI", Tahoma, sans-serif;
+    text-transform: uppercase;
+}
+#adv .hd em { font-style: normal; color: #46607a; margin-left: 7px; letter-spacing: 1px; font-weight: 600; }
+#adv .hd .car { margin-left: auto; color: #4b6d88; font-size: 12px; letter-spacing: 0; }
+#adv .hd:hover { color: #4fd1ff; }
+#adv .bd { display: none; padding: 11px 0 9px 0; overflow-y: auto; flex: 1; }
+#adv.open .bd { display: block; }
+#adv .row { display: flex; padding: 0 11px; margin-bottom: 9px; }
+#adv .row button { flex: 1; }
+#adv .row button + button { margin-left: 6px; }
+.sec { font-size: 9px; letter-spacing: 1.6px; color: #3e556c; font-weight: 700; padding: 6px 11px 5px; text-transform: uppercase; }
+
+#preview {
+    margin: 0 11px;
+    background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a;
+    padding: 7px 9px; font-family: Consolas, "Courier New", monospace;
+    font-size: 10.5px; line-height: 1.6; color: #93a8bd;
+    word-break: break-all; white-space: pre-wrap;
+    height: 108px; overflow-y: auto;
+}
+#preview .k { color: #4e637a; }
+#preview .m { color: #ff9d5c; }
+#preview .b { color: #5fc98d; }
+#lenWarn { padding: 0 11px; margin-top: 5px; font-size: 10px; color: #d9a13e; }
 
 /* ---------------------------------------------------------------- 地图列表 */
-#c2 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
-#searchbox { padding: 0 11px 8px 11px; }
-#mapq { width: 100%; }
+#c2 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; min-height: 0; }
+#searchbox { padding: 0 11px 9px 11px; }
 #maplist {
     flex: 1; overflow-y: auto; overflow-x: hidden; position: relative;
     border-top: 1px solid #16202c;
@@ -233,28 +276,9 @@ button.btn-ghost:active { background: #091620; }
 .mtags i.on { border-color: #2b8fc4; color: #4fd1ff; }
 .mrow.nodata .mname { color: #7d8c9c; }
 
-/* ---------------------------------------------------------------- 命令与状态 */
-#preview {
-    margin: 0 11px;
-    background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a;
-    padding: 8px 9px; font-family: Consolas, "Courier New", monospace;
-    font-size: 11px; line-height: 1.6; color: #93a8bd;
-    word-break: break-all; white-space: pre-wrap;
-    height: 150px; overflow-y: auto;
-}
-#preview .k { color: #4e637a; }
-#preview .m { color: #ff9d5c; }
-#preview .b { color: #5fc98d; }
-#lenWarn { padding: 0 11px; margin-top: 5px; font-size: 10px; }
-#status { padding: 7px 11px 0 11px; min-height: 16px; font-size: 11px; line-height: 1.5; }
-#status.ok { color: #5fc98d; }
-#status.err { color: #ff7a6b; }
-#status.busy { color: #4fd1ff; }
-#status.warn { color: #ffb84d; }
-
 .foot {
-    margin-top: 10px; padding: 0 4px;
-    font-size: 10px; color: #33475c; line-height: 1.6; letter-spacing: 0.3px;
+    margin-top: auto; padding: 2px 2px 0 2px;
+    font-size: 9.5px; color: #33475c; line-height: 1.6; letter-spacing: 0.3px;
 }
 </style>
 </head>
@@ -275,49 +299,27 @@ button.btn-ghost:active { background: #091620; }
             <div class="fld">
                 <select id="mode" onchange="onModeChange()"></select>
             </div>
-            <div class="hint" id="modeHint"></div>
+            <div class="hint in" id="modeHint" style="padding:0 11px"></div>
         </div>
 
         <div class="card">
             <h2>OPPONENTS <em>对手</em></h2>
             <div class="fld">
                 <label class="lb">BOTS <em>数量</em></label>
-                <input type="number" id="bots" min="0" max="15" value="3" onchange="updatePreview()" onkeyup="updatePreview()">
-            </div>
-            <div class="fld">
-                <label class="lb">SKILL <em>难度</em><b id="skillV">3</b></label>
-                <input type="range" id="skill" min="1" max="5" step="1" value="3" onchange="onSkill()" oninput="onSkill()">
-            </div>
-            <div class="hint" id="skillHint"></div>
-            <label class="chk"><input type="checkbox" id="insta" onchange="updatePreview()">INSTAGIB<em>Rail + Gauntlet · 一枪死</em></label>
-        </div>
-
-        <div class="card">
-            <h2>OUTPUT <em>输出</em></h2>
-            <div class="fld">
-                <label class="lb">NAME <em>快捷方式名</em></label>
-                <input type="text" id="name" onkeyup="onName()">
-            </div>
-            <div class="pathline" id="outPath"></div>
-            <div class="fld">
-                <label class="lb">STEAM.EXE</label>
-                <div class="inlinerow">
-                    <input type="text" id="steamPath" onkeyup="updatePreview()">
-                    <button class="mini" onclick="pickSteam()">…</button>
+                <div class="step">
+                    <button class="pre" onclick="stepBots(-1)">&minus;</button>
+                    <input type="text" id="bots" value="3" onkeyup="onBots()" onchange="onBots()">
+                    <button class="post" onclick="stepBots(1)">+</button>
                 </div>
             </div>
             <div class="fld">
-                <label class="lb">EXTRA ARGS <em>附加参数</em></label>
-                <input type="text" id="extra" placeholder="+set timelimit 10" onkeyup="updatePreview()">
+                <label class="lb">SKILL <em>难度</em></label>
+                <div class="chips" id="skillChips"></div>
             </div>
-        </div>
-
-        <div class="card">
-            <h2><span class="ht">SCAN <em>扫描</em></span><span class="hr"><span class="rl" onclick="restartScan(true)">RESCAN</span></span></h2>
-            <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
-            <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
-            <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
-            <div class="kv"><span>SHOTS</span><b id="infoShots">0</b></div>
+            <div class="fld last">
+                <label class="tg" id="instaLbl"><input type="checkbox" id="insta" onchange="onInsta()">INSTAGIB <em>Rail + Gauntlet</em></label>
+            </div>
+            <div class="hint" id="skillHint"></div>
         </div>
 
         <div class="foot">Steam 需在运行 · QL 需先关闭（冷启动会丢参数）</div>
@@ -326,7 +328,7 @@ button.btn-ghost:active { background: #091620; }
 
     <div id="c2">
         <div class="card">
-            <h2><span class="ht">MAPS <em>地图</em></span><span class="hr"><span class="cnt" id="mapCount"></span><span class="rl" id="thumbBtn" onclick="toggleThumbs()">THUMBS</span><label class="hdr-chk on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL 全部</label></span></h2>
+            <h2><span>MAPS <em>地图</em></span><span class="cnt" id="mapCount"></span></h2>
             <div id="searchbox">
                 <input type="text" id="mapq" placeholder="filter maps / 输入即筛" onkeyup="onFilter(event)" oninput="renderList()">
             </div>
@@ -341,12 +343,54 @@ button.btn-ghost:active { background: #091620; }
             <button class="btn-ghost" onclick="launchNow()"><b>LAUNCH</b><span>立即启动</span></button>
         </div>
 
-        <div class="card">
-            <h2>COMMAND <em>命令</em></h2>
-            <div id="preview"></div>
-            <div id="lenWarn" class="hint warn"></div>
+        <div id="stat">
             <div id="status"></div>
-            <div class="linkrow"><a onclick="copyFull()">copy command 复制</a></div>
+            <div id="prog"><i id="progFill"></i></div>
+        </div>
+
+        <div id="adv">
+            <div class="hd" onclick="toggleAdv()"><span>ADVANCED</span><em>高级</em><span class="car" id="advCar">+</span></div>
+            <div class="bd" id="advBody">
+
+                <div class="sec">输出 / OUTPUT</div>
+                <div class="fld">
+                    <label class="lb">NAME <em>快捷方式名</em></label>
+                    <input type="text" id="name" onkeyup="onName()">
+                </div>
+                <div class="pathline" id="outPath"></div>
+
+                <div class="sec">STEAM</div>
+                <div class="fld">
+                    <label class="lb">STEAM.EXE</label>
+                    <div style="display:flex">
+                        <input type="text" id="steamPath" onkeyup="updatePreview()" style="flex:1;min-width:0">
+                        <button style="margin-left:6px;flex:none" onclick="pickSteam()">…</button>
+                    </div>
+                </div>
+
+                <div class="sec">参数 / ARGS</div>
+                <div class="fld">
+                    <label class="lb">EXTRA <em>附加参数</em></label>
+                    <input type="text" id="extra" placeholder="+set timelimit 10" onkeyup="updatePreview()">
+                </div>
+                <div id="preview"></div>
+                <div id="lenWarn"></div>
+                <div class="row" style="margin-top:8px"><button class="wide" onclick="copyFull()">COPY COMMAND <em style="font-style:normal;color:#46607a">复制</em></button></div>
+
+                <div class="sec">扫描 / SCAN</div>
+                <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
+                <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
+                <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
+                <div class="kv"><span>SHOTS</span><b id="infoShots">0</b></div>
+                <div class="row" style="margin-top:8px">
+                    <button id="thumbBtn" onclick="toggleThumbs()">THUMBS <em style="font-style:normal;color:#46607a">补图</em></button>
+                    <button onclick="restartScan(true)">RESCAN <em style="font-style:normal;color:#46607a">重建</em></button>
+                </div>
+                <div class="fld" style="margin-top:9px">
+                    <label class="tg on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL <em>全部地图（不按模式过滤）</em></label>
+                </div>
+
+            </div>
         </div>
 
     </div>
@@ -455,18 +499,21 @@ function now() { return new Date().getTime(); }
 
 var SEL = { map: "" };
 var ROWS = [];
+var CELLS = {};       // name -> 缩略图格节点（renderList 时一次建好，别每次 O(n²) 找）
 var TAGS = {};        // name -> {mode:1}
-var SHOTS = {};       // name -> {pk3, e}
-var THUMBS = {};      // name -> dataURL
+var SHOTS = {};       // name -> 1
+var THUMBS = {};      // name -> file:// url
 var LOCAL = {};       // name -> 1
-var ARENAS = {};      // pk3 -> [entry]
+var NO_THUMB = {};    // name -> 1（补图跑完仍没文件）
 var nameDirty = false;
 
 var SCAN = {
-    base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-    idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", lastPaint: 0,
-    thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
+    base: "", bq: "", zips: [], total: 0,
+    running: false, done: false, timer: 0, t0: 0, err: ""
 };
+
+var PAINT = { queue: [], timer: 0, gen: 0 };
+var TH = { busy: false, timer: 0, t0: 0, fellback: 0 };
 
 // ================================================================ 初始化
 
@@ -490,14 +537,23 @@ function init() {
     $("ver").innerHTML = "v" + VERSION;
     $("steamPath").value = guessSteam();
 
+    buildChips();
     buildTags();
     onSkill();
     renderList();
     updatePreview();
 
-    setStatus("扫描游戏目录…", "busy");
-    startScan();
-    cleanLegacy();
+    // 先让窗口把这一屏画出来，再开始干活：首屏永远是先有界面后有事
+    setStatus("准备…", "busy");
+    setTimeout(function () { startScan(); }, 30);
+}
+
+function buildChips() {
+    var box = $("skillChips"), html = [];
+    for (var v = 1; v <= 5; v++) {
+        html.push('<button class="chip" id="chip_' + v + '" onclick="setSkill(' + v + ')">' + v + '</button>');
+    }
+    box.innerHTML = html.join("");
 }
 
 // 1.1.6 及以前把缩略图以 base64 文本存成 th\*.b64，现在直接落 jpg，旧文件没人读，顺手清掉
@@ -506,7 +562,7 @@ function cleanLegacy() {
         var f = oFSO.GetFolder(thumbDir()), en = new Enumerator(f.Files), old = [];
         for (; !en.atEnd(); en.moveNext()) {
             var it = en.item();
-            if (/\.b64$/i.test(it.Name)) old.push(it);
+            if (/\.(b64|part)$/i.test(it.Name)) old.push(it);
         }
         for (var i = 0; i < old.length; i++) { try { old[i].Delete(true); } catch (e1) { } }
     } catch (e) { }
@@ -564,7 +620,7 @@ function htaDir() {
     return "";
 }
 
-// ================================================================ 模式
+// ================================================================ 模式 / 对手
 
 function getModeIndex() { return parseInt($("mode").value, 10) || 0; }
 function getMode() { return MODES[getModeIndex()]; }
@@ -591,350 +647,154 @@ function onModeChange() {
 function modeHint(m) {
     if (m.race) return "不加 bot";
     if (m.duel) return "1v1，bot 固定 1 个";
-    if (m.id === "ft") return "需 +set g_freeze 1 +set g_gametype 9";
+    if (m.id === "ft") return "+set g_freeze 1 +set g_gametype 9";
     if (m.team) return "bot 交替分入 R / B 两队";
     return "全员混战，无阵营";
 }
 
+function stepBots(d) {
+    var bn = $("bots");
+    if (bn.disabled) return;
+    var n = parseInt(bn.value, 10);
+    if (isNaN(n)) n = 3;
+    n += d;
+    if (n < 0) n = 0;
+    if (n > 15) n = 15;
+    bn.value = String(n);
+    updatePreview();
+}
+
+function onBots() {
+    var bn = $("bots"), n = parseInt(bn.value, 10);
+    if (isNaN(n)) { bn.value = "3"; }
+    else {
+        if (n < 0) bn.value = "0";
+        if (n > 15) bn.value = "15";
+    }
+    updatePreview();
+}
+
+function setSkill(v) {
+    $("skill").value = String(v);
+    onSkill();
+}
+
 function onSkill() {
     var v = parseInt($("skill").value, 10) || 3;
-    $("skillV").innerHTML = String(v);
+    for (var i = 1; i <= 5; i++) {
+        var el = $("chip_" + i);
+        if (el) el.className = (i === v) ? "chip on" : "chip";
+    }
     $("skillHint").innerHTML = "<em>" + v + "</em> · " + SKILL_LABEL[v];
     updatePreview();
 }
 
-// ================================================================ zip 读取
-// pk3 就是 zip。只读中央目录拿文件名，按需 inflate 单个条目，
-// 不依赖 Shell.Application 的 zip 文件夹能力（那条路在部分机器上直接返回空）。
+function onInsta() {
+    var on = !!$("insta").checked;
+    $("instaLbl").className = on ? "tg on" : "tg";
+    updatePreview();
+}
 
-// 单条目上限：levelshot 几十 KB、arena 几百字节，超过这个数只可能是坏包或声明错
-var MAX_ENTRY = 8 * 1024 * 1024;
+// ================================================================ 进度条
+// 只是给眼睛一个交代：真进度来自 PowerShell 写的 scan.prog，JS 这边把它平滑过去。
 
-function u16(a, i) { return a[i] | (a[i + 1] << 8); }
-function u32(a, i) { return (a[i] | (a[i + 1] << 8) | (a[i + 2] << 16) | (a[i + 3] << 24)) >>> 0; }
+var PROG = { target: -1, shown: 0, timer: 0 };
 
-function findEOCD(t) {
-    for (var i = t.length - 22; i >= 0; i--) {
-        if (t[i] === 0x50 && t[i + 1] === 0x4b && t[i + 2] === 0x05 && t[i + 3] === 0x06) return i;
+function progTo(v) {
+    PROG.target = v;
+    $("prog").className = "on";
+    if (!PROG.timer) PROG.timer = setInterval(progTick, 55);
+}
+
+function progStop() {
+    PROG.target = -1;
+    if (PROG.timer) { try { clearInterval(PROG.timer); } catch (e) { } PROG.timer = 0; }
+    PROG.shown = 0;
+    $("progFill").style.width = "0%";
+    $("prog").className = "";
+}
+
+function progTick() {
+    if (PROG.target < 0) { progStop(); return; }
+    var t = PROG.target;
+    if (PROG.shown < t) {
+        PROG.shown += Math.max(0.6, (t - PROG.shown) * 0.22);
+        if (PROG.shown > t) PROG.shown = t;
     }
-    return -1;
-}
-
-function eocdInfo(t) {
-    var i = findEOCD(t);
-    if (i < 0) return null;
-    var count = u16(t, i + 10);
-    if (count === 0xFFFF) return null;                 // zip64 不处理
-    return { count: count, cdSize: u32(t, i + 12), cdOff: u32(t, i + 16) };
-}
-
-function parseCD(cd, count) {
-    var out = [], p = 0;
-    while (p + 46 <= cd.length && out.length < count) {
-        if (!(cd[p] === 0x50 && cd[p + 1] === 0x4b && cd[p + 2] === 0x01 && cd[p + 3] === 0x02)) break;
-        var nlen = u16(cd, p + 28);
-        var elen = u16(cd, p + 30);
-        var clen = u16(cd, p + 32);
-        var nm = "";
-        for (var k = 0; k < nlen; k++) nm += String.fromCharCode(cd[p + 46 + k]);
-        out.push({
-            name: nm,
-            method: u16(cd, p + 10),
-            csize: u32(cd, p + 20),
-            usize: u32(cd, p + 24),
-            lho: u32(cd, p + 42)
-        });
-        p += 46 + nlen + elen + clen;
-    }
-    return out;
-}
-
-function dataStart(hdr) {
-    if (hdr.length < 30) return -1;
-    if (!(hdr[0] === 0x50 && hdr[1] === 0x4b && hdr[2] === 0x03 && hdr[3] === 0x04)) return -1;
-    return 30 + u16(hdr, 26) + u16(hdr, 28);
-}
-
-var LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-var LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-var DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
-var DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
-var CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
-
-function huff(lengths) {
-    var counts = [], offs = [], symbols = [], i, l;
-    for (i = 0; i < 16; i++) counts[i] = 0;
-    for (i = 0; i < lengths.length; i++) counts[lengths[i]]++;
-    counts[0] = 0;
-    offs[0] = 0; offs[1] = 0;
-    for (l = 1; l < 15; l++) offs[l + 1] = offs[l] + counts[l];
-    for (i = 0; i < lengths.length; i++) if (lengths[i]) symbols[offs[lengths[i]]++] = i;
-    return { counts: counts, symbols: symbols };
-}
-
-function inflateRaw(src, outLen) {
-    if (!(outLen >= 0) || outLen > MAX_ENTRY) return null;
-    var out = new Array(outLen);
-    var oi = 0, sp = 0, bb = 0, bc = 0;
-
-    function need(n) {
-        while (bc < n) {
-            var b = sp < src.length ? (src[sp] & 255) : 0;
-            sp++;
-            bb |= b << bc;
-            bc += 8;
-        }
-    }
-    function bits(n) {
-        if (n === 0) return 0;
-        need(n);
-        var v = bb & ((1 << n) - 1);
-        bb >>>= n; bc -= n;
-        return v;
-    }
-    function sym(h) {
-        var code = 0, first = 0, index = 0;
-        for (var len = 1; len <= 15; len++) {
-            need(1);
-            code |= (bb & 1); bb >>>= 1; bc--;
-            var cnt = h.counts[len];
-            if (code - cnt < first) return h.symbols[index + (code - first)];
-            index += cnt;
-            first = (first + cnt) << 1;
-            code <<= 1;
-        }
-        return -1;
-    }
-
-    var last = 0;
-    while (!last && oi < outLen) {
-        last = bits(1);
-        var type = bits(2);
-
-        if (type === 0) {
-            sp -= (bc >> 3);                 // 回到字节边界
-            bc = 0; bb = 0;
-            var len = src[sp] | (src[sp + 1] << 8);
-            sp += 4;
-            for (var i = 0; i < len && oi < outLen; i++) out[oi++] = src[sp++];
-            continue;
-        }
-
-        var litH, distH;
-        if (type === 1) {
-            var l1 = [], l2 = [], j;
-            for (j = 0; j < 144; j++) l1[j] = 8;
-            for (j = 144; j < 256; j++) l1[j] = 9;
-            for (j = 256; j < 280; j++) l1[j] = 7;
-            for (j = 280; j < 288; j++) l1[j] = 8;
-            for (j = 0; j < 30; j++) l2[j] = 5;
-            litH = huff(l1);
-            distH = huff(l2);
-        } else if (type === 2) {
-            var hlit = bits(5) + 257;
-            var hdist = bits(5) + 1;
-            var hclen = bits(4) + 4;
-            var cl = [], k;
-            for (k = 0; k < 19; k++) cl[k] = 0;
-            for (k = 0; k < hclen; k++) cl[CL_ORDER[k]] = bits(3);
-            var clH = huff(cl);
-
-            var lens = [], total = hlit + hdist, idx = 0;
-            while (idx < total) {
-                var s = sym(clH);
-                if (s < 0) return null;
-                if (s < 16) { lens[idx++] = s; }
-                else if (s === 16) {
-                    var prev = idx > 0 ? lens[idx - 1] : 0;
-                    var r1 = 3 + bits(2);
-                    while (r1-- > 0 && idx < total) lens[idx++] = prev;
-                } else if (s === 17) {
-                    var r2 = 3 + bits(3);
-                    while (r2-- > 0 && idx < total) lens[idx++] = 0;
-                } else {
-                    var r3 = 11 + bits(7);
-                    while (r3-- > 0 && idx < total) lens[idx++] = 0;
-                }
-            }
-            litH = huff(lens.slice(0, hlit));
-            distH = huff(lens.slice(hlit, hlit + hdist));
-        } else {
-            return null;
-        }
-
-        for (;;) {
-            if (oi >= outLen) break;
-            var c = sym(litH);
-            if (c < 0) return null;
-            if (c < 256) { out[oi++] = c; continue; }
-            if (c === 256) break;
-            var li = c - 257;
-            if (li >= LEN_BASE.length) return null;
-            var length = LEN_BASE[li] + bits(LEN_EXTRA[li]);
-            var d = sym(distH);
-            if (d < 0 || d >= DIST_BASE.length) return null;
-            var dist = DIST_BASE[d] + bits(DIST_EXTRA[d]);
-            var from = oi - dist;
-            if (from < 0) return null;
-            for (var m = 0; m < length && oi < outLen; m++) out[oi++] = out[from + m];
-        }
-    }
-    if (oi !== outLen) out.length = oi;
-    return out;
-}
-
-function vbBytes(v) {
-    try { return new VBArray(v).toArray(); } catch (e) { return []; }
-}
-
-function bioOpen(p) {
-    var st = new ActiveXObject("ADODB.Stream");
-    st.Type = 1;
-    st.Open();
-    st.LoadFromFile(p);
-    return st;
-}
-
-function bioAt(st, off, len) {
-    var size = 0;
-    try { size = st.Size; } catch (e) { return []; }
-    if (off < 0) off = 0;
-    if (off >= size) return [];
-    if (off + len > size) len = size - off;
-    try { st.Position = off; } catch (e2) { return []; }
-    return vbBytes(st.Read(len));
-}
-
-function zipIndex(st) {
-    var size = 0;
-    try { size = st.Size; } catch (e) { return null; }
-    if (!size || size < 22) return null;
-    var tailLen = Math.min(size, 66000);
-    var tail = bioAt(st, size - tailLen, tailLen);
-    var info = eocdInfo(tail);
-    if (!info) return null;
-    var cd = bioAt(st, info.cdOff, info.cdSize);
-    if (cd.length < 46) return null;
-    var ents = parseCD(cd, info.count);
-    return ents.length ? ents : null;
-}
-
-function entryData(st, e) {
-    if (!e) return null;
-    if (!(e.usize >= 0) || e.usize > MAX_ENTRY) return null;
-    if (!(e.csize >= 0) || e.csize > MAX_ENTRY) return null;
-    if (!e.usize) return [];
-
-    var hdr = bioAt(st, e.lho, 30);
-    var s0 = dataStart(hdr);
-    if (s0 < 0) return null;
-    var raw = bioAt(st, e.lho + s0, e.csize);
-    if (raw.length < e.csize) return null;
-    if (e.method === 0) return raw;
-    if (e.method === 8) return inflateRaw(raw, e.usize);
-    return null;
-}
-
-function bytesToStr(b, from, to) {
-    var s = [], i;
-    from = from || 0;
-    to = (to === undefined) ? b.length : to;
-    for (i = from; i < to; i++) s.push(String.fromCharCode(b[i] & 255));
-    return s.join("");
-}
-
-var B64C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function b64(bytes) {
-    var out = [], i, n;
-    for (i = 0; i + 2 < bytes.length; i += 3) {
-        n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), B64C.charAt((n >> 6) & 63), B64C.charAt(n & 63));
-    }
-    var rest = bytes.length - i;
-    if (rest === 1) {
-        n = bytes[i] << 16;
-        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), "==");
-    } else if (rest === 2) {
-        n = (bytes[i] << 16) | (bytes[i + 1] << 8);
-        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), B64C.charAt((n >> 6) & 63), "=");
-    }
-    return out.join("");
+    var w = Math.round(PROG.shown * 100);
+    if (w > 99 && t < 1) w = 99;
+    $("progFill").style.width = w + "%";
 }
 
 // ================================================================ 缓存
-// 整包读一次就是几百 MB 的 IO，所以两件事必须落地缓存：
-//   1) 扫描结果（地图名 / arena 标签 / levelshot 坐标），按 pk3 的大小+修改时间校验
-//   2) 已解码的缩略图（data URL 本身，纯 ASCII，存文本不会损坏）
 
 var CACHE_DIR = "";
 
 function cacheDir() {
     if (CACHE_DIR) return CACHE_DIR;
-    var t = "";
-    try { t = String(oShell.ExpandEnvironmentStrings("%TEMP%")); } catch (e) { t = ""; }
-    if (!t || t.indexOf("%") === 0) t = htaDir() || ".";
-    var d = t.replace(/[\/\\]+$/, "") + "\\quick-quake";
+    var d = "";
+    try { d = oShell.ExpandEnvironmentStrings("%TEMP%"); } catch (e) { d = ""; }
+    if (!d || d.indexOf("%") >= 0) d = "C:\\Windows\\Temp";
+    d = d.replace(/\\+$/, "") + "\\quick-quake";
     ensureFolder(d);
-    ensureFolder(d + "\\th");
     CACHE_DIR = d;
     return d;
 }
 
 function ensureFolder(d) {
-    try { if (oFSO && !oFSO.FolderExists(d)) oFSO.CreateFolder(d); } catch (e) { }
+    try { if (!oFSO.FolderExists(d)) oFSO.CreateFolder(d); } catch (e) { }
 }
 
-function safeFile(n) { return String(n).replace(/[^a-z0-9_\-]/gi, "_"); }
+function scanFile() { return cacheDir() + "\\scan.cache.txt"; }
+function scanProg() { return cacheDir() + "\\scan.prog"; }
+function scanDone() { return cacheDir() + "\\scan.done"; }
 
-function loadIndex() {
-    var out = {};
+function readAscii(p) {
     try {
-        var p = cacheDir() + "\\index.txt";
-        if (!oFSO.FileExists(p)) return out;
-        var t = oFSO.OpenTextFile(p, 1, false, -1).ReadAll();   // -1 = Unicode：库路径/时间戳都可能带中文
-        if (t.charCodeAt(0) === 0xFEFF) t = t.substring(1);
-        if (t.indexOf("#v3") !== 0) return out;          // 旧格式/坏文件一律不用
-        var lines = t.split(/\r?\n/), cur = null;
-        for (var i = 0; i < lines.length; i++) {
-            if (!lines[i]) continue;
-            var f = lines[i].split("\t");
-            if (f[0] === "P") {
-                cur = { path: f[1], size: f[2], mtime: f[3], maps: [], shots: [], tags: [] };
-                out[String(f[1]).toLowerCase()] = cur;
-            } else if (!cur) {
-                continue;
-            } else if (f[0] === "m") {
-                cur.maps.push(f[1]);
-            } else if (f[0] === "s") {
-                cur.shots.push({ name: f[1], method: parseInt(f[2], 10), csize: parseInt(f[3], 10), usize: parseInt(f[4], 10), lho: parseInt(f[5], 10) });
-            } else if (f[0] === "a") {
-                cur.tags.push([f[1], f[2]]);
-            }
-        }
-    } catch (e) { }
-    return out;
-}
-
-function saveIndex() {
-    try {
-        var p = cacheDir() + "\\index.txt";
-        var ts = oFSO.CreateTextFile(p, true, true);
-        ts.WriteLine("#v3");
-        for (var k in SCAN.idx) {
-            var r = SCAN.idx[k];
-            ts.WriteLine("P\t" + r.path + "\t" + r.size + "\t" + r.mtime);
-            for (var i = 0; i < r.maps.length; i++) ts.WriteLine("m\t" + r.maps[i]);
-            for (var j = 0; j < r.shots.length; j++) {
-                var e = r.shots[j];
-                ts.WriteLine("s\t" + e.name + "\t" + e.method + "\t" + e.csize + "\t" + e.usize + "\t" + e.lho);
-            }
-            for (var m = 0; m < r.tags.length; m++) ts.WriteLine("a\t" + r.tags[m][0] + "\t" + r.tags[m][1]);
-        }
+        var ts = oFSO.OpenTextFile(p, 1, false, 0);
+        var t = ts.ReadAll();
         ts.Close();
-    } catch (e) { }
+        return t;
+    } catch (e) { return ""; }
+}
+
+function readUnicode(p) {
+    try {
+        var ts = oFSO.OpenTextFile(p, 1, false, -1);
+        var t = ts.ReadAll();
+        ts.Close();
+        if (t.charCodeAt(0) === 0xFEFF) t = t.substring(1);
+        return t;
+    } catch (e) { return ""; }
 }
 
 // ================================================================ 扫描
+// 917MB 的 pak00 整包载入内存再自己 inflate，是 1.1.x 首屏卡死与内存抖动的根。
+// 现在整件事交给隐藏的 PowerShell + ZipArchive：只读中央目录，单条目按需解，UI 线程不参与。
+
+var PK3_LIST = "#scan1\r\n";
+
+function startScan() {
+    if (!oFSO) { useFallback("缺少 Scripting.FileSystemObject"); return; }
+
+    var ql = qlBaseDir();
+    SCAN.base = ql;
+    if (!ql) { useFallback("没找到 Quake Live 目录"); return; }
+
+    SCAN.bq = ql + "\\baseq3";
+    try { if (!oFSO.FolderExists(SCAN.bq)) { useFallback("baseq3 不存在"); return; } } catch (e) { useFallback("baseq3 打不开"); return; }
+
+    var list = pk3List(SCAN.bq);
+    if (!list.length) { useFallback("baseq3 里没有 pk3"); return; }
+
+    SCAN.zips = list;
+    SCAN.total = list.length;
+    SCAN.done = false;
+    updateInfo();
+
+    if (loadScanCache()) return;      // 命中缓存：毫秒级，列表直接出来
+    runScanPs();
+}
 
 function steamRoots() {
     var out = [];
@@ -962,17 +822,7 @@ function qlBaseDir() {
     return "";
 }
 
-function startScan() {
-    if (!oFSO) { useFallback(); return; }
-
-    var ql = qlBaseDir();
-    SCAN.base = ql;
-    if (!ql) { useFallback(); return; }
-
-    var bq = ql + "\\baseq3";
-    SCAN.bq = bq;
-    try { if (!oFSO.FolderExists(bq)) { useFallback(); return; } } catch (e) { useFallback(); return; }
-
+function pk3List(bq) {
     var names = [];
     try {
         var f = oFSO.GetFolder(bq), en = new Enumerator(f.Files);
@@ -980,202 +830,222 @@ function startScan() {
             var it = en.item();
             if (/\.pk3$/i.test(it.Name)) names.push(it.Path);
         }
-    } catch (e2) { }
-
-    if (!names.length) { useFallback(); return; }
-
-    SCAN.zips = names;
-    SCAN.total = names.length;
-    SCAN.i = 0;
-    SCAN.idx = loadIndex();
-    SCAN.unread = 0;
-
-    // 缓存里已有的先全铺上：不碰任何 pk3，列表立刻能看
-    var seeded = 0;
-    for (var k in SCAN.idx) {
-        applyRec(SCAN.idx[k], SCAN.idx[k].path);
-        seeded++;
-    }
-    if (seeded) {
-        autoPick();
-        renderList();
-        updateInfo();
-        setStatus("缓存 " + countKeys(LOCAL) + " 张图 · 后台校验 pk3…", "busy");
-    }
-    setTimeout(scanTick, 1);
+    } catch (e) { }
+    names.sort();
+    return names;
 }
 
-function scanTick() {
-    var t0 = now();
-    while (SCAN.i < SCAN.zips.length && now() - t0 < 120) {
-        try { stepPak(SCAN.zips[SCAN.i]); } catch (e) { }
-        SCAN.i++;
+// 缓存是否还配得上现在盘上的 pk3：路径 + 大小 + 修改时间，全对上才用
+function cacheSignature(lines) {
+    var pak = {}, order = [], i, a;
+    for (i = 0; i < lines.length; i++) {
+        a = lines[i].split("\t");
+        if (a[0] === "PAK") { pak[String(a[1]).toLowerCase()] = a[2] + "." + a[3]; order.push(String(a[1]).toLowerCase()); }
     }
-
-    setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 地图 " + countKeys(LOCAL), "busy");
-
-    if (now() - SCAN.lastPaint > 500) {
-        SCAN.lastPaint = now();
-        autoPick();
-        renderList();
-        updateInfo();
+    if (order.length !== SCAN.zips.length) return false;
+    for (i = 0; i < SCAN.zips.length; i++) {
+        var p = String(SCAN.zips[i]).toLowerCase();
+        var want = pak[p];
+        if (!want) return false;
+        try {
+            var f = oFSO.GetFile(SCAN.zips[i]);
+            var got = f.Size + "." + new Date(f.DateLastModified).getTime();
+            if (got !== want) return false;
+        } catch (e) { return false; }
     }
-
-    if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 25); return; }
-
-    saveIndex();
-    finishScan();
+    return true;
 }
 
-function stepPak(p) {
-    var key = String(p).toLowerCase();
-    var size = 0, mt = 0, known = false;
+function loadScanCache() {
+    var t = readUnicode(scanFile());
+    if (!t) return false;
+    var lines = t.split(/\r?\n/);
+    if (lines[0] !== "#scan1") return false;
+
+    var closed = false;
+    for (var i = 0; i < lines.length; i++) if (lines[i] === "#done") closed = true;
+    if (!closed) return false;
+
+    if (!cacheSignature(lines)) return false;
+
+    applyLines(lines, 0);
+    finishScan("缓存", true);
+    return true;
+}
+
+function applyLines(lines, from) {
+    for (var i = from; i < lines.length; i++) {
+        var s = lines[i];
+        if (!s || s.charAt(0) === "#") continue;
+        var a = s.split("\t");
+        if (a[0] === "MAP" && a[1]) LOCAL[a[1]] = 1;
+        else if (a[0] === "SHOT" && a[1]) SHOTS[a[1]] = 1;
+        else if (a[0] === "TAG" && a[1] && a[2]) TAGS[a[1]] = splitTags(a[2]);
+    }
+    return i;
+}
+
+// ---- PowerShell 侧：枚举中央目录 + 解 arena，边跑边写进度
+var SCAN_PS = [
+    'param([string]$ListFile, [string]$OutFile, [string]$ProgFile, [string]$DoneFile)',
+    '$ErrorActionPreference = "SilentlyContinue"',
+    'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+    '$paths = @(Get-Content -LiteralPath $ListFile -Encoding Unicode | Where-Object { $_.Trim().Length -gt 0 })',
+    '$n = $paths.Count',
+    '$fs = New-Object System.IO.FileStream($OutFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)',
+    '$sw = New-Object System.IO.StreamWriter($fs, [System.Text.Encoding]::Unicode)',
+    '$sw.AutoFlush = $true',
+    '$sw.WriteLine("#scan1")',
+    '$sw.WriteLine("N	$n")',
+    '$okModes = @("ffa","duel","tdm","ca","ctf","oneflag","ft","dom","har","ad","rr","race")',
+    '$q = [char]34',
+    '$alias = @{ "tourney"="duel"; "1v1"="duel"; "freeze"="ft"; "freezetag"="ft"; "harvester"="har"; "attackdefend"="ad"; "redrover"="rr" }',
+    'for ($i = 0; $i -lt $n; $i++) {',
+    '  $p = $paths[$i]',
+    '  $size = 0; $ticks = 0',
+    '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $ticks = $fi.LastWriteTimeUtc.Ticks } catch { }',
+    '  $sw.WriteLine("PAK	$p	$size	$ticks")',
+    '  Set-Content -LiteralPath $ProgFile -Value "$($i)|$n|0|0|0" -Encoding ASCII',
+    '  try { $zip = [System.IO.Compression.ZipFile]::OpenRead($p) } catch { $sw.WriteLine("P	$($i+1)	$n"); continue }',
+    '  $best = @{}',
+    '  $cnt = 0; $maps = 0; $shots = 0',
+    '  try {',
+    '    foreach ($e in $zip.Entries) {',
+    '      $cnt++',
+    '      if (($cnt % 400) -eq 0) { Set-Content -LiteralPath $ProgFile -Value "$($i)|$n|$cnt|$maps|$shots" -Encoding ASCII }',
+    '      $ln = $e.FullName.ToLower()',
+    '      if ($ln.StartsWith("maps/") -and $ln.EndsWith(".bsp")) {',
+    '        $m = $ln.Substring(5, $ln.Length - 9)',
+    '        if ($m) { $sw.WriteLine("MAP	$m"); $maps++ }',
+    '        continue',
+    '      }',
+    '      if ($ln.StartsWith("levelshots/")) {',
+    '        $dot = $ln.LastIndexOf(".")',
+    '        if ($dot -lt 0) { continue }',
+    '        $ext = $ln.Substring($dot + 1)',
+    '        if (-not ($ext -eq "jpg" -or $ext -eq "jpeg" -or $ext -eq "png" -or $ext -eq "tga" -or $ext -eq "dds")) { continue }',
+    '        $isJp = ($ext -eq "jpg" -or $ext -eq "jpeg" -or $ext -eq "png")',
+    '        if ($dot -le 11) { continue }',
+    '        $base = $ln.Substring(11, $dot - 11)',
+    '        if ($base.StartsWith("preview/")) { $base = $base.Substring(8); if ($isJp) { $rank = 1 } else { $rank = 3 } } else { if ($isJp) { $rank = 0 } else { $rank = 2 } }',
+    '        if (-not $base) { continue }',
+    '        if ((-not $best.ContainsKey($base)) -or ($rank -lt $best[$base])) { $best[$base] = $rank }',
+    '        continue',
+    '      }',
+    '      if ($ln.StartsWith("scripts/") -and $ln.EndsWith(".arena")) {',
+    '        $txt = ""',
+    '        try { $sr = New-Object System.IO.StreamReader($e.Open()); $txt = $sr.ReadToEnd(); $sr.Close() } catch { $txt = "" }',
+    '        if (-not $txt) { continue }',
+    '        $mn = ""; $types = ""',
+    '        foreach ($line in ($txt -split "`n")) {',
+    '          $t3 = $line.Trim()',
+    '          if ((-not $mn) -and $t3.StartsWith("map ")) { $mn = $t3.Substring(4).Replace($q, "").Trim().ToLower() }',
+    '          elseif ((-not $types) -and $t3.StartsWith("type ")) { $types = $t3.Substring(5).Replace($q, "").Trim().ToLower() }',
+    '        }',
+    '        if ((-not $mn) -or (-not $types)) { continue }',
+    '        $out = @()',
+    '        foreach ($tk in ($types -split "\\s+")) {',
+    '          $t4 = $tk.Trim()',
+    '          if (-not $t4) { continue }',
+    '          if ($alias.ContainsKey($t4)) { $t4 = $alias[$t4] }',
+    '          if ($okModes -contains $t4) { $out += $t4 }',
+    '        }',
+    '        if ($out.Count -gt 0) { $sw.WriteLine("TAG	$mn	$($out -join " ")") }',
+    '        continue',
+    '      }',
+    '    }',
+    '    foreach ($k in $best.Keys) { $sw.WriteLine("SHOT	$k"); $shots++ }',
+    '  } catch { } finally { try { $zip.Dispose() } catch { } }',
+    '  $sw.WriteLine("P	$($i+1)	$n")',
+    '  Set-Content -LiteralPath $ProgFile -Value "$($i+1)|$n|$cnt|$maps|$shots" -Encoding ASCII',
+    '}',
+    '$sw.WriteLine("#done")',
+    '$sw.Close()',
+    'Set-Content -LiteralPath $DoneFile -Value "ok" -Encoding ASCII'
+].join("\r\n");
+
+function runScanPs() {
+    var dir = cacheDir();
+    var list = dir + "\\paklist.txt";
+    var ps1 = dir + "\\scan.ps1";
+
     try {
-        var f = oFSO.GetFile(p);
-        size = f.Size;
-        // VarDate 在 JScript 里没有 getTime()，调它必抛 → known 永远 false → 缓存永远写不进去
-        mt = new Date(f.DateLastModified).getTime();   // VarDate 没有 getTime()，先包成 Date 才有毫秒数
-        known = true;
-    } catch (e) { known = false; }     // 拿不到元信息就无条件重扫，别把包吞掉
+        var ts = oFSO.CreateTextFile(list, true, true);
+        for (var i = 0; i < SCAN.zips.length; i++) ts.WriteLine(SCAN.zips[i]);
+        ts.Close();
 
-    var hit = known ? SCAN.idx[key] : null;
-    if (hit && String(hit.size) === String(size) && String(hit.mtime) === String(mt)) {
-        applyRec(hit, p);
+        var tp = oFSO.CreateTextFile(ps1, true, false);
+        tp.Write(SCAN_PS);
+        tp.Close();
+    } catch (e) {
+        useFallback("写临时文件失败：" + e.message);
         return;
     }
 
-    var rec = scanPk3(p);
-    if (!rec) { SCAN.unread++; return; }
-
-    // 一个条目都没读出来的包不进缓存，否则空记录会把下次启动钉死
-    if (known && rec.maps.length) {
-        rec.path = p; rec.size = size; rec.mtime = mt;
-        SCAN.idx[key] = rec;
-    }
-    applyRec(rec, p);
-}
-
-// 一个包只开一次流：读中央目录、顺手把 arena 也解了，然后立刻关
-// 一条坏条目不能连坐整个包：地图名和缩略图坐标只靠中央目录，写在 arena 解压之前；
-// arena 逐条解、逐条 catch。1.1.2 把这三件事塞进同一个 try，任何一条 arena 抛异常，
-// 这个包的 100 多张图就一起被 return null 扔掉——表现正是「PK3 有数、MAPS 和 SHOTS 都是 0」。
-function scanPk3(p) {
-    var rec = { maps: [], shots: [], tags: [] };
-    var st = null, ents = null;
+    try { oFSO.DeleteFile(scanDone(), true); } catch (e1) { }
+    try { oFSO.DeleteFile(scanProg(), true); } catch (e2) { }
+    try { oFSO.DeleteFile(scanFile(), true); } catch (e3) { }
 
     try {
-        st = bioOpen(p);
-        ents = zipIndex(st);
-    } catch (e0) {
-        if (!SCAN.firstErr) SCAN.firstErr = "open/" + (e0 && e0.message ? e0.message : "?");
-        try { if (st) st.Close(); } catch (e0b) { }
-        return null;
-    }
-    if (!ents) {
-        SCAN.noCD++;
-        try { if (st) st.Close(); } catch (e0c) { }
-        return null;
-    }
-    if (!SCAN.sample && ents.length) {
-        var nm0 = [];
-        for (var z = 0; z < ents.length && z < 6; z++) nm0.push(ents[z].name);
-        SCAN.sample = ents.length + " | " + nm0.join(" , ");
+        oShell.Run('powershell -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
+                   '" -ListFile "' + list + '" -OutFile "' + scanFile() +
+                   '" -ProgFile "' + scanProg() + '" -DoneFile "' + scanDone() + '"', 0, false);
+    } catch (e4) {
+        useFallback("起不动 PowerShell");
+        return;
     }
 
-    var arenas = [];
-    var i, e, low;
-    // 同一张图可能有 levelshots/x.jpg、levelshots/preview/x.jpg、x.tga 好几份。
-    // 按优先级留一份：根目录 jpg/png(0) > preview 下 jpg/png(1) > 根目录 tga/dds(2) > preview 下 tga/dds(3)
-    var best = {}, bestOrder = [];
-
-    for (i = 0; i < ents.length; i++) {
-        e = ents[i];
-        low = String(e.name).toLowerCase();
-
-        if (low.indexOf("maps/") === 0 && /\.bsp$/.test(low)) {
-            var mn = low.substring(5, low.length - 4);
-            if (mn) { rec.maps.push(mn); LOCAL[mn] = 1; }
-        } else if (low.indexOf("levelshots/") === 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
-            var base = low.substring(11).replace(/\.[a-z]+$/, "");
-            var isJp = /\.(jpg|jpeg|png)$/.test(low);
-            var rk;
-            if (base.indexOf("preview/") === 0) { base = base.substring(8); rk = isJp ? 1 : 3; }
-            else { rk = isJp ? 0 : 2; }
-            if (base) {
-                var cur = best[base];
-                if (!cur) { best[base] = { rk: rk, e: e }; bestOrder.push(base); }
-                else if (rk < cur.rk) { best[base] = { rk: rk, e: e }; }
-            }
-        } else if (low.indexOf("scripts/") === 0 && /\.arena$/.test(low)) {
-            arenas.push(e);
-        }
-    }
-
-    for (var q = 0; q < bestOrder.length; q++) {
-        var bn = bestOrder[q], be = best[bn].e;
-        var shot = { name: bn, method: be.method, csize: be.csize, usize: be.usize, lho: be.lho };
-        rec.shots.push(shot);
-        if (!SHOTS[bn]) SHOTS[bn] = { pk3: p, e: shot };
-    }
-
-    for (var j = 0; j < arenas.length; j++) {
-        try {
-            var d = entryData(st, arenas[j]);
-            if (!d || !d.length) continue;
-            var t = arenaTag(bytesToStr(d));
-            if (t) {
-                rec.tags.push(t);
-                TAGS[t[0]] = splitTags(t[1]);
-            }
-        } catch (ea) { }
-    }
-
-    try { if (st) st.Close(); } catch (e3) { }
-    return rec;
+    SCAN.running = true;
+    SCAN.t0 = now();
+    progTo(0.04);
+    setStatus("读取 pk3 目录…", "busy");
+    SCAN.timer = setTimeout(scanPoll, 260);
 }
 
-function applyRec(rec, p) {
-    var i;
-    for (i = 0; i < rec.maps.length; i++) LOCAL[rec.maps[i]] = 1;
-    for (i = 0; i < rec.shots.length; i++) {
-        var s = rec.shots[i];
-        if (!SHOTS[s.name]) SHOTS[s.name] = { pk3: p, e: { name: s.name, method: s.method, csize: s.csize, usize: s.usize, lho: s.lho } };
+function scanPoll() {
+    SCAN.timer = 0;
+    if (!SCAN.running) return;
+
+    var p = readAscii(scanProg());
+    var a = p.split("|");
+    if (a.length >= 3) {
+        var i = parseInt(a[0], 10) || 0;
+        var n = parseInt(a[1], 10) || SCAN.total || 1;
+        var cnt = parseInt(a[2], 10) || 0;
+        var maps = parseInt(a[3], 10) || 0;
+        var shots = parseInt(a[4], 10) || 0;
+        // 一个包里还没读完时，用条目数把它自己那格慢慢填，条总是往前走
+        var frac = cnt / (cnt + 250);
+        var v = (i + frac) / n;
+        if (v > 0.98) v = 0.98;
+        progTo(v < 0.06 ? 0.06 : v);
+        setStatus("读取 pk3 " + (i < n ? i + 1 : n) + "/" + n + " · " + maps + " 张图", "busy");
     }
-    for (i = 0; i < rec.tags.length; i++) {
-        var pair = rec.tags[i];
-        TAGS[pair[0]] = splitTags(pair[1]);
+
+    var done = false;
+    try { done = oFSO.FileExists(scanDone()); } catch (e) { }
+
+    if (done) {
+        SCAN.running = false;
+        var t = readUnicode(scanFile());
+        var lines = t.split(/\r?\n/);
+        applyLines(lines, 0);
+        progTo(1);
+        finishScan("新扫描", false);
+        return;
     }
+
+    if (now() - SCAN.t0 > 90000) {
+        SCAN.running = false;
+        progStop();
+        useFallback("扫描超时（90s）");
+        return;
+    }
+    SCAN.timer = setTimeout(scanPoll, 280);
 }
 
-// 返回 [mapname, "ffa ca tdm"]，解析不出来返回 null
-function arenaTag(t) {
-    var m1 = String(t).match(/map\s+"?([^"\r\n]+)"?/i);
-    var m2 = String(t).match(/type\s+"([^"]*)"/i);
-    if (!m1 || !m2) return null;
-
-    var mn = trim(m1[1]).toLowerCase();
-    var arr = String(m2[1]).split(/\s+/), out = [];
-    for (var i = 0; i < arr.length; i++) {
-        var tk = normMode(arr[i]);
-        if (tk) out.push(tk);
-    }
-    if (!mn || !out.length) return null;
-    return [mn, out.join(" ")];
-}
-
-function normMode(t) {
-    t = String(t).toLowerCase();
-    if (t === "tourney" || t === "1v1") return "duel";
-    if (t === "freeze" || t === "freezetag") return "ft";
-    if (t === "harvester") return "har";
-    if (t === "attackdefend") return "ad";
-    if (t === "redrover") return "rr";
-    var ok = { ffa: 1, duel: 1, tdm: 1, ca: 1, ctf: 1, oneflag: 1, ft: 1, dom: 1, har: 1, ad: 1, rr: 1, race: 1 };
-    return ok[t] ? t : "";
-}
-
-function finishScan() {
-    SCAN.scanned = true;
+function finishScan(src, fromCache) {
+    SCAN.done = true;
 
     for (var i = 0; i < FALLBACK.length; i++) {
         var n = FALLBACK[i];
@@ -1187,20 +1057,18 @@ function finishScan() {
     updateInfo();
 
     var maps = countKeys(LOCAL), shots = countKeys(SHOTS);
+    var msg = "就绪 · " + maps + " 张图 / " + shots + " 张预览";
+    if (src) msg += " · " + src;
 
-    if (SCAN.total > 0 && maps === 0) {
-        try { oFSO.DeleteFile(cacheDir() + "\\index.txt", true); } catch (e9) { }
+    if (!fromCache) progTo(1);
+    setTimeout(progStop, 600);
+
+    if (!maps) {
+        setStatus("扫到 pk3 但没读出地图 · 诊断在 %TEMP%\\quick-quake\\diag.txt", "err");
         writeDiag();
-        SCAN.errLock = true;
-        setStatus("扫到 " + SCAN.total + " 个 pk3 但没读出地图 · 诊断已写入 %TEMP%\\quick-quake\\diag.txt", "err");
         return;
     }
-
-    var msg = "就绪 · 本机 " + maps + " 张图 / " + shots + " 张预览";
-    if (SCAN.unread) msg += " · " + SCAN.unread + " 个包读不出";
-    SCAN.readyMsg = msg;
-    SCAN.readyCls = SCAN.unread ? "warn" : "ok";
-    setStatus(msg, SCAN.readyCls);
+    setStatus(msg, "ok");
 }
 
 function writeDiag() {
@@ -1211,21 +1079,21 @@ function writeDiag() {
         ts.WriteLine("pk3   = " + SCAN.total);
         ts.WriteLine("maps  = " + countKeys(LOCAL));
         ts.WriteLine("shots = " + countKeys(SHOTS));
-        ts.WriteLine("unread= " + SCAN.unread);
-        ts.WriteLine("noCD  = " + SCAN.noCD);
-        ts.WriteLine("err   = " + SCAN.firstErr);
-        ts.WriteLine("sample= " + SCAN.sample);
+        ts.WriteLine("err   = " + SCAN.err);
+        ts.WriteLine("scan  = " + readUnicode(scanFile()).substring(0, 400));
         ts.Close();
     } catch (e) { }
 }
 
-function useFallback() {
-    SCAN.scanned = true;
+function useFallback(why) {
+    SCAN.done = true;
+    SCAN.running = false;
+    progStop();
     for (var i = 0; i < FALLBACK.length; i++) LOCAL[FALLBACK[i]] = 1;
     autoPick();
     renderList();
     updateInfo();
-    setStatus("未找到 Quake Live 目录，用内置清单（无预览图）", "err");
+    setStatus("未读到游戏目录（" + why + "）· 用内置清单，无预览图", "err");
 }
 
 function updateInfo() {
@@ -1244,17 +1112,16 @@ function autoPick() {
     }
     if (!SEL.map && names.length) SEL.map = names[0];
     if (!nameDirty) $("name").value = defaultName();
-    updatePreview();
 }
 
 function buildTags() {
-    for (var n in KNOWN_TAGS) TAGS[n] = splitTags(KNOWN_TAGS[n]);
+    for (var k in KNOWN_TAGS) TAGS[k] = splitTags(KNOWN_TAGS[k]);
 }
 
 function splitTags(s) {
-    var arr = String(s).split(/\s+/), set = {};
-    for (var i = 0; i < arr.length; i++) if (arr[i]) set[normMode(arr[i])] = 1;
-    return set;
+    var o = {}, arr = String(s).split(/\s+/);
+    for (var i = 0; i < arr.length; i++) if (arr[i]) o[arr[i]] = 1;
+    return o;
 }
 
 function countKeys(o) { var c = 0; for (var k in o) c++; return c; }
@@ -1306,21 +1173,23 @@ function renderList() {
 
     if (!shown) {
         html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">no match / 无匹配</div>' +
-                  '<div class="mtags">清空筛选或打开 ALL</div></div></div>');
+                  '<div class="mtags">清空筛选，或在高级里打开 ALL</div></div></div>');
     }
 
     box.innerHTML = html.join("");
     $("mapCount").innerHTML = shown + " / " + names.length;
 
     ROWS = [];
+    CELLS = {};
     var els = box.getElementsByTagName("DIV");
     for (var j = 0; j < els.length; j++) {
         var el = els[j];
         if (!el.className || el.className.indexOf("mrow") !== 0) continue;
+        var dn = el.getAttribute("data-n");
         (function (node) {
             node.onclick = function () { pickMap(node.getAttribute("data-n")); };
         })(el);
-        if (el.id !== "row_direct") ROWS.push(el);
+        if (el.id !== "row_direct") { ROWS.push(el); CELLS[dn] = el.firstChild; }
     }
 
     markSelected();
@@ -1329,7 +1198,7 @@ function renderList() {
 
 function rowHtml(name, idx) {
     return '<div class="mrow" id="row_' + idx + '" data-n="' + escAttr(name) + '">' +
-           '<div class="mthumb" id="th_' + idx + '"><span class="ph">' + esc(initials(name)) + '</span></div>' +
+           '<div class="mthumb"><span class="ph">' + esc(initials(name)) + '</span></div>' +
            '<div class="mbody"><div class="mname">' + esc(name) + '</div>' +
            '<div class="mtags">' + tagHtml(name) + '</div></div></div>';
 }
@@ -1384,7 +1253,7 @@ function onFilter(ev) {
 
 function onAllMaps() {
     var on = $("allMaps").checked;
-    $("allLbl").className = on ? "hdr-chk on" : "hdr-chk";
+    $("allLbl").className = on ? "tg on" : "tg";
     renderList();
 }
 
@@ -1405,13 +1274,12 @@ function lnkFileName() {
 }
 
 // ================================================================ 缩略图
-// 抽出交给 PowerShell + .NET ZipArchive：按需 seek、一次只解一个条目，
-// 内存只有单个文件那么大；HTA 这边只负责起进程、轮询目录、贴 file:// 图。
-// 早先版本在 HTA 里自己 inflate + base64 + canvas，JScript 没有 JIT，
-// 一张图几百毫秒，TGA 还每次新建 canvas，几十张下来进程直接被系统收走。
+// 抽出交给 PowerShell + .NET ZipArchive：按需 seek、一次只解一个条目。
+// 1.1.x 直接在最终文件名上写，HTA 扫到「文件已存在」就贴上去，而那时字节还没写完 →
+// IE 贴到一张坏图上，之后 THUMBS 里已经有值不再重试，于是「重开程序才都看得到」。
+// 现在先写 .part，写完再改名，HTA 只要看得见 jpg 就是完整的。
 
-var NO_THUMB = {};
-var TH = { busy: false, total: 0, timer: 0, t0: 0 };
+function thumbDir() { return cacheDir() + "\\th"; }
 
 var PS_SCRIPT = [
     'param([string]$ListFile, [string]$OutDir)',
@@ -1437,32 +1305,15 @@ var PS_SCRIPT = [
     '        if ($ext -eq "jpeg") { $ext = "jpg" }',
     '        $dst = Join-Path $OutDir ($map + "." + $ext)',
     '        if (Test-Path -LiteralPath $dst) { continue }',
-    '        try { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dst, $true) } catch { }',
+    '        $tmp = $dst + ".part"',
+    '        try { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $tmp, $true) } catch { Remove-Item -LiteralPath $tmp -Force; continue }',
+    '        try { Move-Item -LiteralPath $tmp -Destination $dst -Force } catch { Remove-Item -LiteralPath $tmp -Force }',
     '      }',
     '    }',
     '  } finally { $zip.Dispose() }',
     '}',
     'Set-Content -LiteralPath $log -Value "done"'
 ].join("\r\n");
-
-function cellOf(name) {
-    for (var i = 0; i < ROWS.length; i++) {
-        if (ROWS[i].getAttribute("data-n") === name) return ROWS[i].firstChild;
-    }
-    return null;
-}
-
-function paintOne(name, url) {
-    var cell = cellOf(name);
-    if (!cell) return;
-    try {
-        cell.style.backgroundImage = "url('" + url + "')";
-        var ph = cell.firstChild;
-        if (ph) ph.style.display = "none";
-    } catch (e) { }
-}
-
-function thumbDir() { return cacheDir() + "\\th"; }
 
 // 图片已经落成文件，直接 file:// 显示，不转 base64
 function thumbFile(name) {
@@ -1480,48 +1331,64 @@ function thumbFile(name) {
     return "";
 }
 
-// renderList 每次都重建 innerHTML，之前画上去的背景跟着节点一起没了。
-// 所以这里不能用「THUMBS 里有就跳过」——缓存只用来省 filesystem 探测，画必须每次都重画。
-function paintFromFiles() {
-    var n = 0, k, u;
-    for (k in SHOTS) {
-        if (!THUMBS[k] && !NO_THUMB[k]) {
-            u = thumbFile(k);
-            if (u) THUMBS[k] = u;
-        }
-        if (THUMBS[k]) { paintOne(k, THUMBS[k]); n++; }
-    }
-    return n;
+function paintOne(name, url) {
+    var cell = CELLS[name];
+    if (!cell) return;
+    try {
+        cell.style.backgroundImage = "url('" + url + "')";
+        var ph = cell.firstChild;
+        if (ph) ph.style.display = "none";
+    } catch (e) { }
 }
 
+// renderList 每次都重建 innerHTML，贴上的背景跟着节点一起没了 → 每次都要重贴。
+// 分片贴：一次只贴 12ms，滑到底也不会卡。
 function paintCached() {
-    paintFromFiles();
-    updateThumbBtn();
+    var q = [];
+    for (var k in SHOTS) if (!NO_THUMB[k]) q.push(k);
+    PAINT.gen++;
+    PAINT.queue = q;
+    if (PAINT.timer) return;
+    PAINT.timer = setTimeout(paintStep, 0);
 }
+
+function paintStep() {
+    PAINT.timer = 0;
+    var t0 = now();
+    while (PAINT.queue.length && now() - t0 < 12) {
+        var k = PAINT.queue.shift();
+        if (!THUMBS[k]) {
+            var u = thumbFile(k);
+            if (u) THUMBS[k] = u;
+        }
+        if (THUMBS[k]) paintOne(k, THUMBS[k]);
+    }
+    if (PAINT.queue.length) PAINT.timer = setTimeout(paintStep, 16);
+    else updateThumbBtn();
+}
+
+function countThumbs() { return countKeys(THUMBS); }
 
 function updateThumbBtn() {
     var el = $("thumbBtn");
     if (!el) return;
-    if (TH.busy || FB.active) {
-        el.className = "rl on";
-        el.innerHTML = "STOP " + countThumbs() + "/" + countKeys(SHOTS);
+    var have = countThumbs(), all = countKeys(SHOTS);
+    if (TH.busy) {
+        el.innerHTML = 'STOP <em style="font-style:normal;color:#46607a">' + have + "/" + all + "</em>";
+        el.className = "on";
     } else {
-        el.className = "rl";
-        el.innerHTML = "THUMBS";
+        el.innerHTML = 'THUMBS <em style="font-style:normal;color:#46607a">补图 ' + have + "/" + all + "</em>";
+        el.className = "";
     }
 }
 
-function countThumbs() { var c = 0; for (var k in THUMBS) c++; return c; }
-
 function toggleThumbs() {
-    if (TH.busy || FB.active) { stopThumbs(); return; }
+    if (TH.busy) { stopThumbs(); return; }
     startThumbs();
 }
 
 function stopThumbs() {
     TH.busy = false;
-    FB.active = false;
-    FB.queue = [];
     if (TH.timer) { try { clearTimeout(TH.timer); } catch (e) { } TH.timer = 0; }
     updateThumbBtn();
 }
@@ -1530,17 +1397,22 @@ function startThumbs() {
     if (!oFSO || !oShell) { setStatus("缺少系统组件", "err"); return; }
 
     var total = countKeys(SHOTS);
-    if (!total) { setStatus("包里没有 levelshots", "warn"); return; }
+    if (!total) { setStatus("这个安装里没有 levelshots", "warn"); return; }
 
-    var have = paintFromFiles();
-    if (have >= total) { setStatus("预览图都已就绪 · " + have + " 张", "ok"); updateThumbBtn(); return; }
+    if (countThumbs() >= total) {
+        setStatus("预览图都在 · " + total + " 张", "ok");
+        updateThumbBtn();
+        return;
+    }
+
+    NO_THUMB = {};      // 上一次判死的可能只是还没写完，重来一次
 
     var dir = cacheDir();
     var list = dir + "\\paklist.txt";
     var ps1 = dir + "\\thumbs.ps1";
 
     try {
-        var ts = oFSO.CreateTextFile(list, true, true);          // Unicode，兼容中文路径
+        var ts = oFSO.CreateTextFile(list, true, true);
         for (var i = 0; i < SCAN.zips.length; i++) ts.WriteLine(SCAN.zips[i]);
         ts.Close();
 
@@ -1553,28 +1425,28 @@ function startThumbs() {
     }
 
     try { oFSO.DeleteFile(thumbDir() + "\\_done.txt", true); } catch (e0) { }
+    ensureFolder(thumbDir());
 
     try {
         oShell.Run('powershell -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
                    '" -ListFile "' + list + '" -OutDir "' + thumbDir() + '"', 0, false);
     } catch (e2) {
-        setStatus("起不动 PowerShell，改用内置解码（只解可见行）", "warn");
-        fallbackJS();
+        setStatus("起不动 PowerShell", "err");
         return;
     }
 
     TH.busy = true;
     TH.t0 = now();
     updateThumbBtn();
-    setStatus("后台抽取预览图…", "busy");
-    TH.timer = setTimeout(thumbPoll, 700);
+    setStatus("后台补图…", "busy");
+    TH.timer = setTimeout(thumbPoll, 600);
 }
 
 function thumbPoll() {
     TH.timer = 0;
     if (!TH.busy) return;
 
-    paintFromFiles();
+    paintCached();
     updateThumbBtn();
 
     var done = false;
@@ -1582,26 +1454,22 @@ function thumbPoll() {
 
     if (done) {
         TH.busy = false;
-        var n = paintFromFiles();
+        paintCached();
         markMissing();
         updateThumbBtn();
-        setStatus(n ? ("预览就绪 · " + n + " 张") : "抽不到预览图（包里只有 TGA/DDS？）", n ? "ok" : "warn");
+        var n = countThumbs();
+        setStatus(n ? ("预览就绪 · " + n + " 张") : "这个安装里没有 jpg/png levelshot", n ? "ok" : "warn");
         return;
     }
 
-    if (now() - TH.t0 > 8000 && countThumbs() === 0 && !TH.fellback) {
-        TH.fellback = 1;
-        setStatus("PowerShell 没有产出，改用内置解码（只解可见行）", "warn");
-        fallbackJS();
-    }
-
-    if (now() - TH.t0 > 60000) {
+    if (now() - TH.t0 > 120000) {
         TH.busy = false;
         updateThumbBtn();
-        setStatus("抽取超时 · 已有 " + countThumbs() + " 张", "warn");
+        setStatus("补图超时 · 已有 " + countThumbs() + " 张", "warn");
         return;
     }
-    TH.timer = setTimeout(thumbPoll, 700);
+    setStatus("后台补图 " + countThumbs() + " / " + countKeys(SHOTS), "busy");
+    TH.timer = setTimeout(thumbPoll, 600);
 }
 
 // PowerShell 跑完了还没有文件的，就是包里没有 jpg/png，别再反复 stat
@@ -1609,161 +1477,15 @@ function markMissing() {
     for (var k in SHOTS) if (!THUMBS[k]) NO_THUMB[k] = 1;
 }
 
-// ---- 兜底：PowerShell 不可用时，只解视口内、只解 jpg/png、一张一张来
-var FB = { queue: [], st: null, pk3: "" };
+// ================================================================ 高级抽屉
 
-function fallbackJS() {
-    var box = $("maplist");
-    var top = box.scrollTop - 300;
-    var bot = box.scrollTop + (box.clientHeight || 600) + 300;
-
-    FB.queue = [];
-    for (var i = 0; i < ROWS.length; i++) {
-        var row = ROWS[i], n = row.getAttribute("data-n");
-        if (!n || THUMBS[n] || !SHOTS[n]) continue;
-        var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh < top || y > bot) continue;
-        FB.queue.push(n);
-    }
-    if (!FB.queue.length) { setStatus("没有可解的图", "warn"); return; }
-    setStatus("内置解码 " + FB.queue.length + " 张…", "busy");
-    FB.active = true;
-    updateThumbBtn();
-    setTimeout(fbStep, 30);
+function toggleAdv() {
+    var el = $("adv");
+    var on = el.className !== "open";
+    el.className = on ? "open" : "";
+    $("advCar").innerHTML = on ? "&minus;" : "+";
+    if (on) setTimeout(function () { try { $("advBody").scrollTop = 0; } catch (e) { } }, 0);
 }
-
-function fbStep() {
-    if (!FB.queue.length) {
-        FB.active = false;
-        try { if (FB.st) FB.st.Close(); } catch (e) { }
-        FB.st = null; FB.pk3 = "";
-        updateThumbBtn();
-        setStatus("内置解码完成 · " + countThumbs() + " 张", "ok");
-        return;
-    }
-
-    var name = FB.queue.shift();
-    var s = SHOTS[name], url = "";
-
-    try {
-        if (!FB.st || FB.pk3 !== s.pk3) {
-            try { if (FB.st) FB.st.Close(); } catch (e) { }
-            FB.st = bioOpen(s.pk3);
-            FB.pk3 = s.pk3;
-        }
-        if (s.e.csize <= 131072) url = thumbFor(FB.st, name);   // 大条目一律不碰
-    } catch (e2) {
-        url = "";
-        try { if (FB.st) FB.st.Close(); } catch (e3) { }
-        FB.st = null; FB.pk3 = "";
-    }
-
-    if (url) { THUMBS[name] = url; paintOne(name, url); }
-    updateThumbBtn();
-    setTimeout(fbStep, 60);
-}
-
-function thumbFor(st, name) {
-    var s = SHOTS[name];
-    if (!s) return "";
-    var d = entryData(st, s.e);
-    if (!d || !d.length) return "";
-
-    var kind = sniffBytes(d);
-    if (kind !== "jpeg" && kind !== "png") return "";   // TGA 要 canvas，反复建会吃光内存
-    return "data:image/" + kind + ";base64," + b64(d);
-}
-
-function sniffBytes(b) {
-    if (!b || b.length < 4) return "";
-    if (b[0] === 0xFF && b[1] === 0xD8) return "jpeg";
-    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "png";
-    if (b[0] === 0x44 && b[1] === 0x44 && b[2] === 0x53 && b[3] === 0x20) return "dds";
-    return "tga";
-}
-
-// TGA：未压缩(2) / RLE(10)，24 与 32bpp；其余变体返回空
-function tgaToDataURL(b) {
-    if (!b || b.length < 18) return "";
-
-    var idLen = b[0], cmap = b[1], type = b[2];
-    var w = b[12] | (b[13] << 8);
-    var h = b[14] | (b[15] << 8);
-    var bpp = b[16], desc = b[17];
-
-    if (cmap !== 0) return "";
-    if (type !== 2 && type !== 10) return "";
-    if (bpp !== 24 && bpp !== 32) return "";
-    if (!(w > 0 && h > 0) || w > 2048 || h > 2048) return "";
-
-    var bytespp = bpp / 8;
-    var o = 18 + idLen;
-    var px = w * h;
-    var data = new Array(px * 4);
-    var p = 0, i, k;
-
-    if (type === 2) {
-        if (o + px * bytespp > b.length) return "";
-        for (i = 0; i < px; i++) {
-            data[i * 4] = b[o + 2];
-            data[i * 4 + 1] = b[o + 1];
-            data[i * 4 + 2] = b[o];
-            data[i * 4 + 3] = 255;
-            o += bytespp;
-        }
-    } else {
-        while (p < px && o + bytespp <= b.length) {
-            var hdr = b[o++];
-            var cnt = (hdr & 0x7f) + 1;
-            if (hdr & 0x80) {
-                if (o + bytespp > b.length) break;
-                var r = b[o + 2], g = b[o + 1], bl = b[o];
-                o += bytespp;
-                for (k = 0; k < cnt && p < px; k++) {
-                    data[p * 4] = r; data[p * 4 + 1] = g; data[p * 4 + 2] = bl; data[p * 4 + 3] = 255;
-                    p++;
-                }
-            } else {
-                for (k = 0; k < cnt && p < px && o + bytespp <= b.length; k++) {
-                    data[p * 4] = b[o + 2]; data[p * 4 + 1] = b[o + 1]; data[p * 4 + 2] = b[o]; data[p * 4 + 3] = 255;
-                    o += bytespp;
-                    p++;
-                }
-            }
-        }
-    }
-
-    var cv, ctx;
-    try {
-        cv = document.createElement("canvas");
-        cv.width = w; cv.height = h;
-        ctx = cv.getContext("2d");
-    } catch (e2) { return ""; }
-    if (!ctx) return "";
-
-    var img, dst;
-    try {
-        img = ctx.createImageData(w, h);
-        dst = img.data;
-    } catch (e3) { return ""; }
-
-    var top = (desc & 0x20) ? true : false;
-    for (var y = 0; y < h; y++) {
-        var sy = top ? y : (h - 1 - y);
-        for (var x = 0; x < w; x++) {
-            var sIdx = (sy * w + x) * 4, dIdx = (y * w + x) * 4;
-            dst[dIdx] = data[sIdx];
-            dst[dIdx + 1] = data[sIdx + 1];
-            dst[dIdx + 2] = data[sIdx + 2];
-            dst[dIdx + 3] = 255;
-        }
-    }
-    try {
-        ctx.putImageData(img, 0, 0);
-        return cv.toDataURL("image/png");
-    } catch (e4) { return ""; }
-}
-
 // ================================================================ 参数拼装
 
 function getOpts() {
@@ -1988,21 +1710,24 @@ function pickSteam() {
 }
 
 function restartScan(force) {
-    if (force) { try { oFSO.DeleteFile(cacheDir() + "\\index.txt", true); } catch (e0) { } }
+    if (SCAN.running) { try { clearTimeout(SCAN.timer); } catch (e) { } }
+    stopThumbs();
+    if (force) {
+        try { oFSO.DeleteFile(scanFile(), true); } catch (e0) { }
+        try { oFSO.DeleteFile(scanDone(), true); } catch (e1) { }
+        try { oFSO.DeleteFile(scanProg(), true); } catch (e2) { }
+    }
     LOCAL = {};
     SHOTS = {};
     THUMBS = {};
-    ARENAS = {};
-    SEL.map = "";
-    stopThumbs();
     NO_THUMB = {};
-    SCAN = {
-        base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", lastPaint: 0,
-        readyMsg: "", readyCls: "", errLock: false, thumbWant: 0, thumbDone: 0
-    };
+    CELLS = {};
+    SEL.map = "";
+    nameDirty = false;
+    SCAN = { base: "", bq: "", zips: [], total: 0, running: false, done: false, timer: 0, t0: 0, err: "" };
     setStatus(force ? "重建缓存并重扫…" : "重新扫描…", "busy");
-    startScan();
+    progTo(0.02);
+    setTimeout(startScan, 30);
 }
 
 // 81 = BIF_RETURNONLYFSDIRS + BIF_EDITBOX + BIF_NEWDIALOGSTYLE，只有它的对话框带完整目录树
