@@ -85,6 +85,9 @@ body {
 .card > h2:before {
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
 }
+.card > h2 { display: flex; align-items: baseline; justify-content: space-between; }
+.rl { font-size: 10px; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
+.rl:hover { color: #4fd1ff; }
 .card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
 .card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; margin-right: 3px; }
 .card > h2 .ht { float: left; }
@@ -309,7 +312,7 @@ button.btn-ghost:active { background: #091620; }
         </div>
 
         <div class="card">
-            <h2>SCAN <em>扫描</em></h2>
+            <h2><span class="ht">SCAN <em>扫描</em></span><span class="hr"><a href="javascript:restartScan(true)" class="rl">RESCAN</a></span></h2>
             <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
             <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
             <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
@@ -459,7 +462,7 @@ var nameDirty = false;
 
 var SCAN = {
     base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-    idx: {}, unread: 0,
+    idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "",
     thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
 };
 
@@ -588,6 +591,9 @@ function onSkill() {
 // pk3 就是 zip。只读中央目录拿文件名，按需 inflate 单个条目，
 // 不依赖 Shell.Application 的 zip 文件夹能力（那条路在部分机器上直接返回空）。
 
+// 单条目上限：levelshot 几十 KB、arena 几百字节，超过这个数只可能是坏包或声明错
+var MAX_ENTRY = 8 * 1024 * 1024;
+
 function u16(a, i) { return a[i] | (a[i + 1] << 8); }
 function u32(a, i) { return (a[i] | (a[i + 1] << 8) | (a[i + 2] << 16) | (a[i + 3] << 24)) >>> 0; }
 
@@ -651,6 +657,7 @@ function huff(lengths) {
 }
 
 function inflateRaw(src, outLen) {
+    if (!(outLen >= 0) || outLen > MAX_ENTRY) return null;
     var out = new Array(outLen);
     var oi = 0, sp = 0, bb = 0, bc = 0;
 
@@ -797,6 +804,11 @@ function zipIndex(st) {
 }
 
 function entryData(st, e) {
+    if (!e) return null;
+    if (!(e.usize >= 0) || e.usize > MAX_ENTRY) return null;
+    if (!(e.csize >= 0) || e.csize > MAX_ENTRY) return null;
+    if (!e.usize) return [];
+
     var hdr = bioAt(st, e.lho, 30);
     var s0 = dataStart(hdr);
     if (s0 < 0) return null;
@@ -864,6 +876,7 @@ function loadIndex() {
         var p = cacheDir() + "\\index.txt";
         if (!oFSO.FileExists(p)) return out;
         var t = oFSO.OpenTextFile(p, 1).ReadAll();
+        if (t.indexOf("#v2") !== 0) return out;          // 旧格式/坏文件一律不用
         var lines = t.split(/\r?\n/), cur = null;
         for (var i = 0; i < lines.length; i++) {
             if (!lines[i]) continue;
@@ -889,6 +902,7 @@ function saveIndex() {
     try {
         var p = cacheDir() + "\\index.txt";
         var ts = oFSO.CreateTextFile(p, true, false);
+        ts.WriteLine("#v2");
         for (var k in SCAN.idx) {
             var r = SCAN.idx[k];
             ts.WriteLine("P\t" + r.path + "\t" + r.size + "\t" + r.mtime);
@@ -999,14 +1013,15 @@ function scanTick() {
 
 function stepPak(p) {
     var key = String(p).toLowerCase();
-    var size = 0, mt = 0;
+    var size = 0, mt = 0, known = false;
     try {
         var f = oFSO.GetFile(p);
         size = f.Size;
         mt = f.DateLastModified.getTime();
-    } catch (e) { return; }
+        known = true;
+    } catch (e) { known = false; }     // 拿不到元信息就无条件重扫，别把包吞掉
 
-    var hit = SCAN.idx[key];
+    var hit = known ? SCAN.idx[key] : null;
     if (hit && String(hit.size) === String(size) && String(hit.mtime) === String(mt)) {
         applyRec(hit, p);
         return;
@@ -1014,47 +1029,76 @@ function stepPak(p) {
 
     var rec = scanPk3(p);
     if (!rec) { SCAN.unread++; return; }
-    rec.path = p; rec.size = size; rec.mtime = mt;
-    SCAN.idx[key] = rec;
+
+    // 一个条目都没读出来的包不进缓存，否则空记录会把下次启动钉死
+    if (known && rec.maps.length) {
+        rec.path = p; rec.size = size; rec.mtime = mt;
+        SCAN.idx[key] = rec;
+    }
     applyRec(rec, p);
 }
 
 // 一个包只开一次流：读中央目录、顺手把 arena 也解了，然后立刻关
+// 一条坏条目不能连坐整个包：地图名和缩略图坐标只靠中央目录，写在 arena 解压之前；
+// arena 逐条解、逐条 catch。1.1.2 把这三件事塞进同一个 try，任何一条 arena 抛异常，
+// 这个包的 100 多张图就一起被 return null 扔掉——表现正是「PK3 有数、MAPS 和 SHOTS 都是 0」。
 function scanPk3(p) {
     var rec = { maps: [], shots: [], tags: [] };
-    var st = null;
+    var st = null, ents = null;
+
     try {
         st = bioOpen(p);
-        var ents = zipIndex(st);
-        if (!ents) return null;
+        ents = zipIndex(st);
+    } catch (e0) {
+        if (!SCAN.firstErr) SCAN.firstErr = "open/" + (e0 && e0.message ? e0.message : "?");
+        try { if (st) st.Close(); } catch (e0b) { }
+        return null;
+    }
+    if (!ents) {
+        SCAN.noCD++;
+        try { if (st) st.Close(); } catch (e0c) { }
+        return null;
+    }
+    if (!SCAN.sample && ents.length) {
+        var nm0 = [];
+        for (var z = 0; z < ents.length && z < 6; z++) nm0.push(ents[z].name);
+        SCAN.sample = ents.length + " | " + nm0.join(" , ");
+    }
 
-        var arenas = [];
-        for (var i = 0; i < ents.length; i++) {
-            var e = ents[i];
-            var low = String(e.name).toLowerCase();
+    var arenas = [];
+    var i, e, low;
 
-            if (low.indexOf("maps/") === 0 && /\.bsp$/.test(low)) {
-                var mn = low.substring(5, low.length - 4);
-                if (mn) rec.maps.push(mn);
-            } else if (low.indexOf("levelshots/") === 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
-                var base = low.substring(11).replace(/\.[a-z]+$/, "");
-                if (base) rec.shots.push({ name: base, method: e.method, csize: e.csize, usize: e.usize, lho: e.lho });
-            } else if (low.indexOf("scripts/") === 0 && /\.arena$/.test(low)) {
-                arenas.push(e);
+    for (i = 0; i < ents.length; i++) {
+        e = ents[i];
+        low = String(e.name).toLowerCase();
+
+        if (low.indexOf("maps/") === 0 && /\.bsp$/.test(low)) {
+            var mn = low.substring(5, low.length - 4);
+            if (mn) { rec.maps.push(mn); LOCAL[mn] = 1; }
+        } else if (low.indexOf("levelshots/") === 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
+            var base = low.substring(11).replace(/\.[a-z]+$/, "");
+            if (base) {
+                rec.shots.push({ name: base, method: e.method, csize: e.csize, usize: e.usize, lho: e.lho });
+                if (!SHOTS[base]) SHOTS[base] = { pk3: p, e: { name: base, method: e.method, csize: e.csize, usize: e.usize, lho: e.lho } };
             }
+        } else if (low.indexOf("scripts/") === 0 && /\.arena$/.test(low)) {
+            arenas.push(e);
         }
+    }
 
-        for (var j = 0; j < arenas.length; j++) {
+    for (var j = 0; j < arenas.length; j++) {
+        try {
             var d = entryData(st, arenas[j]);
             if (!d || !d.length) continue;
             var t = arenaTag(bytesToStr(d));
-            if (t) rec.tags.push(t);
-        }
-    } catch (e2) {
-        return null;
-    } finally {
-        try { if (st) st.Close(); } catch (e3) { }
+            if (t) {
+                rec.tags.push(t);
+                TAGS[t[0]] = splitTags(t[1]);
+            }
+        } catch (ea) { }
     }
+
+    try { if (st) st.Close(); } catch (e3) { }
     return rec;
 }
 
@@ -1110,9 +1154,34 @@ function finishScan() {
     renderList();
     updateInfo();
 
-    var msg = "就绪 · 本机 " + countKeys(LOCAL) + " 张图 / " + countKeys(SHOTS) + " 张预览";
+    var maps = countKeys(LOCAL), shots = countKeys(SHOTS);
+
+    if (SCAN.total > 0 && maps === 0) {
+        try { oFSO.DeleteFile(cacheDir() + "\\index.txt", true); } catch (e9) { }
+        writeDiag();
+        setStatus("扫到 " + SCAN.total + " 个 pk3 但没读出地图 · 诊断已写入 %TEMP%\\quick-quake\\diag.txt", "err");
+        return;
+    }
+
+    var msg = "就绪 · 本机 " + maps + " 张图 / " + shots + " 张预览";
     if (SCAN.unread) msg += " · " + SCAN.unread + " 个包读不出";
     setStatus(msg, SCAN.unread ? "warn" : "ok");
+}
+
+function writeDiag() {
+    try {
+        var ts = oFSO.CreateTextFile(cacheDir() + "\\diag.txt", true, true);
+        ts.WriteLine("base  = " + SCAN.base);
+        ts.WriteLine("bq    = " + SCAN.bq);
+        ts.WriteLine("pk3   = " + SCAN.total);
+        ts.WriteLine("maps  = " + countKeys(LOCAL));
+        ts.WriteLine("shots = " + countKeys(SHOTS));
+        ts.WriteLine("unread= " + SCAN.unread);
+        ts.WriteLine("noCD  = " + SCAN.noCD);
+        ts.WriteLine("err   = " + SCAN.firstErr);
+        ts.WriteLine("sample= " + SCAN.sample);
+        ts.Close();
+    } catch (e) { }
 }
 
 function useFallback() {
@@ -1707,17 +1776,18 @@ function pickSteam() {
             if (oFSO && oFSO.FileExists(cand[i])) {
                 $("steamPath").value = cand[i];
                 updatePreview();
-                restartScan();
+                restartScan(false);
                 return;
             }
         } catch (e2) { }
     }
     $("steamPath").value = p + "\\steam.exe";
     updatePreview();
-    restartScan();
+    restartScan(false);
 }
 
-function restartScan() {
+function restartScan(force) {
+    if (force) { try { oFSO.DeleteFile(cacheDir() + "\\index.txt", true); } catch (e0) { } }
     LOCAL = {};
     SHOTS = {};
     THUMBS = {};
@@ -1726,10 +1796,10 @@ function restartScan() {
     closeThumbStream();
     SCAN = {
         base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-        idx: {}, unread: 0,
+        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", noCD: 0, firstErr: "", sample: "",
         thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
     };
-    setStatus("重新扫描…", "busy");
+    setStatus(force ? "重建缓存并重扫…" : "重新扫描…", "busy");
     startScan();
 }
 
