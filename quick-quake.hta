@@ -189,7 +189,7 @@ button.btn-ghost:active { background: #091620; }
 #searchbox { padding: 0 11px 8px 11px; }
 #mapq { width: 100%; }
 #maplist {
-    flex: 1; overflow-y: auto; overflow-x: hidden;
+    flex: 1; overflow-y: auto; overflow-x: hidden; position: relative;
     border-top: 1px solid #16202c;
     background: #0a0e14;
 }
@@ -310,6 +310,7 @@ button.btn-ghost:active { background: #091620; }
         <div class="card">
             <h2>SCAN <em>扫描</em></h2>
             <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
+            <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
             <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
             <div class="kv"><span>SHOTS</span><b id="infoShots">0</b></div>
         </div>
@@ -348,7 +349,6 @@ button.btn-ghost:active { background: #091620; }
 </div>
 
 <script language="JScript">
-
 // ================================================================ 数据
 
 var MODES = [
@@ -378,7 +378,6 @@ var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore",
 var APPID = "282440";
 var STEAM_DEFAULT = "C:\\Program Files (x86)\\Steam\\steam.exe";
 
-// 读不到游戏目录时的兜底清单（无预览图）；能读到目录时完全不用它
 var FALLBACK = [
     "aerowalk", "almostlost", "asylum", "bloodrun", "campgrounds", "cure", "furiousheights",
     "hektik", "hiddenfortress", "houseofdecay", "longestyard", "lostworld", "monastery",
@@ -391,7 +390,6 @@ var FALLBACK = [
     "battleforged", "qzpractice1", "qzpractice2"
 ];
 
-// 已知图 → 可用模式（arena 文件读到时以 arena 为准）
 var KNOWN_TAGS = {
     "campgrounds": "ffa duel tdm ca ft dom har ad rr",
     "almostlost": "ffa duel ca ft rr",
@@ -451,13 +449,18 @@ function now() { return new Date().getTime(); }
 
 var SEL = { map: "" };
 var ROWS = [];
-var TAGS = {};
-var SHOTS = {};
-var LOCAL = {};
-var SCAN = { base: "", zips: [], i: 0, arenas: [], ai: 0, scanned: false, total: 0 };
+var TAGS = {};        // name -> {mode:1}
+var SHOTS = {};       // name -> {pk3, e}
+var THUMBS = {};      // name -> dataURL
+var LOCAL = {};       // name -> 1
+var ARENAS = {};      // pk3 -> [entry]
 var nameDirty = false;
-var thumbQueue = [], thumbBusy = false;
-var EXTRACT = { bad: 0, dead: false };
+
+var SCAN = {
+    base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
+    arenaKeys: [], ai: 0, doneArena: false,
+    thumbJobs: [], ti: 0, thumbBusy: false
+};
 
 // ================================================================ 初始化
 
@@ -482,7 +485,8 @@ function init() {
 
     buildTags();
     onSkill();
-    onModeChange();
+    renderList();
+    updatePreview();
 
     setStatus("扫描游戏目录…", "busy");
     startScan();
@@ -540,25 +544,6 @@ function htaDir() {
     return "";
 }
 
-function ensureFolder(p) {
-    try {
-        if (oFSO.FolderExists(p)) return true;
-        var parent = oFSO.GetParentFolderName(p);
-        if (parent && !oFSO.FolderExists(parent)) ensureFolder(parent);
-        oFSO.CreateFolder(p);
-        return true;
-    } catch (e) { return false; }
-}
-
-function cacheDir() {
-    var t = "";
-    try { t = oShell.ExpandEnvironmentStrings("%TEMP%"); } catch (e) { }
-    if (!t) t = "C:\\Windows\\Temp";
-    var d = t + "\\quick-quake";
-    ensureFolder(d);
-    return d;
-}
-
 // ================================================================ 模式
 
 function getModeIndex() { return parseInt($("mode").value, 10) || 0; }
@@ -598,7 +583,256 @@ function onSkill() {
     updatePreview();
 }
 
-// ================================================================ 地图扫描
+// ================================================================ zip 读取
+// pk3 就是 zip。只读中央目录拿文件名，按需 inflate 单个条目，
+// 不依赖 Shell.Application 的 zip 文件夹能力（那条路在部分机器上直接返回空）。
+
+function u16(a, i) { return a[i] | (a[i + 1] << 8); }
+function u32(a, i) { return (a[i] | (a[i + 1] << 8) | (a[i + 2] << 16) | (a[i + 3] << 24)) >>> 0; }
+
+function findEOCD(t) {
+    for (var i = t.length - 22; i >= 0; i--) {
+        if (t[i] === 0x50 && t[i + 1] === 0x4b && t[i + 2] === 0x05 && t[i + 3] === 0x06) return i;
+    }
+    return -1;
+}
+
+function eocdInfo(t) {
+    var i = findEOCD(t);
+    if (i < 0) return null;
+    var count = u16(t, i + 10);
+    if (count === 0xFFFF) return null;                 // zip64 不处理
+    return { count: count, cdSize: u32(t, i + 12), cdOff: u32(t, i + 16) };
+}
+
+function parseCD(cd, count) {
+    var out = [], p = 0;
+    while (p + 46 <= cd.length && out.length < count) {
+        if (!(cd[p] === 0x50 && cd[p + 1] === 0x4b && cd[p + 2] === 0x01 && cd[p + 3] === 0x02)) break;
+        var nlen = u16(cd, p + 28);
+        var elen = u16(cd, p + 30);
+        var clen = u16(cd, p + 32);
+        var nm = "";
+        for (var k = 0; k < nlen; k++) nm += String.fromCharCode(cd[p + 46 + k]);
+        out.push({
+            name: nm,
+            method: u16(cd, p + 10),
+            csize: u32(cd, p + 20),
+            usize: u32(cd, p + 24),
+            lho: u32(cd, p + 42)
+        });
+        p += 46 + nlen + elen + clen;
+    }
+    return out;
+}
+
+function dataStart(hdr) {
+    if (hdr.length < 30) return -1;
+    if (!(hdr[0] === 0x50 && hdr[1] === 0x4b && hdr[2] === 0x03 && hdr[3] === 0x04)) return -1;
+    return 30 + u16(hdr, 26) + u16(hdr, 28);
+}
+
+var LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+var LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+var DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+var DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+var CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+function huff(lengths) {
+    var counts = [], offs = [], symbols = [], i, l;
+    for (i = 0; i < 16; i++) counts[i] = 0;
+    for (i = 0; i < lengths.length; i++) counts[lengths[i]]++;
+    counts[0] = 0;
+    offs[0] = 0; offs[1] = 0;
+    for (l = 1; l < 15; l++) offs[l + 1] = offs[l] + counts[l];
+    for (i = 0; i < lengths.length; i++) if (lengths[i]) symbols[offs[lengths[i]]++] = i;
+    return { counts: counts, symbols: symbols };
+}
+
+function inflateRaw(src, outLen) {
+    var out = new Array(outLen);
+    var oi = 0, sp = 0, bb = 0, bc = 0;
+
+    function need(n) {
+        while (bc < n) {
+            var b = sp < src.length ? (src[sp] & 255) : 0;
+            sp++;
+            bb |= b << bc;
+            bc += 8;
+        }
+    }
+    function bits(n) {
+        if (n === 0) return 0;
+        need(n);
+        var v = bb & ((1 << n) - 1);
+        bb >>>= n; bc -= n;
+        return v;
+    }
+    function sym(h) {
+        var code = 0, first = 0, index = 0;
+        for (var len = 1; len <= 15; len++) {
+            need(1);
+            code |= (bb & 1); bb >>>= 1; bc--;
+            var cnt = h.counts[len];
+            if (code - cnt < first) return h.symbols[index + (code - first)];
+            index += cnt;
+            first = (first + cnt) << 1;
+            code <<= 1;
+        }
+        return -1;
+    }
+
+    var last = 0;
+    while (!last && oi < outLen) {
+        last = bits(1);
+        var type = bits(2);
+
+        if (type === 0) {
+            sp -= (bc >> 3);                 // 回到字节边界
+            bc = 0; bb = 0;
+            var len = src[sp] | (src[sp + 1] << 8);
+            sp += 4;
+            for (var i = 0; i < len && oi < outLen; i++) out[oi++] = src[sp++];
+            continue;
+        }
+
+        var litH, distH;
+        if (type === 1) {
+            var l1 = [], l2 = [], j;
+            for (j = 0; j < 144; j++) l1[j] = 8;
+            for (j = 144; j < 256; j++) l1[j] = 9;
+            for (j = 256; j < 280; j++) l1[j] = 7;
+            for (j = 280; j < 288; j++) l1[j] = 8;
+            for (j = 0; j < 30; j++) l2[j] = 5;
+            litH = huff(l1);
+            distH = huff(l2);
+        } else if (type === 2) {
+            var hlit = bits(5) + 257;
+            var hdist = bits(5) + 1;
+            var hclen = bits(4) + 4;
+            var cl = [], k;
+            for (k = 0; k < 19; k++) cl[k] = 0;
+            for (k = 0; k < hclen; k++) cl[CL_ORDER[k]] = bits(3);
+            var clH = huff(cl);
+
+            var lens = [], total = hlit + hdist, idx = 0;
+            while (idx < total) {
+                var s = sym(clH);
+                if (s < 0) return null;
+                if (s < 16) { lens[idx++] = s; }
+                else if (s === 16) {
+                    var prev = idx > 0 ? lens[idx - 1] : 0;
+                    var r1 = 3 + bits(2);
+                    while (r1-- > 0 && idx < total) lens[idx++] = prev;
+                } else if (s === 17) {
+                    var r2 = 3 + bits(3);
+                    while (r2-- > 0 && idx < total) lens[idx++] = 0;
+                } else {
+                    var r3 = 11 + bits(7);
+                    while (r3-- > 0 && idx < total) lens[idx++] = 0;
+                }
+            }
+            litH = huff(lens.slice(0, hlit));
+            distH = huff(lens.slice(hlit, hlit + hdist));
+        } else {
+            return null;
+        }
+
+        for (;;) {
+            if (oi >= outLen) break;
+            var c = sym(litH);
+            if (c < 0) return null;
+            if (c < 256) { out[oi++] = c; continue; }
+            if (c === 256) break;
+            var li = c - 257;
+            if (li >= LEN_BASE.length) return null;
+            var length = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+            var d = sym(distH);
+            if (d < 0 || d >= DIST_BASE.length) return null;
+            var dist = DIST_BASE[d] + bits(DIST_EXTRA[d]);
+            var from = oi - dist;
+            if (from < 0) return null;
+            for (var m = 0; m < length && oi < outLen; m++) out[oi++] = out[from + m];
+        }
+    }
+    if (oi !== outLen) out.length = oi;
+    return out;
+}
+
+function vbBytes(v) {
+    try { return new VBArray(v).toArray(); } catch (e) { return []; }
+}
+
+function bioOpen(p) {
+    var st = new ActiveXObject("ADODB.Stream");
+    st.Type = 1;
+    st.Open();
+    st.LoadFromFile(p);
+    return st;
+}
+
+function bioAt(st, off, len) {
+    var size = 0;
+    try { size = st.Size; } catch (e) { return []; }
+    if (off < 0) off = 0;
+    if (off >= size) return [];
+    if (off + len > size) len = size - off;
+    try { st.Position = off; } catch (e2) { return []; }
+    return vbBytes(st.Read(len));
+}
+
+function zipIndex(st) {
+    var size = 0;
+    try { size = st.Size; } catch (e) { return null; }
+    if (!size || size < 22) return null;
+    var tailLen = Math.min(size, 66000);
+    var tail = bioAt(st, size - tailLen, tailLen);
+    var info = eocdInfo(tail);
+    if (!info) return null;
+    var cd = bioAt(st, info.cdOff, info.cdSize);
+    if (cd.length < 46) return null;
+    var ents = parseCD(cd, info.count);
+    return ents.length ? ents : null;
+}
+
+function entryData(st, e) {
+    var hdr = bioAt(st, e.lho, 30);
+    var s0 = dataStart(hdr);
+    if (s0 < 0) return null;
+    var raw = bioAt(st, e.lho + s0, e.csize);
+    if (raw.length < e.csize) return null;
+    if (e.method === 0) return raw;
+    if (e.method === 8) return inflateRaw(raw, e.usize);
+    return null;
+}
+
+function bytesToStr(b, from, to) {
+    var s = [], i;
+    from = from || 0;
+    to = (to === undefined) ? b.length : to;
+    for (i = from; i < to; i++) s.push(String.fromCharCode(b[i] & 255));
+    return s.join("");
+}
+
+var B64C = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function b64(bytes) {
+    var out = [], i, n;
+    for (i = 0; i + 2 < bytes.length; i += 3) {
+        n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), B64C.charAt((n >> 6) & 63), B64C.charAt(n & 63));
+    }
+    var rest = bytes.length - i;
+    if (rest === 1) {
+        n = bytes[i] << 16;
+        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), "==");
+    } else if (rest === 2) {
+        n = (bytes[i] << 16) | (bytes[i + 1] << 8);
+        out.push(B64C.charAt((n >> 18) & 63), B64C.charAt((n >> 12) & 63), B64C.charAt((n >> 6) & 63), "=");
+    }
+    return out.join("");
+}
+
+// ================================================================ 扫描
 
 function steamRoots() {
     var out = [];
@@ -634,13 +868,14 @@ function startScan() {
     if (!ql) { useFallback(); return; }
 
     var bq = ql + "\\baseq3";
+    SCAN.bq = bq;
     try { if (!oFSO.FolderExists(bq)) { useFallback(); return; } } catch (e) { useFallback(); return; }
 
     var names = [];
     try {
-        var f = oFSO.GetFolder(bq), e = new Enumerator(f.Files);
-        for (; !e.atEnd(); e.moveNext()) {
-            var it = e.item();
+        var f = oFSO.GetFolder(bq), en = new Enumerator(f.Files);
+        for (; !en.atEnd(); en.moveNext()) {
+            var it = en.item();
             if (/\.pk3$/i.test(it.Name)) names.push(it.Path);
         }
     } catch (e2) { }
@@ -655,83 +890,70 @@ function startScan() {
 
 function scanTick() {
     var t0 = now();
-    while (SCAN.i < SCAN.zips.length && now() - t0 < 140) {
-        scanZip(SCAN.zips[SCAN.i]);
+    while (SCAN.i < SCAN.zips.length && now() - t0 < 150) {
+        try { scanPk3(SCAN.zips[SCAN.i]); } catch (e) { }
         SCAN.i++;
     }
-    setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 已找到 " + countKeys(LOCAL) + " 张图", "busy");
+    setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 地图 " + countKeys(LOCAL), "busy");
 
     if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 1); return; }
 
+    SCAN.arenaKeys = [];
+    for (var k in ARENAS) SCAN.arenaKeys.push(k);
     SCAN.ai = 0;
-    if (SCAN.arenas.length) setTimeout(arenaTick, 1);
+
+    if (SCAN.arenaKeys.length) setTimeout(arenaTick, 1);
     else finishScan();
 }
 
-function scanZip(p) {
-    var sh, zf = null;
-    try { sh = new ActiveXObject("Shell.Application"); zf = sh.NameSpace(p); } catch (e) { return; }
-    if (!zf) return;
-    try { walkZip(zf, p, 0); } catch (e2) { }
-}
+function scanPk3(p) {
+    var st = null;
+    try {
+        st = bioOpen(p);
+        var ents = zipIndex(st);
+        if (!ents) return;
 
-function walkZip(folder, pk3, depth) {
-    if (depth > 2) return;
-    var items = null;
-    try { items = folder.Items(); } catch (e) { return; }
-    if (!items) return;
-    var n = 0;
-    try { n = items.Count; } catch (e2) { return; }
+        for (var i = 0; i < ents.length; i++) {
+            var e = ents[i];
+            var low = String(e.name).toLowerCase();
 
-    var parent = "";
-    try { parent = String(folder.Title).toLowerCase(); } catch (e3) { }
-
-    for (var i = 0; i < n; i++) {
-        var it = null;
-        try { it = items.Item(i); } catch (e4) { continue; }
-        if (!it) continue;
-
-        var nm = "";
-        try { nm = String(it.Name); } catch (e5) { continue; }
-        var low = nm.toLowerCase();
-
-        var isDir = false;
-        try { isDir = !!it.IsFolder; } catch (e6) { }
-
-        if (isDir) {
-            var sub = null;
-            try { sub = it.GetFolder; } catch (e7) { }
-            if (sub) walkZip(sub, pk3, depth + 1);
-            continue;
+            if (low.indexOf("maps/") === 0 && /\.bsp$/.test(low)) {
+                var mn = low.substring(5, low.length - 4);
+                if (mn) LOCAL[mn] = 1;
+            } else if (low.indexOf("levelshots/") === 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
+                var base = low.substring(11).replace(/\.[a-z]+$/, "");
+                if (base && !SHOTS[base]) SHOTS[base] = { pk3: p, e: e };
+            } else if (low.indexOf("scripts/") === 0 && /\.arena$/.test(low)) {
+                if (!ARENAS[p]) ARENAS[p] = [];
+                ARENAS[p].push(e);
+            }
         }
-
-        if (/\.bsp$/.test(low)) {
-            var mn = low.replace(/\.bsp$/, "");
-            if (mn) LOCAL[mn] = 1;
-        } else if (/\.arena$/.test(low) && parent.indexOf("scripts") >= 0) {
-            SCAN.arenas.push({ pk3: pk3, name: nm });
-        } else if (parent.indexOf("levelshots") >= 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
-            var base = low.replace(/\.[a-z]+$/, "");
-            if (!SHOTS[base]) SHOTS[base] = { pk3: pk3, name: nm };
-        }
-    }
+    } catch (e2) { }
+    finally { try { if (st) st.Close(); } catch (e3) { } }
 }
 
 function arenaTick() {
     var t0 = now();
-    while (SCAN.ai < SCAN.arenas.length && now() - t0 < 300) {
-        parseArena(SCAN.arenas[SCAN.ai]);
+    while (SCAN.ai < SCAN.arenaKeys.length && now() - t0 < 220) {
+        var p = SCAN.arenaKeys[SCAN.ai];
         SCAN.ai++;
+        var list = ARENAS[p] || [];
+        var st = null;
+        try {
+            st = bioOpen(p);
+            for (var i = 0; i < list.length; i++) {
+                var d = entryData(st, list[i]);
+                if (d && d.length) parseArenaText(bytesToStr(d));
+            }
+        } catch (e) { }
+        finally { try { if (st) st.Close(); } catch (e2) { } }
     }
-    if (SCAN.ai < SCAN.arenas.length) { setTimeout(arenaTick, 1); return; }
+
+    if (SCAN.ai < SCAN.arenaKeys.length) { setTimeout(arenaTick, 1); return; }
     finishScan();
 }
 
-function parseArena(a) {
-    var f = zipExtract(a.pk3, "scripts", a.name);
-    if (!f) return;
-    var t = "";
-    try { t = oFSO.OpenTextFile(f, 1).ReadAll(); } catch (e) { return; }
+function parseArenaText(t) {
     var mn = "", ty = "";
     var m1 = t.match(/map\s+"?([^"\r\n]+)"?/i);
     if (m1) mn = trim(m1[1]).toLowerCase();
@@ -758,13 +980,6 @@ function normMode(t) {
     return ok[t] ? t : "";
 }
 
-function updateInfo() {
-    $("infoGame").innerHTML = esc(SCAN.base || "not found");
-    $("infoGame").title = SCAN.base || "";
-    $("infoMaps").innerHTML = String(countKeys(LOCAL));
-    $("infoShots").innerHTML = String(countKeys(SHOTS));
-}
-
 function finishScan() {
     SCAN.scanned = true;
 
@@ -776,7 +991,7 @@ function finishScan() {
     autoPick();
     renderList();
     updateInfo();
-    setStatus("就绪 · 本机 " + countKeys(LOCAL) + " 张图", "ok");
+    setStatus("就绪 · 本机 " + countKeys(LOCAL) + " 张图 / " + countKeys(SHOTS) + " 张预览", "ok");
 }
 
 function useFallback() {
@@ -786,6 +1001,14 @@ function useFallback() {
     renderList();
     updateInfo();
     setStatus("未找到 Quake Live 目录，用内置清单（无预览图）", "err");
+}
+
+function updateInfo() {
+    $("infoGame").innerHTML = esc(SCAN.base || "not found");
+    $("infoGame").title = SCAN.base || "";
+    $("infoPk3").innerHTML = String(SCAN.total || 0);
+    $("infoMaps").innerHTML = String(countKeys(LOCAL));
+    $("infoShots").innerHTML = String(countKeys(SHOTS));
 }
 
 function autoPick() {
@@ -811,7 +1034,7 @@ function splitTags(s) {
 
 function countKeys(o) { var c = 0; for (var k in o) c++; return c; }
 
-// ================================================================ 地图列表
+// ================================================================ 列表
 
 function allNames() {
     var arr = [];
@@ -869,30 +1092,21 @@ function renderList() {
     for (var j = 0; j < els.length; j++) {
         var el = els[j];
         if (!el.className || el.className.indexOf("mrow") !== 0) continue;
-        if (el.id === "row_direct") {
-            (function (node) {
-                node.onclick = function () { pickMap(node.getAttribute("data-n")); };
-            })(el);
-            continue;
-        }
         (function (node) {
             node.onclick = function () { pickMap(node.getAttribute("data-n")); };
         })(el);
-        ROWS.push(el);
+        if (el.id !== "row_direct") ROWS.push(el);
     }
 
     markSelected();
+    paintThumbs();
+    scheduleThumbs();
 
-    thumbQueue = [];
-    for (var k = 0; k < ROWS.length; k++) {
-        var nm2 = ROWS[k].getAttribute("data-n");
-        if (nm2 && SHOTS[nm2] && thumbQueue.length < 400) thumbQueue.push(nm2);
-    }
-    if (!thumbBusy && !EXTRACT.dead) { thumbBusy = true; setTimeout(thumbTick, 60); }
+    box.onscroll = function () { scheduleThumbs(); };
 }
 
 function rowHtml(name, idx) {
-    return '<div class="mrow" id="row_' + idx + '" data-n="' + esc(name) + '">' +
+    return '<div class="mrow" id="row_' + idx + '" data-n="' + escAttr(name) + '">' +
            '<div class="mthumb" id="th_' + idx + '"><span class="ph">' + esc(initials(name)) + '</span></div>' +
            '<div class="mbody"><div class="mname">' + esc(name) + '</div>' +
            '<div class="mtags">' + tagHtml(name) + '</div></div></div>';
@@ -928,7 +1142,7 @@ function hasTag(name, id) {
 function pickMap(name) {
     SEL.map = name;
     markSelected();
-    if (!nameDirty) { $("name").value = defaultName(); }
+    if (!nameDirty) $("name").value = defaultName();
     updatePreview();
 }
 
@@ -952,14 +1166,14 @@ function onAllMaps() {
     renderList();
 }
 
-function defaultName() {
-    var m = getMode();
-    return "QL " + m.ab + " " + (SEL.map || "map");
-}
-
 function onName() {
     nameDirty = true;
     updatePreview();
+}
+
+function defaultName() {
+    var m = getMode();
+    return "QL " + m.ab + " " + (SEL.map || "map");
 }
 
 function outDir() { return htaDir(); }
@@ -970,115 +1184,111 @@ function lnkFileName() {
 
 // ================================================================ 缩略图
 
-function thumbTick() {
-    var t0 = now();
-    while (thumbQueue.length && now() - t0 < 260) {
-        var nm = thumbQueue.shift();
-        try { loadThumb(nm); } catch (e) { }
-    }
-    if (thumbQueue.length) { setTimeout(thumbTick, 40); return; }
-    thumbBusy = false;
-}
-
-function loadThumb(mapName) {
-    var s = SHOTS[mapName];
-    if (!s) return;
-
-    var cell = null;
+function cellOf(name) {
     for (var i = 0; i < ROWS.length; i++) {
-        if (ROWS[i].getAttribute("data-n") === mapName) { cell = ROWS[i].firstChild; break; }
+        if (ROWS[i].getAttribute("data-n") === name) return ROWS[i].firstChild;
     }
-    if (!cell) return;
+    return null;
+}
 
-    var tmpDir = cacheDir();
-    var cached = findCachedThumb(tmpDir, mapName);
-    if (cached) { applyThumb(cell, cached); return; }
+function paintThumbs() {
+    for (var i = 0; i < ROWS.length; i++) {
+        var n = ROWS[i].getAttribute("data-n");
+        var url = THUMBS[n];
+        if (!url) continue;
+        var cell = ROWS[i].firstChild;
+        try {
+            cell.style.backgroundImage = "url('" + url + "')";
+            var ph = cell.firstChild;
+            if (ph) ph.style.display = "none";
+        } catch (e) { }
+    }
+}
 
-    var f = zipExtract(s.pk3, "levelshots", s.name);
-    if (!f) return;
+// 按 pk3 分组，一个包只开一次流
+function scheduleThumbs() {
+    if (SCAN.thumbBusy) return;
+    var box = $("maplist");
+    var top = box.scrollTop - 260;
+    var bot = box.scrollTop + (box.clientHeight || 600) + 320;
 
-    var target = tmpDir + "\\th_" + mapName + getExt(f);
+    var groups = {}, order = [], i, n;
+    for (i = 0; i < ROWS.length; i++) {
+        var row = ROWS[i];
+        n = row.getAttribute("data-n");
+        if (!n || THUMBS[n] || !SHOTS[n]) continue;
+        var y = row.offsetTop, hh = row.offsetHeight || 60;
+        if (y + hh < top || y > bot) continue;      // 只在视口附近解，别一次解几百张
+        var p = SHOTS[n].pk3;
+        if (!groups[p]) { groups[p] = []; order.push(p); }
+        if (groups[p].length < 200) groups[p].push(n);
+    }
+    if (!order.length) return;
+
+    SCAN.thumbJobs = [];
+    for (i = 0; i < order.length; i++) SCAN.thumbJobs.push([order[i], groups[order[i]]]);
+    SCAN.ti = 0;
+    SCAN.thumbBusy = true;
+    setTimeout(thumbTick, 40);
+}
+
+function thumbTick() {
+    if (SCAN.ti >= SCAN.thumbJobs.length) { SCAN.thumbBusy = false; return; }
+
+    var job = SCAN.thumbJobs[SCAN.ti];
+    var pk3 = job[0], list = job[1];
+    var t0 = now();
+    var st = null;
+
     try {
-        if (oFSO.FileExists(target)) oFSO.DeleteFile(target, true);
-        oFSO.CopyFile(f, target, true);
-    } catch (e2) { return; }
+        st = bioOpen(pk3);
+        while (list.length && now() - t0 < 260) {
+            var nm = list.shift();
+            var url = "";
+            try { url = thumbFor(st, nm); } catch (e) { url = ""; }
+            if (url) {
+                THUMBS[nm] = url;
+                var cell = cellOf(nm);
+                if (cell) {
+                    try {
+                        cell.style.backgroundImage = "url('" + url + "')";
+                        var ph = cell.firstChild;
+                        if (ph) ph.style.display = "none";
+                    } catch (e2) { }
+                }
+            }
+        }
+    } catch (e3) { list.length = 0; }
+    finally { try { if (st) st.Close(); } catch (e4) { } }
 
-    applyThumb(cell, target);
+    if (list.length === 0 && SCAN.ti < SCAN.thumbJobs.length) { SCAN.ti++; }
+    if (SCAN.ti < SCAN.thumbJobs.length) { setTimeout(thumbTick, 20); return; }
+    SCAN.thumbBusy = false;
 }
 
-function findCachedThumb(dir, mapName) {
-    var exts = [".jpg", ".jpeg", ".png", ".tga", ".dds"];
-    for (var i = 0; i < exts.length; i++) {
-        var p = dir + "\\th_" + mapName + exts[i];
-        try { if (oFSO.FileExists(p)) return p; } catch (e) { }
-    }
-    return "";
+function thumbFor(st, name) {
+    var s = SHOTS[name];
+    if (!s) return "";
+    var d = entryData(st, s.e);
+    if (!d || !d.length) return "";
+
+    var kind = sniffBytes(d);
+    if (kind === "dds") return "";
+    if (kind === "tga") return tgaToDataURL(d);
+    if (!kind) kind = "jpeg";
+    return "data:image/" + kind + ";base64," + b64(d);
 }
 
-function getExt(p) {
-    var m = String(p).match(/\.[A-Za-z0-9]+$/);
-    return m ? m[0].toLowerCase() : "";
-}
-
-function applyThumb(cell, file) {
-    var kind = sniff(file);
-    var url = "";
-    if (kind === "tga") {
-        url = tgaToDataURL(file);
-    } else if (kind === "dds") {
-        return;
-    } else {
-        url = "file:///" + String(file).replace(/\\/g, "/").replace(/ /g, "%20");
-    }
-    if (!url) return;
-    try {
-        cell.style.backgroundImage = "url('" + url + "')";
-        var ph = cell.firstChild;
-        if (ph) ph.style.display = "none";
-    } catch (e) { }
-}
-
-function sniff(p) {
-    var b = null;
-    try { b = readBytes(p, 12); } catch (e) { return ""; }
+function sniffBytes(b) {
     if (!b || b.length < 4) return "";
-    if (b[0] === 0xFF && b[1] === 0xD8) return "jpg";
+    if (b[0] === 0xFF && b[1] === 0xD8) return "jpeg";
     if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "png";
     if (b[0] === 0x44 && b[1] === 0x44 && b[2] === 0x53 && b[3] === 0x20) return "dds";
     return "tga";
 }
 
-function readBytes(p, maxLen) {
-    var st = new ActiveXObject("ADODB.Stream");
-    st.Type = 1;
-    st.Open();
-    st.LoadFromFile(p);
-    st.Position = 0;
-    var v = st.Read(maxLen);
-    st.Close();
-    return vbBytes(v);
-}
-
-function readingAll(p) { return readAllBytes(p); }
-
-function readAllBytes(p) {
-    var st = new ActiveXObject("ADODB.Stream");
-    st.Type = 1;
-    st.Open();
-    st.LoadFromFile(p);
-    var v = st.Read();
-    st.Close();
-    return vbBytes(v);
-}
-
-function vbBytes(v) {
-    try { return new VBArray(v).toArray(); } catch (e) { return []; }
-}
-
-// TGA：只处理未压缩(2) / RLE(10)，24 与 32bpp
-function tgaToDataURL(file) {
-    var b = null;
-    try { b = readAllBytes(file); } catch (e) { return ""; }
+// TGA：未压缩(2) / RLE(10)，24 与 32bpp；其余变体返回空
+function tgaToDataURL(b) {
     if (!b || b.length < 18) return "";
 
     var idLen = b[0], cmap = b[1], type = b[2];
@@ -1157,54 +1367,6 @@ function tgaToDataURL(file) {
         ctx.putImageData(img, 0, 0);
         return cv.toDataURL("image/png");
     } catch (e4) { return ""; }
-}
-
-// ================================================================ pk3 解包
-
-function zipExtract(pk3, subDir, fileName) {
-    if (EXTRACT.dead) return "";
-    var tmp = cacheDir() + "\\x";
-    ensureFolder(tmp);
-
-    var sh, zf;
-    try { sh = new ActiveXObject("Shell.Application"); zf = sh.NameSpace(pk3); } catch (e) { return ""; }
-    if (!zf) return "";
-
-    var item = null;
-    try {
-        var sf = zf.ParseName(subDir);
-        if (sf) {
-            var ff = sf.GetFolder;
-            if (ff) item = ff.ParseName(fileName);
-        }
-    } catch (e2) { }
-    if (!item) { try { item = zf.ParseName(fileName); } catch (e3) { } }
-    if (!item) return "";
-
-    var target = tmp + "\\" + fileName;
-    try { if (oFSO.FileExists(target)) oFSO.DeleteFile(target, true); } catch (e4) { }
-
-    var df;
-    try { df = sh.NameSpace(tmp); } catch (e5) { return ""; }
-    if (!df) return "";
-
-    try {
-        df.CopyHere(item, 4 + 16 + 1024);
-    } catch (e6) {
-        EXTRACT.bad++;
-        if (EXTRACT.bad >= 3) EXTRACT.dead = true;
-        return "";
-    }
-
-    var t0 = now();
-    while (now() - t0 < 1600) {
-        try { if (oFSO.FileExists(target)) { EXTRACT.bad = 0; return target; } } catch (e7) { }
-    }
-    // 超时才算通道故障，缺图不算
-    EXTRACT.bad++;
-    if (EXTRACT.bad >= 3) EXTRACT.dead = true;
-    try { if (oFSO.FileExists(target)) return target; } catch (e8) { }
-    return "";
 }
 
 // ================================================================ 参数拼装
@@ -1425,9 +1587,14 @@ function pickSteam() {
 function restartScan() {
     LOCAL = {};
     SHOTS = {};
-    EXTRACT = { bad: 0, dead: false };
-    SCAN = { base: "", zips: [], i: 0, arenas: [], ai: 0, scanned: false, total: 0 };
+    THUMBS = {};
+    ARENAS = {};
     SEL.map = "";
+    SCAN = {
+        base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
+        arenaKeys: [], ai: 0, doneArena: false,
+        thumbJobs: [], ti: 0, thumbBusy: false
+    };
     setStatus("重新扫描…", "busy");
     startScan();
 }
@@ -1459,7 +1626,6 @@ function copyFull() {
         setStatus("复制失败", "err");
     }
 }
-
 </script>
 </body>
 </html>

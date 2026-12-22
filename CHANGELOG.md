@@ -1,5 +1,21 @@
 # 变更记录
 
+## 1.1.1 — 2026-12-23
+
+**修复**
+
+- **地图列表为空**。1.1.0 用 `Shell.Application.NameSpace(pk3)` 读 pk3，在部分系统上对 zip 直接返回空目录，异常又被 try/catch 吞掉，表现是 SCAN 卡里 GAME 正确而 MAPS 为 0。改为自解析 zip：读 EOCD → 中央目录 → 按需 inflate 单个条目，全程只用 `ADODB.Stream` 取字节，不再依赖 explorer 的 zip 外壳。
+
+**新增**
+
+- 内置 raw DEFLATE 解码（stored / 固定 Huffman / 动态 Huffman），不需要外部解压工具。
+- SCAN 卡新增 `PK3` 计数。
+- 缩略图只解码视口附近的行，滚动时补解；解出的图以 data URL 直接挂到 CSS，不写临时文件。
+
+**移除**
+
+- `CopyHere` 解包、`%TEMP%\quick-quake` 缩略图缓存、解包熔断计数（整条异步通道作废）。
+
 ## 1.1.0 — 2026-12-23
 
 界面重做 + 地图模块换成真实枚举。
