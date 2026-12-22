@@ -37,7 +37,7 @@ Steam 路径默认取 `C:\Program Files (x86)\Steam\steam.exe`，不对再去 `A
 | 控件 | 说明 |
 | --- | --- |
 | MODE | 12 个模式全列，切换时每行的模式标签高亮该项 |
-| BOTS | 决斗锁 1，竞速锁 0 |
+| BOTS | 决斗锁 1，竞速最少 1 |
 | SKILL | 1 I Can Win / 2 Bring It On / 3 Hurt Me Plenty / 4 Hardcore / 5 Nightmare |
 | INSTAGIB | Rail + Gauntlet，一枪死 |
 
@@ -74,6 +74,7 @@ Steam 路径默认取 `C:\Program Files (x86)\Steam\steam.exe`，不对再去 `A
 - **游戏要先关着**。QL 已经在跑时，Steam 一般只切窗口，参数丢弃。
 - **地图必须是本地已有的**，否则游戏退回主菜单而不是报错。
 - 落地走的是自动入队，跳过 `JOIN MATCH` 的选枪界面，出生装备是默认那套。
+- **竞速（race）要 ≥2 人才开计时**，所以 bot 至少 1 个；单人来只会停在准备态。bot 计入准备人数，按 F3 即开跑。
 - **竞速（race）只有带 `race_point` 实体的图能跑**，其余图（哪怕 arena 里写着 race）会直接退回主菜单。工具切到 RACE 时后台扫一遍 BSP 实体段，只列能跑的图。
 - 部分 cvar 带 archived 标记，会写回配置、跨次启动生效；工具在两个分支里显式给值避免互相污染，历史残留要手动清一次，见排障文档。
 - 第一次启动要扫一遍 `baseq3` 下的 pk3（GB 级），0.8s 左右，之后走缓存毫秒级；缓存位置见排障文档。

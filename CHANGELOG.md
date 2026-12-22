@@ -1,5 +1,25 @@
 # 变更记录
 
+## 1.2.3 — 2026-12-23
+
+**竞速可以带 bot 了：竞速要 ≥2 人才开计时**
+
+1.2.2 里 race 强制 bots=0，理由是「陪跑没意义」。实测这个前提是错的：竞速的准备判定和别的模式同一套，bot 会被算进已准备人数，所以「玩家 + 1 bot」按 F3 就能开跑。
+
+实测（`campgrounds` / `arkinholm`，都是带 `race_point` 的图）：
+
+| 参数 | 结果 |
+| --- | --- |
+| `+map campgrounds race` + 2 bot + 落地尾巴 | 进图站在 START，提示 `The match will begin when more players are ready` |
+| 同上，按 F3 | `Race Starts in: 5` → 计时板开始走（`7:41` 起倒数），bot 在图里 |
+| HTA 生成 `QL RACE arkinholm.lnk`（3 bot）+ 落地尾巴 | 进图站在 START，`RACE · 3 BOTS · SKILL 3`，F3 后同样进入倒计时 |
+
+改动：
+
+1. race 不再强制 bots=0，BOTS 输入框恢复可用，下限 1（`Math.max(1, bots)`），避免配出「单人竞速永远不开跑」的死配置。
+2. `buildArgs` / 预览摘要共用同一套人数换算：duel 恒 1，race 至少 1，其余按界面值。
+3. 竞速的模式提示补一句「≥2 人才开计时」。
+
 ## 1.2.2 — 2026-12-23
 
 **修复：RACE 模式选普通竞技图，进图直接退回主菜单**

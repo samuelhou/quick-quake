@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.2.2"
+    version="1.2.3"
 />
 <style>
 * { box-sizing: border-box; }
@@ -465,7 +465,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.2.2";
+var VERSION = "1.2.3";
 var INSTA = false;
 var ALLMAPS = true;
 var APPID = "282440";
@@ -689,7 +689,9 @@ function onModeChange() {
     var bn = $("bots");
 
     if (m.race) {
-        bn.value = "0"; bn.disabled = true;
+        // 竞速至少 1 个 bot：单人开不了计时
+        bn.disabled = false;
+        if (parseInt(bn.value, 10) < 1) bn.value = "1";
     } else if (m.duel) {
         bn.value = "1"; bn.disabled = true;
     } else {
@@ -710,7 +712,7 @@ function onModeChange() {
 }
 
 function modeHint(m) {
-    if (m.race) return "只列带 race_point 的图";
+    if (m.race) return "只列带 race_point 的图，≥2 人才开计时";
     if (m.duel) return "1v1，bot 固定 1 个";
     if (m.id === "ft") return "+set g_freeze 1 +set g_gametype 9";
     if (m.team) return "bot 交替分入 R / B 两队";
@@ -1720,7 +1722,7 @@ function getOpts() {
 
 function buildArgs(o) {
     var a = [];
-    var count = o.mode.race ? 0 : (o.mode.duel ? 1 : o.bots);
+    var count = o.mode.duel ? 1 : (o.mode.race ? Math.max(1, o.bots) : o.bots);
     var slots = count + 1;
     if (slots < 4) slots = 4;
     if (slots > 16) slots = 16;
@@ -1839,7 +1841,8 @@ function updateMapView() {
     var m = getMode();
     nm.innerHTML = esc(name);
     var bits = [m.ab];
-    var n = m.race ? 0 : (m.duel ? 1 : (parseInt($("bots").value, 10) || 0));
+    var raw = parseInt($("bots").value, 10) || 0;
+    var n = m.duel ? 1 : (m.race ? Math.max(1, raw) : raw);
     bits.push(n + (n === 1 ? " bot" : " bots"));
     bits.push("skill " + (parseInt($("skill").value, 10) || 3));
     if (INSTA) bits.push("instagib");

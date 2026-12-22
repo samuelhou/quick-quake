@@ -33,7 +33,7 @@ for (const mode of MODES) {
   for (const insta of [false, true]) {
     const tag = mode.id + (insta ? '/insta' : '');
     const s = buildArgs({ mode, map: 'aerowalk', bots: 7, skill: 3, insta, extra: '+set timelimit 10' });
-    const count = mode.race ? 0 : (mode.duel ? 1 : 7);
+    const count = mode.duel ? 1 : 7;   // 竞速也带 bot（≥1 才开计时）
     const slots = Math.min(16, Math.max(4, count + 1));
     const iMap = s.indexOf('+map');
 
