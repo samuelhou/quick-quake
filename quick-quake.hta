@@ -86,7 +86,7 @@ body {
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
 }
 .card > h2 { display: flex; align-items: baseline; justify-content: space-between; }
-.rl { font-size: 10px; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
+.rl { font-size: 10px; user-select: none; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
 .rl:hover { color: #4fd1ff; }
 .card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
 .card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; margin-right: 3px; }
@@ -312,7 +312,7 @@ button.btn-ghost:active { background: #091620; }
         </div>
 
         <div class="card">
-            <h2><span class="ht">SCAN <em>扫描</em></span><span class="hr"><a href="javascript:restartScan(true)" class="rl">RESCAN</a></span></h2>
+            <h2><span class="ht">SCAN <em>扫描</em></span><span class="hr"><span class="rl" onclick="restartScan(true)">RESCAN</span></span></h2>
             <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
             <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
             <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
@@ -1159,13 +1159,16 @@ function finishScan() {
     if (SCAN.total > 0 && maps === 0) {
         try { oFSO.DeleteFile(cacheDir() + "\\index.txt", true); } catch (e9) { }
         writeDiag();
+        SCAN.errLock = true;
         setStatus("扫到 " + SCAN.total + " 个 pk3 但没读出地图 · 诊断已写入 %TEMP%\\quick-quake\\diag.txt", "err");
         return;
     }
 
     var msg = "就绪 · 本机 " + maps + " 张图 / " + shots + " 张预览";
     if (SCAN.unread) msg += " · " + SCAN.unread + " 个包读不出";
-    setStatus(msg, SCAN.unread ? "warn" : "ok");
+    SCAN.readyMsg = msg;
+    SCAN.readyCls = SCAN.unread ? "warn" : "ok";
+    setStatus(msg, SCAN.readyCls);
 }
 
 function writeDiag() {
@@ -1398,6 +1401,8 @@ function paintThumbs() {
 }
 
 // 先吃缓存；剩下的按 pk3 分组，一个包只开一次流，跨帧复用同一个流
+var NO_THUMB = {};
+
 function scheduleThumbs() {
     if (SCAN.thumbBusy) return;
 
@@ -1405,31 +1410,44 @@ function scheduleThumbs() {
     var top = box.scrollTop - 260;
     var bot = box.scrollTop + (box.clientHeight || 600) + 320;
 
-    var groups = {}, order = [], i, n;
+    var near = [], far = [], i, n;
     for (i = 0; i < ROWS.length; i++) {
         var row = ROWS[i];
         n = row.getAttribute("data-n");
-        if (!n || THUMBS[n]) continue;
+        if (!n || THUMBS[n] || NO_THUMB[n] || !SHOTS[n]) continue;
 
         var cached = loadThumb(n);
         if (cached) { THUMBS[n] = cached; paintOne(n, cached); continue; }
 
-        if (!SHOTS[n]) continue;
-
         var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh < top || y > bot) continue;
+        if (y + hh >= top && y <= bot) near.push(n); else far.push(n);   // 视口内的先出
+    }
 
+    var all = near.concat(far);
+    if (!all.length) return;
+
+    var order = [], groups = {};
+    for (i = 0; i < all.length; i++) {
+        n = all[i];
         var p = SHOTS[n].pk3;
         if (!groups[p]) { groups[p] = []; order.push(p); }
-        if (groups[p].length < 200) groups[p].push(n);
+        groups[p].push(n);
     }
-    if (!order.length) return;
 
     SCAN.thumbJobs = [];
     for (i = 0; i < order.length; i++) SCAN.thumbJobs.push([order[i], groups[order[i]]]);
     SCAN.ti = 0;
+    SCAN.thumbWant = all.length;
+    SCAN.thumbDone = 0;
     SCAN.thumbBusy = true;
-    setTimeout(thumbTick, 40);
+    thumbReport();
+    setTimeout(thumbTick, 30);
+}
+
+function thumbReport() {
+    if (SCAN.readyMsg && !SCAN.errLock) {
+        setStatus("预览 " + SCAN.thumbDone + " / " + SCAN.thumbWant + " …", "busy");
+    }
 }
 
 function closeThumbStream() {
@@ -1459,12 +1477,21 @@ function thumbTick() {
             THUMBS[nm] = url;
             saveThumb(nm, url);
             paintOne(nm, url);
+            SCAN.thumbDone++;
+        } else {
+            NO_THUMB[nm] = 1;      // DDS / 无条目 / 解不动：记下来，别每轮重试
         }
     }
+    thumbReport();
 
     if (!list.length) SCAN.ti++;
 
-    if (SCAN.ti >= SCAN.thumbJobs.length) { closeThumbStream(); SCAN.thumbBusy = false; return; }
+    if (SCAN.ti >= SCAN.thumbJobs.length) {
+        closeThumbStream();
+        SCAN.thumbBusy = false;
+        if (SCAN.readyMsg && !SCAN.errLock) setStatus(SCAN.readyMsg, SCAN.readyCls || "ok");
+        return;
+    }
     setTimeout(thumbTick, 15);
 }
 
@@ -1794,9 +1821,11 @@ function restartScan(force) {
     ARENAS = {};
     SEL.map = "";
     closeThumbStream();
+    NO_THUMB = {};
     SCAN = {
         base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", noCD: 0, firstErr: "", sample: "",
+        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "",
+        readyMsg: "", readyCls: "", errLock: false, thumbWant: 0, thumbDone: 0, noCD: 0, firstErr: "", sample: "",
         thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
     };
     setStatus(force ? "重建缓存并重扫…" : "重新扫描…", "busy");
