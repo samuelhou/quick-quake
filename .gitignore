@@ -1,0 +1,10 @@
+# 生成的快捷方式与临时产物
+*.lnk
+*.url
+.tmp-tool-results/
+*.zip
+
+# Windows / macOS 杂物
+Thumbs.db
+desktop.ini
+.DS_Store
