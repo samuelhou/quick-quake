@@ -463,7 +463,7 @@ var nameDirty = false;
 
 var SCAN = {
     base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-    idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "",
+    idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", lastPaint: 0,
     thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
 };
 
@@ -994,6 +994,19 @@ function startScan() {
     SCAN.i = 0;
     SCAN.idx = loadIndex();
     SCAN.unread = 0;
+
+    // 缓存里已有的先全铺上：不碰任何 pk3，列表立刻能看
+    var seeded = 0;
+    for (var k in SCAN.idx) {
+        applyRec(SCAN.idx[k], SCAN.idx[k].path);
+        seeded++;
+    }
+    if (seeded) {
+        autoPick();
+        renderList();
+        updateInfo();
+        setStatus("缓存 " + countKeys(LOCAL) + " 张图 · 后台校验 pk3…", "busy");
+    }
     setTimeout(scanTick, 1);
 }
 
@@ -1005,6 +1018,13 @@ function scanTick() {
     }
 
     setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 地图 " + countKeys(LOCAL), "busy");
+
+    if (now() - SCAN.lastPaint > 500) {
+        SCAN.lastPaint = now();
+        autoPick();
+        renderList();
+        updateInfo();
+    }
 
     if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 25); return; }
 
@@ -1374,12 +1394,39 @@ function lnkFileName() {
 }
 
 // ================================================================ 缩略图
-// 默认不解图：只在地图上标名字和模式。要看图得自己按 THUMBS。
-// 一次只解一张，解完让出 45ms 再解下一张——JScript 没有 JIT，
-// 一张 40KB 的 jpg 解压就可能占住主线程几百毫秒，连着解必被系统判未响应。
+// 抽出交给 PowerShell + .NET ZipArchive：按需 seek、一次只解一个条目，
+// 内存只有单个文件那么大；HTA 这边只负责起进程、轮询目录、贴 file:// 图。
+// 早先版本在 HTA 里自己 inflate + base64 + canvas，JScript 没有 JIT，
+// 一张图几百毫秒，TGA 还每次新建 canvas，几十张下来进程直接被系统收走。
 
 var NO_THUMB = {};
-var TH = { queue: [], busy: false, total: 0, done: 0, st: null, pk3: "", timer: 0 };
+var TH = { busy: false, total: 0, timer: 0, t0: 0 };
+
+var PS_SCRIPT = [
+    'param([string]$ListFile, [string]$OutDir)',
+    '$ErrorActionPreference = "SilentlyContinue"',
+    'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+    'if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }',
+    '$log = Join-Path $OutDir "_done.txt"',
+    'Remove-Item -LiteralPath $log -Force',
+    'foreach ($p in (Get-Content -LiteralPath $ListFile -Encoding Unicode)) {',
+    '  if ([string]::IsNullOrWhiteSpace($p)) { continue }',
+    '  try { $zip = [System.IO.Compression.ZipFile]::OpenRead($p) } catch { continue }',
+    '  try {',
+    '    foreach ($e in $zip.Entries) {',
+    '      $n = $e.FullName.ToLower()',
+    '      if ($n -notmatch "^levelshots/([a-z0-9_\-\.]+)\.(jpg|jpeg|png)$") { continue }',
+    '      $map = $Matches[1]',
+    '      $ext = $Matches[2]',
+    '      if ($ext -eq "jpeg") { $ext = "jpg" }',
+    '      $dst = Join-Path $OutDir ($map + "." + $ext)',
+    '      if (Test-Path -LiteralPath $dst) { continue }',
+    '      try { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dst, $true) } catch { }',
+    '    }',
+    '  } finally { $zip.Dispose() }',
+    '}',
+    'Set-Content -LiteralPath $log -Value "done"'
+].join("\r\n");
 
 function cellOf(name) {
     for (var i = 0; i < ROWS.length; i++) {
@@ -1398,144 +1445,202 @@ function paintOne(name, url) {
     } catch (e) { }
 }
 
-// 只读缓存文件，不解压
-function paintCached() {
-    var box = $("maplist");
-    var top = box.scrollTop - 300;
-    var bot = box.scrollTop + (box.clientHeight || 600) + 300;
+function thumbDir() { return cacheDir() + "\\th"; }
 
-    for (var i = 0; i < ROWS.length; i++) {
-        var row = ROWS[i], n = row.getAttribute("data-n");
-        if (!n) continue;
-        var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh < top || y > bot) continue;        // 只碰看得见的行，省 IO
-        var url = THUMBS[n] || loadThumb(n);
-        if (url) { THUMBS[n] = url; paintOne(n, url); }
+// 图片已经落成文件，直接 file:// 显示，不转 base64
+function thumbFile(name) {
+    var d = thumbDir() + "\\";
+    var exts = ["jpg", "jpeg", "png"];
+    for (var i = 0; i < exts.length; i++) {
+        var p = d + name + "." + exts[i];
+        try {
+            if (oFSO.FileExists(p)) {
+                var u = p.replace(/\\/g, "/").replace(/ /g, "%20");
+                return "file:///" + (u.charAt(0) === "/" ? u.substring(1) : u);
+            }
+        } catch (e) { }
     }
+    return "";
+}
+
+function paintFromFiles() {
+    var n = 0, k, u;
+    for (k in SHOTS) {
+        if (THUMBS[k]) { n++; continue; }
+        if (NO_THUMB[k]) continue;
+        u = thumbFile(k);
+        if (u) { THUMBS[k] = u; paintOne(k, u); n++; }
+    }
+    return n;
+}
+
+function paintCached() {
+    paintFromFiles();
     updateThumbBtn();
 }
 
 function updateThumbBtn() {
     var el = $("thumbBtn");
     if (!el) return;
-    if (TH.busy) {
+    if (TH.busy || FB.active) {
         el.className = "rl on";
-        el.innerHTML = "STOP " + TH.done + "/" + TH.total;
+        el.innerHTML = "STOP " + countThumbs() + "/" + countKeys(SHOTS);
     } else {
         el.className = "rl";
         el.innerHTML = "THUMBS";
     }
 }
 
+function countThumbs() { var c = 0; for (var k in THUMBS) c++; return c; }
+
 function toggleThumbs() {
-    if (TH.busy) { stopThumbs(); return; }
+    if (TH.busy || FB.active) { stopThumbs(); return; }
     startThumbs();
 }
 
 function stopThumbs() {
     TH.busy = false;
-    if (TH.timer) { clearTimeout(TH.timer); TH.timer = 0; }
-    closeThumbStream();
-    TH.queue = [];
+    FB.active = false;
+    FB.queue = [];
+    if (TH.timer) { try { clearTimeout(TH.timer); } catch (e) { } TH.timer = 0; }
     updateThumbBtn();
 }
 
-function closeThumbStream() {
-    try { if (TH.st) TH.st.Close(); } catch (e) { }
-    TH.st = null;
-    TH.pk3 = "";
+function startThumbs() {
+    if (!oFSO || !oShell) { setStatus("缺少系统组件", "err"); return; }
+
+    var total = countKeys(SHOTS);
+    if (!total) { setStatus("包里没有 levelshots", "warn"); return; }
+
+    var have = paintFromFiles();
+    if (have >= total) { setStatus("预览图都已就绪 · " + have + " 张", "ok"); updateThumbBtn(); return; }
+
+    var dir = cacheDir();
+    var list = dir + "\\paklist.txt";
+    var ps1 = dir + "\\thumbs.ps1";
+
+    try {
+        var ts = oFSO.CreateTextFile(list, true, true);          // Unicode，兼容中文路径
+        for (var i = 0; i < SCAN.zips.length; i++) ts.WriteLine(SCAN.zips[i]);
+        ts.Close();
+
+        var tp = oFSO.CreateTextFile(ps1, true, false);
+        tp.Write(PS_SCRIPT);
+        tp.Close();
+    } catch (e) {
+        setStatus("写临时文件失败：" + e.message, "err");
+        return;
+    }
+
+    try { oFSO.DeleteFile(thumbDir() + "\\_done.txt", true); } catch (e0) { }
+
+    try {
+        oShell.Run('powershell -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
+                   '" -ListFile "' + list + '" -OutDir "' + thumbDir() + '"', 0, false);
+    } catch (e2) {
+        setStatus("起不动 PowerShell，改用内置解码（只解可见行）", "warn");
+        fallbackJS();
+        return;
+    }
+
+    TH.busy = true;
+    TH.t0 = now();
+    updateThumbBtn();
+    setStatus("后台抽取预览图…", "busy");
+    TH.timer = setTimeout(thumbPoll, 700);
 }
 
-// 队列：视口内的排前面，同一个包的名字连在一起（一个包只开一次流）
-function buildThumbQueue() {
+function thumbPoll() {
+    TH.timer = 0;
+    if (!TH.busy) return;
+
+    paintFromFiles();
+    updateThumbBtn();
+
+    var done = false;
+    try { done = oFSO.FileExists(thumbDir() + "\\_done.txt"); } catch (e) { }
+
+    if (done) {
+        TH.busy = false;
+        var n = paintFromFiles();
+        markMissing();
+        updateThumbBtn();
+        setStatus(n ? ("预览就绪 · " + n + " 张") : "抽不到预览图（包里只有 TGA/DDS？）", n ? "ok" : "warn");
+        return;
+    }
+
+    if (now() - TH.t0 > 8000 && countThumbs() === 0 && !TH.fellback) {
+        TH.fellback = 1;
+        setStatus("PowerShell 没有产出，改用内置解码（只解可见行）", "warn");
+        fallbackJS();
+    }
+
+    if (now() - TH.t0 > 60000) {
+        TH.busy = false;
+        updateThumbBtn();
+        setStatus("抽取超时 · 已有 " + countThumbs() + " 张", "warn");
+        return;
+    }
+    TH.timer = setTimeout(thumbPoll, 700);
+}
+
+// PowerShell 跑完了还没有文件的，就是包里没有 jpg/png，别再反复 stat
+function markMissing() {
+    for (var k in SHOTS) if (!THUMBS[k]) NO_THUMB[k] = 1;
+}
+
+// ---- 兜底：PowerShell 不可用时，只解视口内、只解 jpg/png、一张一张来
+var FB = { queue: [], st: null, pk3: "" };
+
+function fallbackJS() {
     var box = $("maplist");
     var top = box.scrollTop - 300;
     var bot = box.scrollTop + (box.clientHeight || 600) + 300;
 
-    var near = [], far = [], i, n, row;
-    for (i = 0; i < ROWS.length; i++) {
-        row = ROWS[i];
-        n = row.getAttribute("data-n");
-        if (!n || THUMBS[n] || NO_THUMB[n] || !SHOTS[n]) continue;
-
-        var c = loadThumb(n);
-        if (c) { THUMBS[n] = c; paintOne(n, c); continue; }
-
+    FB.queue = [];
+    for (var i = 0; i < ROWS.length; i++) {
+        var row = ROWS[i], n = row.getAttribute("data-n");
+        if (!n || THUMBS[n] || !SHOTS[n]) continue;
         var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh >= top && y <= bot) near.push(n); else far.push(n);
+        if (y + hh < top || y > bot) continue;
+        FB.queue.push(n);
     }
-    return orderByPak(near).concat(orderByPak(far));
-}
-
-function orderByPak(list) {
-    var order = [], groups = {}, i, n, p;
-    for (i = 0; i < list.length; i++) {
-        n = list[i];
-        p = SHOTS[n].pk3;
-        if (!groups[p]) { groups[p] = []; order.push(p); }
-        groups[p].push(n);
-    }
-    var out = [];
-    for (i = 0; i < order.length; i++) {
-        var g = groups[order[i]];
-        for (var j = 0; j < g.length; j++) out.push(g[j]);
-    }
-    return out;
-}
-
-function startThumbs() {
-    if (!SHOTS || countKeys(SHOTS) === 0) { setStatus("没有可补的预览图", "warn"); return; }
-
-    TH.queue = buildThumbQueue();
-    TH.total = TH.queue.length;
-    TH.done = 0;
-    if (!TH.total) { setStatus("预览图都已就绪", "ok"); updateThumbBtn(); return; }
-
-    TH.busy = true;
+    if (!FB.queue.length) { setStatus("没有可解的图", "warn"); return; }
+    setStatus("内置解码 " + FB.queue.length + " 张…", "busy");
+    FB.active = true;
     updateThumbBtn();
-    TH.timer = setTimeout(thumbStep, 20);
+    setTimeout(fbStep, 30);
 }
 
-// 一次一张，解完就歇
-function thumbStep() {
-    TH.timer = 0;
-    if (!TH.busy) return;
-
-    if (!TH.queue.length) {
-        TH.busy = false;
-        closeThumbStream();
+function fbStep() {
+    if (!FB.queue.length) {
+        FB.active = false;
+        try { if (FB.st) FB.st.Close(); } catch (e) { }
+        FB.st = null; FB.pk3 = "";
         updateThumbBtn();
-        setStatus("预览补完 · " + TH.done + " 张", "ok");
+        setStatus("内置解码完成 · " + countThumbs() + " 张", "ok");
         return;
     }
 
-    var name = TH.queue.shift();
-    var shot = SHOTS[name];
-    var url = "";
+    var name = FB.queue.shift();
+    var s = SHOTS[name], url = "";
 
     try {
-        if (!TH.st || TH.pk3 !== shot.pk3) {
-            closeThumbStream();
-            TH.st = bioOpen(shot.pk3);
-            TH.pk3 = shot.pk3;
+        if (!FB.st || FB.pk3 !== s.pk3) {
+            try { if (FB.st) FB.st.Close(); } catch (e) { }
+            FB.st = bioOpen(s.pk3);
+            FB.pk3 = s.pk3;
         }
-        url = thumbFor(TH.st, name);
-    } catch (e) {
+        if (s.e.csize <= 131072) url = thumbFor(FB.st, name);   // 大条目一律不碰
+    } catch (e2) {
         url = "";
-        closeThumbStream();
+        try { if (FB.st) FB.st.Close(); } catch (e3) { }
+        FB.st = null; FB.pk3 = "";
     }
 
-    if (url) {
-        THUMBS[name] = url;
-        saveThumb(name, url);
-        paintOne(name, url);
-        TH.done++;
-    } else {
-        NO_THUMB[name] = 1;
-    }
-
+    if (url) { THUMBS[name] = url; paintOne(name, url); }
     updateThumbBtn();
-    TH.timer = setTimeout(thumbStep, 45);
+    setTimeout(fbStep, 60);
 }
 
 function thumbFor(st, name) {
@@ -1545,9 +1650,7 @@ function thumbFor(st, name) {
     if (!d || !d.length) return "";
 
     var kind = sniffBytes(d);
-    if (kind === "dds") return "";
-    if (kind === "tga") return tgaToDataURL(d);
-    if (!kind) kind = "jpeg";
+    if (kind !== "jpeg" && kind !== "png") return "";   // TGA 要 canvas，反复建会吃光内存
     return "data:image/" + kind + ";base64," + b64(d);
 }
 
@@ -1867,9 +1970,8 @@ function restartScan(force) {
     NO_THUMB = {};
     SCAN = {
         base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,
-        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "",
-        readyMsg: "", readyCls: "", errLock: false, thumbWant: 0, thumbDone: 0, noCD: 0, firstErr: "", sample: "",
-        thumbJobs: [], ti: 0, thumbBusy: false, st: null, stPath: ""
+        idx: {}, unread: 0, noCD: 0, firstErr: "", sample: "", lastPaint: 0,
+        readyMsg: "", readyCls: "", errLock: false, thumbWant: 0, thumbDone: 0
     };
     setStatus(force ? "重建缓存并重扫…" : "重新扫描…", "busy");
     startScan();
