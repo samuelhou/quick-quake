@@ -1,0 +1,1465 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>quick-quake</title>
+<hta:application
+    id="oHTA"
+    applicationname="quick-quake"
+    border="thin"
+    caption="yes"
+    innerborder="no"
+    maximizebutton="no"
+    minimizebutton="yes"
+    scroll="no"
+    singleinstance="yes"
+    version="1.1"
+/>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+    background: #080b10;
+    color: #c8d3e0;
+    font-family: "Microsoft YaHei", "Segoe UI", Tahoma, sans-serif;
+    font-size: 12px;
+    overflow: hidden;
+    cursor: default;
+    position: relative;
+}
+
+/* ---------------------------------------------------------------- 头部 */
+#head {
+    position: absolute; top: 0; left: 0; right: 0; height: 66px;
+    padding: 13px 20px 0 20px;
+    background: #0b1017;
+    border-bottom: 1px solid #1b2635;
+}
+#head:after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: #1b6a8f;
+}
+#brand { font-size: 21px; font-weight: 700; letter-spacing: 3px; line-height: 1; font-family: "Segoe UI", Tahoma, sans-serif; }
+#brand .q1 { color: #e8f2fa; }
+#brand .q2 { color: #ff7a1a; }
+#sub { margin-top: 7px; font-size: 10px; letter-spacing: 1.4px; color: #4e637a; text-transform: uppercase; }
+#tag {
+    position: absolute; right: 20px; top: 18px; text-align: right;
+    font-size: 10px; letter-spacing: 1px; color: #3f556b;
+}
+#tag b { color: #6f93ad; font-weight: 600; }
+
+/* ---------------------------------------------------------------- 布局 */
+#wrap {
+    position: absolute; top: 66px; bottom: 0; left: 0; right: 0;
+    padding: 14px 20px 16px 20px;
+    display: flex;
+}
+#c1 { width: 322px; flex: none; display: flex; flex-direction: column; }
+#c2 { flex: 1; min-width: 380px; margin: 0 14px; display: flex; flex-direction: column; }
+#c3 { width: 344px; flex: none; display: flex; flex-direction: column; }
+#c1, #c2, #c3 { overflow: hidden; }
+#c1 .foot { margin-top: auto; margin-bottom: 2px; }
+#c3 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; min-height: 0; }
+
+/* ---------------------------------------------------------------- 卡片 */
+.card {
+    background: #0e131a;
+    border: 1px solid #1b2635;
+    padding: 0 0 10px 0;
+    margin-bottom: 10px;
+    position: relative;
+}
+.card > h2 {
+    margin: 0 0 10px 0;
+    padding: 8px 11px 7px 11px;
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    color: #7fa8c4;
+    background: #111823;
+    border-bottom: 1px solid #1b2635;
+    text-transform: uppercase;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    position: relative;
+}
+.card > h2:before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
+}
+.card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
+.card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; margin-right: 3px; }
+.card > h2 .ht { float: left; }
+.card > h2 .hr { float: right; }
+.card > h2 .hdr-chk {
+    float: right; font-size: 10px; letter-spacing: 1px; color: #6f93ad; font-weight: 600;
+    text-transform: uppercase;
+}
+.card > h2 .hdr-chk input { vertical-align: -1px; margin: 0 4px 0 0; }
+.card > h2 .hdr-chk.on { color: #4fd1ff; }
+.pad { padding: 0 11px; }
+
+/* ---------------------------------------------------------------- 表单 */
+.fld { padding: 0 11px; margin-bottom: 9px; }
+.fld:last-child { margin-bottom: 0; }
+label.lb {
+    display: block; font-size: 10px; letter-spacing: 1.3px; color: #5b7590;
+    text-transform: uppercase; margin-bottom: 4px; font-weight: 600;
+}
+label.lb em { font-style: normal; letter-spacing: 0.5px; color: #3e556c; margin-left: 5px; text-transform: none; }
+label.lb b { color: #ff7a1a; font-weight: 700; float: right; font-size: 12px; letter-spacing: 0; }
+select, input[type=text], input[type=number] {
+    width: 100%; background: #080c11; color: #cfe0ee;
+    border: 1px solid #22303f; padding: 5px 7px;
+    font-size: 12px; font-family: inherit; outline: none;
+}
+select:focus, input[type=text]:focus, input[type=number]:focus { border-color: #2b8fc4; background: #0a1017; }
+select:disabled, input:disabled { color: #46566a; }
+input[type=range] { width: 100%; height: 18px; }
+.inlinerow { display: flex; }
+.inlinerow input { flex: 1; min-width: 0; }
+.inlinerow button { margin-left: 6px; flex: none; }
+.hint { padding: 0 11px; margin: 5px 0 0 0; font-size: 10.5px; color: #4e637a; line-height: 1.5; letter-spacing: 0.2px; }
+.hint em { font-style: normal; color: #6f93ad; }
+.warn { color: #d9a13e; }
+
+.chk { display: block; padding: 7px 11px 0 11px; font-size: 10px; letter-spacing: 1.2px; color: #7fa8c4; font-weight: 600; text-transform: uppercase; }
+.chk input { vertical-align: -1px; margin: 0 5px 0 0; }
+.chk em { font-style: normal; color: #46607a; letter-spacing: 0.4px; text-transform: none; font-weight: 400; margin-left: 5px; }
+
+.kv { display: flex; padding: 2px 11px; font-size: 10px; letter-spacing: 0.6px; line-height: 1.7; }
+.kv span { width: 46px; flex: none; color: #3e556c; letter-spacing: 1.2px; font-weight: 600; }
+.kv b {
+    flex: 1; min-width: 0; color: #7fa8c4; font-weight: 400;
+    font-family: Consolas, monospace; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; direction: rtl; text-align: left;
+}
+.pathline {
+    padding: 0 11px; margin: -2px 0 9px 0; font-size: 10px; color: #3e556c;
+    word-break: break-all; line-height: 1.45; font-family: Consolas, monospace;
+}
+.pathline b { color: #6f93ad; font-weight: 400; }
+
+/* ---------------------------------------------------------------- 按钮 */
+button {
+    font-family: "Segoe UI", Tahoma, sans-serif; font-size: 11px;
+    border: 1px solid #26384a; background: #16202c; color: #a8c0d4;
+    padding: 6px 12px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
+}
+button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
+button:active { background: #101820; }
+button.mini { padding: 5px 9px; font-size: 11px; }
+
+.mains { display: flex; margin-bottom: 10px; }
+.mains button {
+    flex: 1; height: 54px; padding: 0; text-align: center; border-width: 1px;
+    display: block; line-height: 1;
+}
+.mains button + button { margin-left: 8px; }
+.mains button b {
+    display: block; font-size: 13px; letter-spacing: 2.6px; font-weight: 700;
+    font-family: "Segoe UI", Tahoma, sans-serif; margin-bottom: 6px;
+}
+.mains button span { display: block; font-size: 11px; letter-spacing: 1.2px; }
+
+button.btn-primary {
+    background: #ff7a1a; border-color: #ff7a1a; color: #150a02;
+}
+button.btn-primary b { color: #150a02; }
+button.btn-primary span { color: #4a2408; }
+button.btn-primary:hover { background: #ff9038; border-color: #ff9038; }
+button.btn-primary:active { background: #e8690d; }
+
+button.btn-ghost {
+    background: #0c1a24; border-color: #2b8fc4; color: #4fd1ff;
+}
+button.btn-ghost b { color: #7de0ff; }
+button.btn-ghost span { color: #38809f; }
+button.btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
+button.btn-ghost:active { background: #091620; }
+
+.linkrow { padding: 8px 11px 0 11px; }
+.linkrow a {
+    color: #4b6d88; text-decoration: none; font-size: 10px;
+    letter-spacing: 1.2px; text-transform: uppercase; border-bottom: 1px dotted #2b4152;
+    padding-bottom: 1px; cursor: pointer;
+}
+.linkrow a:hover { color: #4fd1ff; border-color: #2b8fc4; }
+
+/* ---------------------------------------------------------------- 地图列表 */
+#c2 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+#searchbox { padding: 0 11px 8px 11px; }
+#mapq { width: 100%; }
+#maplist {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    border-top: 1px solid #16202c;
+    background: #0a0e14;
+}
+.mrow {
+    display: flex; align-items: center;
+    padding: 5px 10px 5px 11px;
+    border-bottom: 1px solid #10171f;
+    border-left: 2px solid transparent;
+    cursor: pointer;
+}
+.mrow:hover { background: #101923; }
+.mrow.sel { background: #10222e; border-left-color: #4fd1ff; }
+.mrow.sel .mname { color: #8ee2ff; }
+.mthumb {
+    width: 62px; height: 47px; flex: none; margin-right: 9px;
+    background: #0c1218 center center no-repeat; background-size: cover;
+    border: 1px solid #1b2635;
+    position: relative; overflow: hidden;
+}
+.mthumb .ph {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    display: block; text-align: center; padding-top: 15px;
+    font-size: 14px; font-weight: 700; color: #233444;
+    letter-spacing: 1px; font-family: "Segoe UI", Tahoma, sans-serif;
+    background: #0c1218;
+}
+.mbody { flex: 1; min-width: 0; }
+.mname {
+    font-size: 12px; color: #b9cbdb; font-family: Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mtags { margin-top: 3px; font-size: 9px; letter-spacing: 1px; color: #3e556c; text-transform: uppercase; }
+.mtags i {
+    font-style: normal; display: inline-block; padding: 0 3px; margin-right: 4px;
+    border: 1px solid #1f2d3b; color: #4e637a;
+}
+.mtags i.on { border-color: #2b8fc4; color: #4fd1ff; }
+.mrow.nodata .mname { color: #7d8c9c; }
+
+/* ---------------------------------------------------------------- 命令与状态 */
+#preview {
+    margin: 0 11px;
+    background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a;
+    padding: 8px 9px; font-family: Consolas, "Courier New", monospace;
+    font-size: 11px; line-height: 1.6; color: #93a8bd;
+    word-break: break-all; white-space: pre-wrap;
+    height: 150px; overflow-y: auto;
+}
+#preview .k { color: #4e637a; }
+#preview .m { color: #ff9d5c; }
+#preview .b { color: #5fc98d; }
+#lenWarn { padding: 0 11px; margin-top: 5px; font-size: 10px; }
+#status { padding: 7px 11px 0 11px; min-height: 16px; font-size: 11px; line-height: 1.5; }
+#status.ok { color: #5fc98d; }
+#status.err { color: #ff7a6b; }
+#status.busy { color: #4fd1ff; }
+
+.foot {
+    margin-top: 10px; padding: 0 4px;
+    font-size: 10px; color: #33475c; line-height: 1.6; letter-spacing: 0.3px;
+}
+</style>
+</head>
+<body onload="init()">
+
+<div id="head">
+    <div id="brand"><span class="q1">QUICK</span><span class="q2">-QUAKE</span></div>
+    <div id="sub">Quake Live launcher &nbsp;·&nbsp; 一键开打 &nbsp;·&nbsp; steam.exe -applaunch</div>
+    <div id="tag">APPID <b>282440</b></div>
+</div>
+
+<div id="wrap">
+
+    <div id="c1">
+
+        <div class="card">
+            <h2>MODE <em>模式</em></h2>
+            <div class="fld">
+                <select id="mode" onchange="onModeChange()"></select>
+            </div>
+            <div class="hint" id="modeHint"></div>
+        </div>
+
+        <div class="card">
+            <h2>OPPONENTS <em>对手</em></h2>
+            <div class="fld">
+                <label class="lb">BOTS <em>数量</em></label>
+                <input type="number" id="bots" min="0" max="15" value="3" onchange="updatePreview()" onkeyup="updatePreview()">
+            </div>
+            <div class="fld">
+                <label class="lb">SKILL <em>难度</em><b id="skillV">3</b></label>
+                <input type="range" id="skill" min="1" max="5" step="1" value="3" onchange="onSkill()" oninput="onSkill()">
+            </div>
+            <div class="hint" id="skillHint"></div>
+            <label class="chk"><input type="checkbox" id="insta" onchange="updatePreview()">INSTAGIB<em>Rail + Gauntlet · 一枪死</em></label>
+        </div>
+
+        <div class="card">
+            <h2>OUTPUT <em>输出</em></h2>
+            <div class="fld">
+                <label class="lb">NAME <em>快捷方式名</em></label>
+                <input type="text" id="name" onkeyup="onName()">
+            </div>
+            <div class="pathline" id="outPath"></div>
+            <div class="fld">
+                <label class="lb">STEAM.EXE</label>
+                <div class="inlinerow">
+                    <input type="text" id="steamPath" onkeyup="updatePreview()">
+                    <button class="mini" onclick="pickSteam()">…</button>
+                </div>
+            </div>
+            <div class="fld">
+                <label class="lb">EXTRA ARGS <em>附加参数</em></label>
+                <input type="text" id="extra" placeholder="+set timelimit 10" onkeyup="updatePreview()">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>SCAN <em>扫描</em></h2>
+            <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
+            <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
+            <div class="kv"><span>SHOTS</span><b id="infoShots">0</b></div>
+        </div>
+
+        <div class="foot">Steam 需在运行 · QL 需先关闭（冷启动会丢参数）</div>
+
+    </div>
+
+    <div id="c2">
+        <div class="card">
+            <h2><span class="ht">MAPS <em>地图</em></span><span class="hr"><span class="cnt" id="mapCount"></span><label class="hdr-chk on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL 全部</label></span></h2>
+            <div id="searchbox">
+                <input type="text" id="mapq" placeholder="filter maps / 输入即筛" onkeyup="onFilter(event)" oninput="renderList()">
+            </div>
+            <div id="maplist"></div>
+        </div>
+    </div>
+
+    <div id="c3">
+
+        <div class="mains">
+            <button class="btn-primary" onclick="generate()"><b>GENERATE</b><span>生成快捷方式</span></button>
+            <button class="btn-ghost" onclick="launchNow()"><b>LAUNCH</b><span>立即启动</span></button>
+        </div>
+
+        <div class="card">
+            <h2>COMMAND <em>命令</em></h2>
+            <div id="preview"></div>
+            <div id="lenWarn" class="hint warn"></div>
+            <div id="status"></div>
+            <div class="linkrow"><a onclick="copyFull()">copy command 复制</a></div>
+        </div>
+
+    </div>
+
+</div>
+
+<script language="JScript">
+
+// ================================================================ 数据
+
+var MODES = [
+    { id: "ffa",     ab: "FFA",  en: "DEATHMATCH",       zh: "死斗",     team: false, race: false, duel: false },
+    { id: "duel",    ab: "DUEL", en: "DUEL",             zh: "决斗",     team: false, race: false, duel: true  },
+    { id: "tdm",     ab: "TDM",  en: "TEAM DEATHMATCH",  zh: "团队死斗", team: true,  race: false, duel: false },
+    { id: "ca",      ab: "CA",   en: "CLAN ARENA",       zh: "团队竞技", team: true,  race: false, duel: false },
+    { id: "ctf",     ab: "CTF",  en: "CAPTURE THE FLAG", zh: "夺旗",     team: true,  race: false, duel: false },
+    { id: "oneflag", ab: "1F",   en: "ONE FLAG CTF",     zh: "单旗夺旗", team: true,  race: false, duel: false },
+    { id: "ft",      ab: "FT",   en: "FREEZE TAG",       zh: "冰冻标记", team: true,  race: false, duel: false },
+    { id: "dom",     ab: "DOM",  en: "DOMINATION",       zh: "支配",     team: true,  race: false, duel: false },
+    { id: "har",     ab: "HAR",  en: "HARVESTER",        zh: "收割",     team: true,  race: false, duel: false },
+    { id: "ad",      ab: "A&D",  en: "ATTACK & DEFEND",  zh: "攻防",     team: true,  race: false, duel: false },
+    { id: "rr",      ab: "RR",   en: "RED ROVER",        zh: "接力淘汰", team: true,  race: false, duel: false },
+    { id: "race",    ab: "RACE", en: "RACE",             zh: "竞速",     team: false, race: true,  duel: false }
+];
+
+var BOT_NAMES = [
+    "keel", "wrack", "visor", "klesk", "ranger", "sarge", "anarki", "orbb",
+    "major", "mynx", "crash", "bitterman", "biker", "bones", "cadaver", "doom",
+    "gorre", "grunt", "hunter", "lucy", "phobos", "razor", "slash", "sorlag",
+    "tankjr", "uriel", "xaero", "angel"
+];
+
+var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
+
+var APPID = "282440";
+var STEAM_DEFAULT = "C:\\Program Files (x86)\\Steam\\steam.exe";
+
+// 读不到游戏目录时的兜底清单（无预览图）；能读到目录时完全不用它
+var FALLBACK = [
+    "aerowalk", "almostlost", "asylum", "bloodrun", "campgrounds", "cure", "furiousheights",
+    "hektik", "hiddenfortress", "houseofdecay", "longestyard", "lostworld", "monastery",
+    "overkill", "retribution", "silence", "sinister", "terminalheights", "thunderstruck",
+    "toxicity", "verticalvengeance", "windsongkeep", "ztntourney1", "qztourney7",
+    "bloodlust", "courtyard", "demonkeep", "ironworks", "namelessplace", "purgatory",
+    "siberia", "stonekeep", "stronghold", "arcanecitadel", "misfired", "terminus",
+    "tornado", "wargrounds", "warehouse", "blackcathedral", "hearth", "brimstoneabbey",
+    "catalyst", "deadandgone", "dreadful", "elder", "reformed", "trinity", "corrosion",
+    "battleforged", "qzpractice1", "qzpractice2"
+];
+
+// 已知图 → 可用模式（arena 文件读到时以 arena 为准）
+var KNOWN_TAGS = {
+    "campgrounds": "ffa duel tdm ca ft dom har ad rr",
+    "almostlost": "ffa duel ca ft rr",
+    "asylum": "ffa tdm ca dom har",
+    "overkill": "ffa ca dom har",
+    "monastery": "ffa tdm ca",
+    "longestyard": "ffa ctf oneflag ad",
+    "lostworld": "ffa duel",
+    "windsongkeep": "ffa ca",
+    "hiddenfortress": "ffa tdm ft dom har ad",
+    "aerowalk": "ffa duel ca ft rr",
+    "bloodrun": "ffa duel tdm ca ft dom har ad rr",
+    "toxicity": "ffa duel tdm ca ft rr",
+    "hektik": "ffa duel ca ft rr",
+    "furiousheights": "ffa duel tdm ca ft",
+    "retribution": "ffa ca",
+    "terminalheights": "ffa ca",
+    "cure": "duel",
+    "houseofdecay": "duel",
+    "silence": "duel",
+    "sinister": "duel",
+    "verticalvengeance": "duel",
+    "ztntourney1": "duel",
+    "qztourney7": "duel ffa",
+    "wargrounds": "tdm ca",
+    "warehouse": "tdm",
+    "terminus": "tdm",
+    "arcanecitadel": "tdm dom",
+    "tornado": "tdm",
+    "misfired": "tdm",
+    "blackcathedral": "ca",
+    "hearth": "ca",
+    "stonekeep": "ctf oneflag ad",
+    "ironworks": "ctf oneflag ad",
+    "bloodlust": "ctf",
+    "siberia": "ctf oneflag",
+    "stronghold": "ctf oneflag",
+    "namelessplace": "ctf",
+    "purgatory": "ctf",
+    "courtyard": "ctf",
+    "demonkeep": "ctf",
+    "qzpractice1": "race",
+    "qzpractice2": "race"
+};
+
+// ================================================================ 环境
+
+var oShell = null, oFSO = null;
+try { oShell = new ActiveXObject("WScript.Shell"); } catch (e) { }
+try { oFSO = new ActiveXObject("Scripting.FileSystemObject"); } catch (e) { }
+
+function $(id) { return document.getElementById(id); }
+function trim(s) { return String(s === null || s === undefined ? "" : s).replace(/^\s+|\s+$/g, ""); }
+function now() { return new Date().getTime(); }
+
+// ================================================================ 状态
+
+var SEL = { map: "" };
+var ROWS = [];
+var TAGS = {};
+var SHOTS = {};
+var LOCAL = {};
+var SCAN = { base: "", zips: [], i: 0, arenas: [], ai: 0, scanned: false, total: 0 };
+var nameDirty = false;
+var thumbQueue = [], thumbBusy = false;
+var EXTRACT = { bad: 0, dead: false };
+
+// ================================================================ 初始化
+
+function init() {
+    try {
+        var hh = 900;
+        if (screen && screen.availHeight) hh = Math.min(900, screen.availHeight - 30);
+        if (hh < 620) hh = 620;
+        window.resizeTo(1240, hh);
+    } catch (e) { }
+
+    var sel = $("mode");
+    for (var i = 0; i < MODES.length; i++) {
+        var o = document.createElement("option");
+        o.text = MODES[i].en + " · " + MODES[i].zh;
+        o.value = String(i);
+        sel.add(o);
+    }
+    sel.value = "0";
+
+    $("steamPath").value = guessSteam();
+
+    buildTags();
+    onSkill();
+    onModeChange();
+
+    setStatus("扫描游戏目录…", "busy");
+    startScan();
+}
+
+function guessSteam() {
+    var fso = oFSO;
+    if (fso && fso.FileExists(STEAM_DEFAULT)) return STEAM_DEFAULT;
+
+    var alt = "C:\\Program Files\\Steam\\steam.exe";
+    if (fso && fso.FileExists(alt)) return alt;
+
+    var sh = oShell, p = "";
+    if (sh) {
+        try { p = sh.RegRead("HKCU\\Software\\Valve\\Steam\\SteamPath\\"); } catch (e) { p = ""; }
+        if (!p) { try { p = sh.RegRead("HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam\\InstallPath\\"); } catch (e2) { p = ""; } }
+        if (!p) { try { p = sh.RegRead("HKLM\\SOFTWARE\\Valve\\Steam\\InstallPath\\"); } catch (e3) { p = ""; } }
+    }
+    if (p) {
+        p = String(p).replace(/\//g, "\\").replace(/\\+$/, "");
+        var exe = p + "\\steam.exe";
+        if (!fso || fso.FileExists(exe)) return exe;
+    }
+    return STEAM_DEFAULT;
+}
+
+function dirFromPath(raw) {
+    var s = String(raw === null || raw === undefined ? "" : raw).replace(/^\s+|\s+$/g, "");
+    if (!s) return "";
+    try { s = decodeURIComponent(s); } catch (e1) { }
+    s = s.replace(/^file:\/{1,3}/i, "").replace(/\//g, "\\");
+    if (/mshta(\.exe)?["\s]/i.test(s)) {
+        s = s.replace(/^[\s"]*[^"]*?mshta(\.exe)?"?\s*/i, "");
+    }
+    var q = s.match(/^"([^"]+)/);
+    if (q) s = q[1];
+    var i = s.toLowerCase().indexOf(".hta");
+    if (i < 0) return "";
+    s = s.substring(0, i + 4);
+    var j = s.lastIndexOf("\\");
+    if (j < 2) return "";
+    return s.substring(0, j);
+}
+
+function htaDir() {
+    var cand = [];
+    try { cand.push(String(window.location.href)); } catch (e1) { }
+    try { cand.push(String(document.location.href)); } catch (e2) { }
+    try { cand.push(String(window.location.pathname)); } catch (e3) { }
+    try { cand.push(String(oHTA.commandLine)); } catch (e4) { }
+    for (var k = 0; k < cand.length; k++) {
+        var d = dirFromPath(cand[k]);
+        if (d) return d;
+    }
+    return "";
+}
+
+function ensureFolder(p) {
+    try {
+        if (oFSO.FolderExists(p)) return true;
+        var parent = oFSO.GetParentFolderName(p);
+        if (parent && !oFSO.FolderExists(parent)) ensureFolder(parent);
+        oFSO.CreateFolder(p);
+        return true;
+    } catch (e) { return false; }
+}
+
+function cacheDir() {
+    var t = "";
+    try { t = oShell.ExpandEnvironmentStrings("%TEMP%"); } catch (e) { }
+    if (!t) t = "C:\\Windows\\Temp";
+    var d = t + "\\quick-quake";
+    ensureFolder(d);
+    return d;
+}
+
+// ================================================================ 模式
+
+function getModeIndex() { return parseInt($("mode").value, 10) || 0; }
+function getMode() { return MODES[getModeIndex()]; }
+
+function onModeChange() {
+    var m = getMode();
+    var bn = $("bots");
+
+    if (m.race) {
+        bn.value = "0"; bn.disabled = true;
+    } else if (m.duel) {
+        bn.value = "1"; bn.disabled = true;
+    } else {
+        bn.disabled = false;
+        if (parseInt(bn.value, 10) < 1) bn.value = "3";
+    }
+
+    $("modeHint").innerHTML = "<em>" + m.ab + "</em> · " + modeHint(m);
+    renderList();
+    if (!nameDirty) $("name").value = defaultName();
+    updatePreview();
+}
+
+function modeHint(m) {
+    if (m.race) return "不加 bot";
+    if (m.duel) return "1v1，bot 固定 1 个";
+    if (m.id === "ft") return "需 +set g_freeze 1 +set g_gametype 9";
+    if (m.team) return "bot 交替分入 R / B 两队";
+    return "全员混战，无阵营";
+}
+
+function onSkill() {
+    var v = parseInt($("skill").value, 10) || 3;
+    $("skillV").innerHTML = String(v);
+    $("skillHint").innerHTML = "<em>" + v + "</em> · " + SKILL_LABEL[v];
+    updatePreview();
+}
+
+// ================================================================ 地图扫描
+
+function steamRoots() {
+    var out = [];
+    var base = "";
+    try { base = oFSO.GetParentFolderName(trim($("steamPath").value)); } catch (e) { base = ""; }
+    if (base) out.push(base);
+    try {
+        var vdf = base + "\\steamapps\\libraryfolders.vdf";
+        if (oFSO.FileExists(vdf)) {
+            var t = oFSO.OpenTextFile(vdf, 1).ReadAll();
+            var re = /"path"\s*"([^"]+)"/gi, m;
+            while ((m = re.exec(t)) !== null) out.push(String(m[1]).replace(/\\\\/g, "\\"));
+        }
+    } catch (e2) { }
+    return out;
+}
+
+function qlBaseDir() {
+    var roots = steamRoots();
+    var tail = "\\steamapps\\common\\Quake Live";
+    for (var i = 0; i < roots.length; i++) {
+        var p = String(roots[i]).replace(/[\/\\]+$/, "") + tail;
+        try { if (oFSO.FolderExists(p)) return p; } catch (e) { }
+    }
+    return "";
+}
+
+function startScan() {
+    if (!oFSO) { useFallback(); return; }
+
+    var ql = qlBaseDir();
+    SCAN.base = ql;
+    if (!ql) { useFallback(); return; }
+
+    var bq = ql + "\\baseq3";
+    try { if (!oFSO.FolderExists(bq)) { useFallback(); return; } } catch (e) { useFallback(); return; }
+
+    var names = [];
+    try {
+        var f = oFSO.GetFolder(bq), e = new Enumerator(f.Files);
+        for (; !e.atEnd(); e.moveNext()) {
+            var it = e.item();
+            if (/\.pk3$/i.test(it.Name)) names.push(it.Path);
+        }
+    } catch (e2) { }
+
+    if (!names.length) { useFallback(); return; }
+
+    SCAN.zips = names;
+    SCAN.total = names.length;
+    SCAN.i = 0;
+    setTimeout(scanTick, 1);
+}
+
+function scanTick() {
+    var t0 = now();
+    while (SCAN.i < SCAN.zips.length && now() - t0 < 140) {
+        scanZip(SCAN.zips[SCAN.i]);
+        SCAN.i++;
+    }
+    setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 已找到 " + countKeys(LOCAL) + " 张图", "busy");
+
+    if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 1); return; }
+
+    SCAN.ai = 0;
+    if (SCAN.arenas.length) setTimeout(arenaTick, 1);
+    else finishScan();
+}
+
+function scanZip(p) {
+    var sh, zf = null;
+    try { sh = new ActiveXObject("Shell.Application"); zf = sh.NameSpace(p); } catch (e) { return; }
+    if (!zf) return;
+    try { walkZip(zf, p, 0); } catch (e2) { }
+}
+
+function walkZip(folder, pk3, depth) {
+    if (depth > 2) return;
+    var items = null;
+    try { items = folder.Items(); } catch (e) { return; }
+    if (!items) return;
+    var n = 0;
+    try { n = items.Count; } catch (e2) { return; }
+
+    var parent = "";
+    try { parent = String(folder.Title).toLowerCase(); } catch (e3) { }
+
+    for (var i = 0; i < n; i++) {
+        var it = null;
+        try { it = items.Item(i); } catch (e4) { continue; }
+        if (!it) continue;
+
+        var nm = "";
+        try { nm = String(it.Name); } catch (e5) { continue; }
+        var low = nm.toLowerCase();
+
+        var isDir = false;
+        try { isDir = !!it.IsFolder; } catch (e6) { }
+
+        if (isDir) {
+            var sub = null;
+            try { sub = it.GetFolder; } catch (e7) { }
+            if (sub) walkZip(sub, pk3, depth + 1);
+            continue;
+        }
+
+        if (/\.bsp$/.test(low)) {
+            var mn = low.replace(/\.bsp$/, "");
+            if (mn) LOCAL[mn] = 1;
+        } else if (/\.arena$/.test(low) && parent.indexOf("scripts") >= 0) {
+            SCAN.arenas.push({ pk3: pk3, name: nm });
+        } else if (parent.indexOf("levelshots") >= 0 && /\.(jpg|jpeg|png|tga|dds)$/.test(low)) {
+            var base = low.replace(/\.[a-z]+$/, "");
+            if (!SHOTS[base]) SHOTS[base] = { pk3: pk3, name: nm };
+        }
+    }
+}
+
+function arenaTick() {
+    var t0 = now();
+    while (SCAN.ai < SCAN.arenas.length && now() - t0 < 300) {
+        parseArena(SCAN.arenas[SCAN.ai]);
+        SCAN.ai++;
+    }
+    if (SCAN.ai < SCAN.arenas.length) { setTimeout(arenaTick, 1); return; }
+    finishScan();
+}
+
+function parseArena(a) {
+    var f = zipExtract(a.pk3, "scripts", a.name);
+    if (!f) return;
+    var t = "";
+    try { t = oFSO.OpenTextFile(f, 1).ReadAll(); } catch (e) { return; }
+    var mn = "", ty = "";
+    var m1 = t.match(/map\s+"?([^"\r\n]+)"?/i);
+    if (m1) mn = trim(m1[1]).toLowerCase();
+    var m2 = t.match(/type\s+"([^"]*)"/i);
+    if (m2) ty = m2[1];
+    if (!mn || !ty) return;
+
+    var arr = ty.split(/\s+/), set = {};
+    for (var i = 0; i < arr.length; i++) {
+        var tk = normMode(arr[i]);
+        if (tk) set[tk] = 1;
+    }
+    if (countKeys(set)) TAGS[mn] = set;
+}
+
+function normMode(t) {
+    t = String(t).toLowerCase();
+    if (t === "tourney" || t === "1v1") return "duel";
+    if (t === "freeze" || t === "freezetag") return "ft";
+    if (t === "harvester") return "har";
+    if (t === "attackdefend") return "ad";
+    if (t === "redrover") return "rr";
+    var ok = { ffa: 1, duel: 1, tdm: 1, ca: 1, ctf: 1, oneflag: 1, ft: 1, dom: 1, har: 1, ad: 1, rr: 1, race: 1 };
+    return ok[t] ? t : "";
+}
+
+function updateInfo() {
+    $("infoGame").innerHTML = esc(SCAN.base || "not found");
+    $("infoGame").title = SCAN.base || "";
+    $("infoMaps").innerHTML = String(countKeys(LOCAL));
+    $("infoShots").innerHTML = String(countKeys(SHOTS));
+}
+
+function finishScan() {
+    SCAN.scanned = true;
+
+    for (var i = 0; i < FALLBACK.length; i++) {
+        var n = FALLBACK[i];
+        if (!TAGS[n] && KNOWN_TAGS[n]) TAGS[n] = splitTags(KNOWN_TAGS[n]);
+    }
+
+    autoPick();
+    renderList();
+    updateInfo();
+    setStatus("就绪 · 本机 " + countKeys(LOCAL) + " 张图", "ok");
+}
+
+function useFallback() {
+    SCAN.scanned = true;
+    for (var i = 0; i < FALLBACK.length; i++) LOCAL[FALLBACK[i]] = 1;
+    autoPick();
+    renderList();
+    updateInfo();
+    setStatus("未找到 Quake Live 目录，用内置清单（无预览图）", "err");
+}
+
+function autoPick() {
+    if (SEL.map) return;
+    var names = allNames(), m = getMode();
+    for (var i = 0; i < names.length; i++) {
+        if (hasTag(names[i], m.id)) { SEL.map = names[i]; break; }
+    }
+    if (!SEL.map && names.length) SEL.map = names[0];
+    if (!nameDirty) $("name").value = defaultName();
+    updatePreview();
+}
+
+function buildTags() {
+    for (var n in KNOWN_TAGS) TAGS[n] = splitTags(KNOWN_TAGS[n]);
+}
+
+function splitTags(s) {
+    var arr = String(s).split(/\s+/), set = {};
+    for (var i = 0; i < arr.length; i++) if (arr[i]) set[normMode(arr[i])] = 1;
+    return set;
+}
+
+function countKeys(o) { var c = 0; for (var k in o) c++; return c; }
+
+// ================================================================ 地图列表
+
+function allNames() {
+    var arr = [];
+    for (var k in LOCAL) arr.push(k);
+    arr.sort();
+    return arr;
+}
+
+function matchesQuery(name, q) {
+    if (!q) return true;
+    var parts = q.split(/\s+/);
+    for (var i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        if (name.indexOf(parts[i]) < 0) return false;
+    }
+    return true;
+}
+
+function renderList() {
+    var m = getMode();
+    var um = $("allMaps").checked;
+    var q = trim($("mapq").value).toLowerCase();
+    var box = $("maplist");
+
+    var html = [];
+    var names = allNames();
+    var shown = 0;
+
+    for (var i = 0; i < names.length; i++) {
+        var nm = names[i];
+        if (!um && !hasTag(nm, m.id)) continue;
+        if (!matchesQuery(nm, q)) continue;
+        shown++;
+        html.push(rowHtml(nm, shown));
+    }
+
+    if (q && !LOCAL[q]) {
+        html.push('<div class="mrow nodata" id="row_direct" data-n="' + escAttr(q) + '">' +
+                  '<div class="mthumb"><span class="ph">?</span></div>' +
+                  '<div class="mbody"><div class="mname">' + esc(q) + '</div>' +
+                  '<div class="mtags"><i>USE AS MAP</i></div></div></div>');
+        shown++;
+    }
+
+    if (!shown) {
+        html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">no match / 无匹配</div>' +
+                  '<div class="mtags">清空筛选或打开 ALL</div></div></div>');
+    }
+
+    box.innerHTML = html.join("");
+    $("mapCount").innerHTML = shown + " / " + names.length;
+
+    ROWS = [];
+    var els = box.getElementsByTagName("DIV");
+    for (var j = 0; j < els.length; j++) {
+        var el = els[j];
+        if (!el.className || el.className.indexOf("mrow") !== 0) continue;
+        if (el.id === "row_direct") {
+            (function (node) {
+                node.onclick = function () { pickMap(node.getAttribute("data-n")); };
+            })(el);
+            continue;
+        }
+        (function (node) {
+            node.onclick = function () { pickMap(node.getAttribute("data-n")); };
+        })(el);
+        ROWS.push(el);
+    }
+
+    markSelected();
+
+    thumbQueue = [];
+    for (var k = 0; k < ROWS.length; k++) {
+        var nm2 = ROWS[k].getAttribute("data-n");
+        if (nm2 && SHOTS[nm2] && thumbQueue.length < 400) thumbQueue.push(nm2);
+    }
+    if (!thumbBusy && !EXTRACT.dead) { thumbBusy = true; setTimeout(thumbTick, 60); }
+}
+
+function rowHtml(name, idx) {
+    return '<div class="mrow" id="row_' + idx + '" data-n="' + esc(name) + '">' +
+           '<div class="mthumb" id="th_' + idx + '"><span class="ph">' + esc(initials(name)) + '</span></div>' +
+           '<div class="mbody"><div class="mname">' + esc(name) + '</div>' +
+           '<div class="mtags">' + tagHtml(name) + '</div></div></div>';
+}
+
+function tagHtml(name) {
+    var t = TAGS[name];
+    var m = getMode();
+    var keys = ["ffa", "duel", "tdm", "ca", "ctf", "ft", "race", "oneflag", "dom", "har", "ad", "rr"];
+    var order = [];
+    if (t) {
+        for (var i = 0; i < keys.length; i++) if (t[keys[i]]) order.push(keys[i]);
+    }
+    if (!order.length) return '<i>*</i>';
+    var out = [];
+    for (var j = 0; j < order.length && j < 6; j++) {
+        out.push('<i class="' + (order[j] === m.id ? "on" : "") + '">' + order[j] + '</i>');
+    }
+    return out.join("");
+}
+
+function initials(name) {
+    var a = String(name).replace(/[^a-z0-9]/gi, "");
+    return (a.substring(0, 2) || "?").toUpperCase();
+}
+
+function hasTag(name, id) {
+    var t = TAGS[name];
+    if (!t) return true;
+    return !!t[id];
+}
+
+function pickMap(name) {
+    SEL.map = name;
+    markSelected();
+    if (!nameDirty) { $("name").value = defaultName(); }
+    updatePreview();
+}
+
+function markSelected() {
+    for (var i = 0; i < ROWS.length; i++) {
+        var n = ROWS[i].getAttribute("data-n");
+        ROWS[i].className = (n === SEL.map) ? "mrow sel" : "mrow";
+    }
+    var d = $("row_direct");
+    if (d) d.className = (d.getAttribute("data-n") === SEL.map) ? "mrow nodata sel" : "mrow nodata";
+}
+
+function onFilter(ev) {
+    if (ev && ev.keyCode === 27) { $("mapq").value = ""; renderList(); return; }
+    renderList();
+}
+
+function onAllMaps() {
+    var on = $("allMaps").checked;
+    $("allLbl").className = on ? "hdr-chk on" : "hdr-chk";
+    renderList();
+}
+
+function defaultName() {
+    var m = getMode();
+    return "QL " + m.ab + " " + (SEL.map || "map");
+}
+
+function onName() {
+    nameDirty = true;
+    updatePreview();
+}
+
+function outDir() { return htaDir(); }
+
+function lnkFileName() {
+    return (sanitizeName(trim($("name").value)) || "QL Quick Launch") + ".lnk";
+}
+
+// ================================================================ 缩略图
+
+function thumbTick() {
+    var t0 = now();
+    while (thumbQueue.length && now() - t0 < 260) {
+        var nm = thumbQueue.shift();
+        try { loadThumb(nm); } catch (e) { }
+    }
+    if (thumbQueue.length) { setTimeout(thumbTick, 40); return; }
+    thumbBusy = false;
+}
+
+function loadThumb(mapName) {
+    var s = SHOTS[mapName];
+    if (!s) return;
+
+    var cell = null;
+    for (var i = 0; i < ROWS.length; i++) {
+        if (ROWS[i].getAttribute("data-n") === mapName) { cell = ROWS[i].firstChild; break; }
+    }
+    if (!cell) return;
+
+    var tmpDir = cacheDir();
+    var cached = findCachedThumb(tmpDir, mapName);
+    if (cached) { applyThumb(cell, cached); return; }
+
+    var f = zipExtract(s.pk3, "levelshots", s.name);
+    if (!f) return;
+
+    var target = tmpDir + "\\th_" + mapName + getExt(f);
+    try {
+        if (oFSO.FileExists(target)) oFSO.DeleteFile(target, true);
+        oFSO.CopyFile(f, target, true);
+    } catch (e2) { return; }
+
+    applyThumb(cell, target);
+}
+
+function findCachedThumb(dir, mapName) {
+    var exts = [".jpg", ".jpeg", ".png", ".tga", ".dds"];
+    for (var i = 0; i < exts.length; i++) {
+        var p = dir + "\\th_" + mapName + exts[i];
+        try { if (oFSO.FileExists(p)) return p; } catch (e) { }
+    }
+    return "";
+}
+
+function getExt(p) {
+    var m = String(p).match(/\.[A-Za-z0-9]+$/);
+    return m ? m[0].toLowerCase() : "";
+}
+
+function applyThumb(cell, file) {
+    var kind = sniff(file);
+    var url = "";
+    if (kind === "tga") {
+        url = tgaToDataURL(file);
+    } else if (kind === "dds") {
+        return;
+    } else {
+        url = "file:///" + String(file).replace(/\\/g, "/").replace(/ /g, "%20");
+    }
+    if (!url) return;
+    try {
+        cell.style.backgroundImage = "url('" + url + "')";
+        var ph = cell.firstChild;
+        if (ph) ph.style.display = "none";
+    } catch (e) { }
+}
+
+function sniff(p) {
+    var b = null;
+    try { b = readBytes(p, 12); } catch (e) { return ""; }
+    if (!b || b.length < 4) return "";
+    if (b[0] === 0xFF && b[1] === 0xD8) return "jpg";
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "png";
+    if (b[0] === 0x44 && b[1] === 0x44 && b[2] === 0x53 && b[3] === 0x20) return "dds";
+    return "tga";
+}
+
+function readBytes(p, maxLen) {
+    var st = new ActiveXObject("ADODB.Stream");
+    st.Type = 1;
+    st.Open();
+    st.LoadFromFile(p);
+    st.Position = 0;
+    var v = st.Read(maxLen);
+    st.Close();
+    return vbBytes(v);
+}
+
+function readingAll(p) { return readAllBytes(p); }
+
+function readAllBytes(p) {
+    var st = new ActiveXObject("ADODB.Stream");
+    st.Type = 1;
+    st.Open();
+    st.LoadFromFile(p);
+    var v = st.Read();
+    st.Close();
+    return vbBytes(v);
+}
+
+function vbBytes(v) {
+    try { return new VBArray(v).toArray(); } catch (e) { return []; }
+}
+
+// TGA：只处理未压缩(2) / RLE(10)，24 与 32bpp
+function tgaToDataURL(file) {
+    var b = null;
+    try { b = readAllBytes(file); } catch (e) { return ""; }
+    if (!b || b.length < 18) return "";
+
+    var idLen = b[0], cmap = b[1], type = b[2];
+    var w = b[12] | (b[13] << 8);
+    var h = b[14] | (b[15] << 8);
+    var bpp = b[16], desc = b[17];
+
+    if (cmap !== 0) return "";
+    if (type !== 2 && type !== 10) return "";
+    if (bpp !== 24 && bpp !== 32) return "";
+    if (!(w > 0 && h > 0) || w > 2048 || h > 2048) return "";
+
+    var bytespp = bpp / 8;
+    var o = 18 + idLen;
+    var px = w * h;
+    var data = new Array(px * 4);
+    var p = 0, i, k;
+
+    if (type === 2) {
+        if (o + px * bytespp > b.length) return "";
+        for (i = 0; i < px; i++) {
+            data[i * 4] = b[o + 2];
+            data[i * 4 + 1] = b[o + 1];
+            data[i * 4 + 2] = b[o];
+            data[i * 4 + 3] = 255;
+            o += bytespp;
+        }
+    } else {
+        while (p < px && o + bytespp <= b.length) {
+            var hdr = b[o++];
+            var cnt = (hdr & 0x7f) + 1;
+            if (hdr & 0x80) {
+                if (o + bytespp > b.length) break;
+                var r = b[o + 2], g = b[o + 1], bl = b[o];
+                o += bytespp;
+                for (k = 0; k < cnt && p < px; k++) {
+                    data[p * 4] = r; data[p * 4 + 1] = g; data[p * 4 + 2] = bl; data[p * 4 + 3] = 255;
+                    p++;
+                }
+            } else {
+                for (k = 0; k < cnt && p < px && o + bytespp <= b.length; k++) {
+                    data[p * 4] = b[o + 2]; data[p * 4 + 1] = b[o + 1]; data[p * 4 + 2] = b[o]; data[p * 4 + 3] = 255;
+                    o += bytespp;
+                    p++;
+                }
+            }
+        }
+    }
+
+    var cv, ctx;
+    try {
+        cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        ctx = cv.getContext("2d");
+    } catch (e2) { return ""; }
+    if (!ctx) return "";
+
+    var img, dst;
+    try {
+        img = ctx.createImageData(w, h);
+        dst = img.data;
+    } catch (e3) { return ""; }
+
+    var top = (desc & 0x20) ? true : false;
+    for (var y = 0; y < h; y++) {
+        var sy = top ? y : (h - 1 - y);
+        for (var x = 0; x < w; x++) {
+            var sIdx = (sy * w + x) * 4, dIdx = (y * w + x) * 4;
+            dst[dIdx] = data[sIdx];
+            dst[dIdx + 1] = data[sIdx + 1];
+            dst[dIdx + 2] = data[sIdx + 2];
+            dst[dIdx + 3] = 255;
+        }
+    }
+    try {
+        ctx.putImageData(img, 0, 0);
+        return cv.toDataURL("image/png");
+    } catch (e4) { return ""; }
+}
+
+// ================================================================ pk3 解包
+
+function zipExtract(pk3, subDir, fileName) {
+    if (EXTRACT.dead) return "";
+    var tmp = cacheDir() + "\\x";
+    ensureFolder(tmp);
+
+    var sh, zf;
+    try { sh = new ActiveXObject("Shell.Application"); zf = sh.NameSpace(pk3); } catch (e) { return ""; }
+    if (!zf) return "";
+
+    var item = null;
+    try {
+        var sf = zf.ParseName(subDir);
+        if (sf) {
+            var ff = sf.GetFolder;
+            if (ff) item = ff.ParseName(fileName);
+        }
+    } catch (e2) { }
+    if (!item) { try { item = zf.ParseName(fileName); } catch (e3) { } }
+    if (!item) return "";
+
+    var target = tmp + "\\" + fileName;
+    try { if (oFSO.FileExists(target)) oFSO.DeleteFile(target, true); } catch (e4) { }
+
+    var df;
+    try { df = sh.NameSpace(tmp); } catch (e5) { return ""; }
+    if (!df) return "";
+
+    try {
+        df.CopyHere(item, 4 + 16 + 1024);
+    } catch (e6) {
+        EXTRACT.bad++;
+        if (EXTRACT.bad >= 3) EXTRACT.dead = true;
+        return "";
+    }
+
+    var t0 = now();
+    while (now() - t0 < 1600) {
+        try { if (oFSO.FileExists(target)) { EXTRACT.bad = 0; return target; } } catch (e7) { }
+    }
+    // 超时才算通道故障，缺图不算
+    EXTRACT.bad++;
+    if (EXTRACT.bad >= 3) EXTRACT.dead = true;
+    try { if (oFSO.FileExists(target)) return target; } catch (e8) { }
+    return "";
+}
+
+// ================================================================ 参数拼装
+
+function getOpts() {
+    var m = getMode();
+    var n = parseInt($("bots").value, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    return {
+        mode: m,
+        map: SEL.map || "",
+        bots: n,
+        skill: parseInt($("skill").value, 10) || 3,
+        insta: !!$("insta").checked,
+        extra: trim($("extra").value)
+    };
+}
+
+function buildArgs(o) {
+    var a = [];
+
+    a.push("+set bot_enable 1");
+    a.push("+set bot_dynamicSkill 0");
+    a.push("+set bot_minplayers 0");
+    a.push("+set com_introPlayed 1");
+
+    // 开赛门槛拉满：bot 仍保持默认自动 ready，但它们凑不满 100%
+    a.push("+set g_doWarmup 1");
+    a.push("+set sv_warmupReadyPercentage 1");
+
+    if (o.insta) {
+        a.push("+set g_dropCmds 0");
+        a.push("+set g_spawnArmor 0");
+        a.push("+set dmflags 28");
+        a.push("+set g_instagib 1");
+        a.push("+set g_startingWeapons 65");
+        a.push("+set timelimit 15");
+        a.push("+set g_allowKill 0");
+        a.push("+set fraglimit 50");
+        a.push("+set g_overtime 0");
+        a.push("+set g_loadout 0");
+    } else {
+        // archived cvar 会写回配置，不勾 insta 时必须显式恢复默认
+        a.push("+set dmflags 0");
+        a.push("+set timelimit 0");
+        a.push("+set fraglimit 30");
+        a.push("+set g_loadout 1");
+    }
+
+    if (o.mode.id === "ft") {
+        a.push("+set g_freeze 1");
+        a.push("+set g_gametype 9");
+    }
+
+    if (o.extra) a.push(o.extra);
+
+    a.push("+map " + o.map + " " + o.mode.id);
+
+    var count = o.mode.race ? 0 : (o.mode.duel ? 1 : o.bots);
+    for (var i = 0; i < count; i++) {
+        var nm = BOT_NAMES[i % BOT_NAMES.length];
+        var team = o.mode.team ? (i % 2 === 0 ? "R" : "B") : "F";
+        a.push("+addbot " + nm + " " + o.skill + " " + team);
+    }
+
+    return a.join(" ");
+}
+
+function lnkArgs() {
+    return "-applaunch " + APPID + " " + buildArgs(getOpts());
+}
+
+function fullCommand() {
+    var steam = trim($("steamPath").value) || "steam.exe";
+    return "\"" + steam + "\" " + lnkArgs();
+}
+
+function updatePreview() {
+    var steam = trim($("steamPath").value) || "steam.exe";
+    var la = lnkArgs();
+
+    var hl = esc(la)
+        .replace(/-applaunch/g, '<span class="k">-applaunch</span>')
+        .replace(/\+map /g, '<span class="m">+map </span>')
+        .replace(/\+addbot /g, '<span class="b">+addbot </span>');
+
+    $("preview").innerHTML = '<span class="k">' + esc(steam) + '</span> ' + hl;
+
+    var total = la.length + steam.length + 3;
+    $("lenWarn").innerHTML = (total > 900) ? "命令 " + total + " 字符，建议减少 bot 数量" : "";
+
+    var d = outDir();
+    $("outPath").innerHTML = d
+        ? "<b>&gt;</b> " + esc(d) + "\\" + esc(lnkFileName())
+        : "<b>&gt;</b> 取不到本工具所在目录";
+}
+
+function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function escAttr(s) {
+    return esc(s).replace(/"/g, "&quot;");
+}
+
+function sanitizeName(s) {
+    return String(s).replace(/[\\\/:*?"<>|]/g, "_").replace(/^\s+|\s+$/g, "");
+}
+
+function setStatus(msg, cls) {
+    var el = $("status");
+    el.className = cls || "";
+    el.innerHTML = esc(msg);
+}
+
+// ================================================================ 生成 / 启动
+
+function generate() {
+    var o = getOpts();
+
+    if (!o.map) { setStatus("先选一张地图", "err"); return; }
+
+    var steam = trim($("steamPath").value);
+    if (!steam || !oFSO || !oFSO.FileExists(steam)) {
+        setStatus("找不到 steam.exe：" + steam, "err");
+        return;
+    }
+
+    var dir = outDir();
+    if (!dir) { setStatus("取不到本工具所在目录", "err"); return; }
+
+    var icon = findQLIcon(oFSO.GetParentFolderName(steam));
+    var lnkPath = dir + "\\" + lnkFileName();
+
+    try {
+        var sc = oShell.CreateShortcut(lnkPath);
+        sc.TargetPath = steam;
+        sc.Arguments = lnkArgs();
+        sc.WorkingDirectory = oFSO.GetParentFolderName(steam);
+        sc.IconLocation = (icon || steam) + ",0";
+        sc.Description = "Quake Live · " + o.mode.ab + " · " + o.map;
+        sc.WindowStyle = 1;
+        sc.Save();
+
+        var back = oShell.CreateShortcut(lnkPath);
+        if (String(back.Arguments).indexOf("-applaunch") !== 0) {
+            setStatus("写入的 .lnk 参数不对，缺 -applaunch", "err");
+            return;
+        }
+    } catch (e3) {
+        setStatus("创建失败：" + e3.message, "err");
+        return;
+    }
+
+    setStatus("已生成 " + lnkFileName(), "ok");
+}
+
+function launchNow() {
+    var o = getOpts();
+    if (!o.map) { setStatus("先选一张地图", "err"); return; }
+
+    var steam = trim($("steamPath").value);
+    if (!steam || !oFSO || !oFSO.FileExists(steam)) {
+        setStatus("找不到 steam.exe：" + steam, "err");
+        return;
+    }
+    try {
+        oShell.Run("\"" + steam + "\" " + lnkArgs(), 1, false);
+        setStatus("已发送启动 · " + o.map, "ok");
+    } catch (e) {
+        setStatus("启动失败：" + e.message, "err");
+    }
+}
+
+function findQLIcon(steamDir) {
+    if (!oFSO) return "";
+    var roots = [steamDir];
+    try {
+        var vdf = steamDir + "\\steamapps\\libraryfolders.vdf";
+        if (oFSO.FileExists(vdf)) {
+            var t = oFSO.OpenTextFile(vdf, 1).ReadAll();
+            var re = /"path"\s*"([^"]+)"/gi, m;
+            while ((m = re.exec(t)) !== null) roots.push(String(m[1]).replace(/\\\\/g, "\\"));
+        }
+    } catch (e) { }
+    for (var i = 0; i < roots.length; i++) {
+        var p = String(roots[i]).replace(/\//g, "\\").replace(/\\+$/, "") +
+                "\\steamapps\\common\\Quake Live\\quakelive_steam.exe";
+        try { if (oFSO.FileExists(p)) return p; } catch (e2) { }
+    }
+    return "";
+}
+
+// ================================================================ Steam 路径
+
+function pickSteam() {
+    var start = "";
+    try { start = oFSO.GetParentFolderName(trim($("steamPath").value)); } catch (e) { start = ""; }
+    var folder = browseFolder("Steam 安装目录（含 steam.exe）", start);
+    if (!folder) return;
+    var p = String(folder).replace(/\\+$/, "");
+    var cand = [p + "\\steam.exe", p + "\\Steam\\steam.exe"];
+    for (var i = 0; i < cand.length; i++) {
+        try {
+            if (oFSO && oFSO.FileExists(cand[i])) {
+                $("steamPath").value = cand[i];
+                updatePreview();
+                restartScan();
+                return;
+            }
+        } catch (e2) { }
+    }
+    $("steamPath").value = p + "\\steam.exe";
+    updatePreview();
+    restartScan();
+}
+
+function restartScan() {
+    LOCAL = {};
+    SHOTS = {};
+    EXTRACT = { bad: 0, dead: false };
+    SCAN = { base: "", zips: [], i: 0, arenas: [], ai: 0, scanned: false, total: 0 };
+    SEL.map = "";
+    setStatus("重新扫描…", "busy");
+    startScan();
+}
+
+// 81 = BIF_RETURNONLYFSDIRS + BIF_EDITBOX + BIF_NEWDIALOGSTYLE，只有它的对话框带完整目录树
+function browseFolder(title, start) {
+    var plan = [];
+    if (start) plan.push([81, String(start).replace(/\\+$/, "")]);
+    plan.push([81, 0]);
+
+    for (var i = 0; i < plan.length; i++) {
+        try {
+            var sh = new ActiveXObject("Shell.Application");
+            var f = sh.BrowseForFolder(0, title, plan[i][0], plan[i][1]);
+            if (f && f.Self) return String(f.Self.Path);
+            return "";
+        } catch (e) { }
+    }
+    return "";
+}
+
+// ================================================================ 剪贴板
+
+function copyFull() {
+    try {
+        window.clipboardData.setData("Text", fullCommand());
+        setStatus("命令已复制", "ok");
+    } catch (e) {
+        setStatus("复制失败", "err");
+    }
+}
+
+</script>
+</body>
+</html>
