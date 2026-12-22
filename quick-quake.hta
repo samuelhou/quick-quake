@@ -86,13 +86,14 @@ body {
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
 }
 .card > h2 { display: flex; align-items: baseline; justify-content: space-between; }
-.rl { font-size: 10px; user-select: none; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
+.rl { font-size: 10px; user-select: none; margin-left: 14px; letter-spacing: 1.2px; color: #4a6b85; text-decoration: none; cursor: pointer; }
 .rl:hover { color: #4fd1ff; }
+.rl.on { color: #ff7a1a; }
 .card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
 .card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; margin-right: 3px; }
 .card > h2 .ht { float: left; }
 .card > h2 .hr { float: right; }
-.card > h2 .hdr-chk {
+.card > h2 .hdr-chk { margin-left: 14px;
     float: right; font-size: 10px; letter-spacing: 1px; color: #6f93ad; font-weight: 600;
     text-transform: uppercase;
 }
@@ -325,7 +326,7 @@ button.btn-ghost:active { background: #091620; }
 
     <div id="c2">
         <div class="card">
-            <h2><span class="ht">MAPS <em>地图</em></span><span class="hr"><span class="cnt" id="mapCount"></span><label class="hdr-chk on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL 全部</label></span></h2>
+            <h2><span class="ht">MAPS <em>地图</em></span><span class="hr"><span class="cnt" id="mapCount"></span><span class="rl" id="thumbBtn" onclick="toggleThumbs()">THUMBS</span><label class="hdr-chk on" id="allLbl"><input type="checkbox" id="allMaps" checked onchange="onAllMaps()">ALL 全部</label></span></h2>
             <div id="searchbox">
                 <input type="text" id="mapq" placeholder="filter maps / 输入即筛" onkeyup="onFilter(event)" oninput="renderList()">
             </div>
@@ -998,14 +999,14 @@ function startScan() {
 
 function scanTick() {
     var t0 = now();
-    while (SCAN.i < SCAN.zips.length && now() - t0 < 200) {
+    while (SCAN.i < SCAN.zips.length && now() - t0 < 120) {
         try { stepPak(SCAN.zips[SCAN.i]); } catch (e) { }
         SCAN.i++;
     }
 
     setStatus("扫描 " + SCAN.i + " / " + SCAN.total + " pk3 · 地图 " + countKeys(LOCAL), "busy");
 
-    if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 1); return; }
+    if (SCAN.i < SCAN.zips.length) { setTimeout(scanTick, 25); return; }
 
     saveIndex();
     finishScan();
@@ -1292,8 +1293,7 @@ function renderList() {
     }
 
     markSelected();
-    paintThumbs();
-    scheduleThumbs();
+    paintCached();
 }
 
 function rowHtml(name, idx) {
@@ -1374,6 +1374,12 @@ function lnkFileName() {
 }
 
 // ================================================================ 缩略图
+// 默认不解图：只在地图上标名字和模式。要看图得自己按 THUMBS。
+// 一次只解一张，解完让出 45ms 再解下一张——JScript 没有 JIT，
+// 一张 40KB 的 jpg 解压就可能占住主线程几百毫秒，连着解必被系统判未响应。
+
+var NO_THUMB = {};
+var TH = { queue: [], busy: false, total: 0, done: 0, st: null, pk3: "", timer: 0 };
 
 function cellOf(name) {
     for (var i = 0; i < ROWS.length; i++) {
@@ -1392,107 +1398,144 @@ function paintOne(name, url) {
     } catch (e) { }
 }
 
-function paintThumbs() {
-    for (var i = 0; i < ROWS.length; i++) {
-        var n = ROWS[i].getAttribute("data-n");
-        var url = THUMBS[n];
-        if (url) paintOne(n, url);
-    }
-}
-
-// 先吃缓存；剩下的按 pk3 分组，一个包只开一次流，跨帧复用同一个流
-var NO_THUMB = {};
-
-function scheduleThumbs() {
-    if (SCAN.thumbBusy) return;
-
+// 只读缓存文件，不解压
+function paintCached() {
     var box = $("maplist");
-    var top = box.scrollTop - 260;
-    var bot = box.scrollTop + (box.clientHeight || 600) + 320;
+    var top = box.scrollTop - 300;
+    var bot = box.scrollTop + (box.clientHeight || 600) + 300;
 
-    var near = [], far = [], i, n;
-    for (i = 0; i < ROWS.length; i++) {
-        var row = ROWS[i];
-        n = row.getAttribute("data-n");
-        if (!n || THUMBS[n] || NO_THUMB[n] || !SHOTS[n]) continue;
-
-        var cached = loadThumb(n);
-        if (cached) { THUMBS[n] = cached; paintOne(n, cached); continue; }
-
+    for (var i = 0; i < ROWS.length; i++) {
+        var row = ROWS[i], n = row.getAttribute("data-n");
+        if (!n) continue;
         var y = row.offsetTop, hh = row.offsetHeight || 60;
-        if (y + hh >= top && y <= bot) near.push(n); else far.push(n);   // 视口内的先出
+        if (y + hh < top || y > bot) continue;        // 只碰看得见的行，省 IO
+        var url = THUMBS[n] || loadThumb(n);
+        if (url) { THUMBS[n] = url; paintOne(n, url); }
     }
-
-    var all = near.concat(far);
-    if (!all.length) return;
-
-    var order = [], groups = {};
-    for (i = 0; i < all.length; i++) {
-        n = all[i];
-        var p = SHOTS[n].pk3;
-        if (!groups[p]) { groups[p] = []; order.push(p); }
-        groups[p].push(n);
-    }
-
-    SCAN.thumbJobs = [];
-    for (i = 0; i < order.length; i++) SCAN.thumbJobs.push([order[i], groups[order[i]]]);
-    SCAN.ti = 0;
-    SCAN.thumbWant = all.length;
-    SCAN.thumbDone = 0;
-    SCAN.thumbBusy = true;
-    thumbReport();
-    setTimeout(thumbTick, 30);
+    updateThumbBtn();
 }
 
-function thumbReport() {
-    if (SCAN.readyMsg && !SCAN.errLock) {
-        setStatus("预览 " + SCAN.thumbDone + " / " + SCAN.thumbWant + " …", "busy");
+function updateThumbBtn() {
+    var el = $("thumbBtn");
+    if (!el) return;
+    if (TH.busy) {
+        el.className = "rl on";
+        el.innerHTML = "STOP " + TH.done + "/" + TH.total;
+    } else {
+        el.className = "rl";
+        el.innerHTML = "THUMBS";
     }
+}
+
+function toggleThumbs() {
+    if (TH.busy) { stopThumbs(); return; }
+    startThumbs();
+}
+
+function stopThumbs() {
+    TH.busy = false;
+    if (TH.timer) { clearTimeout(TH.timer); TH.timer = 0; }
+    closeThumbStream();
+    TH.queue = [];
+    updateThumbBtn();
 }
 
 function closeThumbStream() {
-    try { if (SCAN.st) SCAN.st.Close(); } catch (e) { }
-    SCAN.st = null;
-    SCAN.stPath = "";
+    try { if (TH.st) TH.st.Close(); } catch (e) { }
+    TH.st = null;
+    TH.pk3 = "";
 }
 
-function thumbTick() {
-    if (SCAN.ti >= SCAN.thumbJobs.length) { closeThumbStream(); SCAN.thumbBusy = false; return; }
+// 队列：视口内的排前面，同一个包的名字连在一起（一个包只开一次流）
+function buildThumbQueue() {
+    var box = $("maplist");
+    var top = box.scrollTop - 300;
+    var bot = box.scrollTop + (box.clientHeight || 600) + 300;
 
-    var job = SCAN.thumbJobs[SCAN.ti];
-    var pk3 = job[0], list = job[1];
+    var near = [], far = [], i, n, row;
+    for (i = 0; i < ROWS.length; i++) {
+        row = ROWS[i];
+        n = row.getAttribute("data-n");
+        if (!n || THUMBS[n] || NO_THUMB[n] || !SHOTS[n]) continue;
 
-    if (!SCAN.st || SCAN.stPath !== pk3) {
-        closeThumbStream();
-        try { SCAN.st = bioOpen(pk3); SCAN.stPath = pk3; } catch (e) { SCAN.st = null; }
-        if (!SCAN.st) list.length = 0;
+        var c = loadThumb(n);
+        if (c) { THUMBS[n] = c; paintOne(n, c); continue; }
+
+        var y = row.offsetTop, hh = row.offsetHeight || 60;
+        if (y + hh >= top && y <= bot) near.push(n); else far.push(n);
     }
+    return orderByPak(near).concat(orderByPak(far));
+}
 
-    var t0 = now();
-    while (SCAN.st && list.length && now() - t0 < 250) {
-        var nm = list.shift();
-        var url = "";
-        try { url = thumbFor(SCAN.st, nm); } catch (e2) { url = ""; }
-        if (url) {
-            THUMBS[nm] = url;
-            saveThumb(nm, url);
-            paintOne(nm, url);
-            SCAN.thumbDone++;
-        } else {
-            NO_THUMB[nm] = 1;      // DDS / 无条目 / 解不动：记下来，别每轮重试
-        }
+function orderByPak(list) {
+    var order = [], groups = {}, i, n, p;
+    for (i = 0; i < list.length; i++) {
+        n = list[i];
+        p = SHOTS[n].pk3;
+        if (!groups[p]) { groups[p] = []; order.push(p); }
+        groups[p].push(n);
     }
-    thumbReport();
+    var out = [];
+    for (i = 0; i < order.length; i++) {
+        var g = groups[order[i]];
+        for (var j = 0; j < g.length; j++) out.push(g[j]);
+    }
+    return out;
+}
 
-    if (!list.length) SCAN.ti++;
+function startThumbs() {
+    if (!SHOTS || countKeys(SHOTS) === 0) { setStatus("没有可补的预览图", "warn"); return; }
 
-    if (SCAN.ti >= SCAN.thumbJobs.length) {
+    TH.queue = buildThumbQueue();
+    TH.total = TH.queue.length;
+    TH.done = 0;
+    if (!TH.total) { setStatus("预览图都已就绪", "ok"); updateThumbBtn(); return; }
+
+    TH.busy = true;
+    updateThumbBtn();
+    TH.timer = setTimeout(thumbStep, 20);
+}
+
+// 一次一张，解完就歇
+function thumbStep() {
+    TH.timer = 0;
+    if (!TH.busy) return;
+
+    if (!TH.queue.length) {
+        TH.busy = false;
         closeThumbStream();
-        SCAN.thumbBusy = false;
-        if (SCAN.readyMsg && !SCAN.errLock) setStatus(SCAN.readyMsg, SCAN.readyCls || "ok");
+        updateThumbBtn();
+        setStatus("预览补完 · " + TH.done + " 张", "ok");
         return;
     }
-    setTimeout(thumbTick, 15);
+
+    var name = TH.queue.shift();
+    var shot = SHOTS[name];
+    var url = "";
+
+    try {
+        if (!TH.st || TH.pk3 !== shot.pk3) {
+            closeThumbStream();
+            TH.st = bioOpen(shot.pk3);
+            TH.pk3 = shot.pk3;
+        }
+        url = thumbFor(TH.st, name);
+    } catch (e) {
+        url = "";
+        closeThumbStream();
+    }
+
+    if (url) {
+        THUMBS[name] = url;
+        saveThumb(name, url);
+        paintOne(name, url);
+        TH.done++;
+    } else {
+        NO_THUMB[name] = 1;
+    }
+
+    updateThumbBtn();
+    TH.timer = setTimeout(thumbStep, 45);
 }
 
 function thumbFor(st, name) {
@@ -1820,7 +1863,7 @@ function restartScan(force) {
     THUMBS = {};
     ARENAS = {};
     SEL.map = "";
-    closeThumbStream();
+    stopThumbs();
     NO_THUMB = {};
     SCAN = {
         base: "", bq: "", zips: [], i: 0, total: 0, scanned: false,

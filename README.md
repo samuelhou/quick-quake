@@ -45,7 +45,9 @@ steam.exe -applaunch <AppID> [任意参数]
 **中栏 MAPS**
 
 - 列表来自**本机真实枚举**：扫 `baseq3/*.pk3` 里的 `maps/*.bsp`，装了多少张就是多少张
-- 缩略图从 pk3 的 `levelshots/` 抽取，也就是进图载入画面那张；JPG/PNG 直接显示，TGA 现场解码成 PNG，DDS 及其它变体留占位块
+- 默认只出**地图名和模式标签**，不碰图片——解图是纯 CPU 的活，一次解一百多张会把 HTA 卡成未响应
+- 要看图按表头的 `THUMBS`：一次解一张、解完歇 45ms，进度显示成 `STOP 12/149`，随时可以停；解过的写进 `%TEMP%\quick-quake\th\`，下次直接显示
+- 缩略图取自 pk3 的 `levelshots/`，也就是进图载入画面那张；JPG/PNG 直接显示，TGA 现场解码成 PNG，DDS 及其它变体留占位块
 - 顶部输入框即时筛选，空格分隔多词，例如 `blood ca`
 - `ALL` 关掉后只显示当前模式可用的图；模式标签取自 pk3 里的 `scripts/*.arena`
 - 输入的名字没有精确命中时，列表末尾会多出「USE AS MAP」一行，可以直接拿它当图名
