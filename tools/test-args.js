@@ -42,7 +42,7 @@ for (const mode of MODES) {
     eq(/\+map aerowalk \w+/.exec(s)[0].split(' ')[2] === mode.id, `${tag} +map 尾部模式 id`);
     eq(s.indexOf('+set timelimit 10') > 0 && s.indexOf('+set timelimit 10') < iMap, `${tag} 追加参数在 +map 之前`);
     if (count > 0) eq(s.lastIndexOf('+addbot') > iMap, `${tag} addbot 在 +map 之后`);
-    eq(s.trim().endsWith(mode.id) === (count === 0), `${tag} 结尾`);
+    eq(/\+team [RBF]$/.test(s.trim()), `${tag} 结尾收在 +team`);
 
     // 内置 cvar 不许重复（用户 extra 与内置重名是设计内行为：后写的赢）
     const keys = [...s.slice(0, iMap).matchAll(/\+set (\w+)/g)].map(m => m[1]);
@@ -65,9 +65,8 @@ for (const mode of MODES) {
     }
 
     // 玩家自动落地尾巴：+wait N +team X 两次，X 为 F（非组队）或人少的一队（组队）
-    if (mode.race) {
-      eq(!/\+team/.test(s) && !/\+wait/.test(s), `${tag} race 不挂 team 尾巴`);
-    } else {
+    // race 与其它模式同用 F 尾巴（竞速图的 spawn 点是 START 门，不需要分队）
+    {
       const tail = [...s.matchAll(/\+wait (\d+) \+team (\w)/g)];
       eq(tail.length === 2, `${tag} team 尾巴应为 2 段，实际 ${tail.length}`);
       const want = mode.team ? 'B' : 'F';   // 7 个 bot：R×4 / B×3，玩家补 B

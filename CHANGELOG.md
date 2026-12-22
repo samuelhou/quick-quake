@@ -1,5 +1,39 @@
 # 变更记录
 
+## 1.2.2 — 2026-12-23
+
+**修复：RACE 模式选普通竞技图，进图直接退回主菜单**
+
+竞速地图不是标签，是几何：能不能跑取决于 BSP 实体段里有没有 `race_point`（起点门、计时触发点都在那儿）。`+map blastradius race` 对没有该实体的图不报错，载入后静默回主菜单，`logfile 1` 也只留启动那几行，看不出原因。
+
+逐步查证：
+
+| 试验 | 结果 |
+| --- | --- |
+| `+map blastradius race` / `+set g_gametype 2 +map blastradius` / `+map wintersedge race` | 全部退回 QL 主菜单 |
+| 解 `pak00.pk3` 的 `scripts/factories.txt` | `race` 是合法 factory（`id: race`），参数没错 |
+| 逐图统计 BSP 里的 `race_point` | 149 张图：87 张 0 个、43 张 2 个、其余 3–20 个；`blastradius`/`wintersedge` 都是 0 |
+| `+map campgrounds race` | 能载入 Race - Campgrounds，但停在 `JOIN MATCH` |
+| 上面再加 `+wait 120 +team F +wait 180 +team F` | 真正 spawn 在 START 门，`LAST TIME 0:00.000`、无限弹药 |
+
+于是：
+
+1. `buildArgs` 不再对 race 特判，所有模式统一挂 `+wait/+team` 落地尾巴（race 填 `F`）。
+2. 新增竞速图后台扫描：切到 RACE 时隐藏起 `powershell`，逐包读 BSP 头 → 实体段 → 找 `race_point`，结果写 `%TEMP%\quick-quake\race.cache.txt`（`#race1` + `RACE <map>` 行 + `#done`），按 pak 路径/字节数/修改时间校验复用。
+3. `modeOk()` 对 race 只认这份名单，`renderList` 与自动选图都走它；扫完之前列表显示「扫竞速图」，不误报「没有可用地图」。
+4. 主扫描不参与：实体段 offset 中位数 4.2MB、最大 21MB（全包前缀约 784MB），塞进首屏扫描就是又一次五分钟。
+
+实测（本机 Windows）：
+
+| 场景 | 结果 |
+| --- | --- |
+| 首次切 RACE | 1.7s → 6.7s 扫完（约 5s），62/149 张可用，自动选中 arkinholm |
+| 再次启动切 RACE | 走缓存，1.35s → 1.86s 就绪 |
+| 生成 `.lnk` 后双击 | arkinholm race，spawn 在 START 门 |
+| DEATHMATCH 对照 | 149/149 张，布局与缩略图正常 |
+
+已知未做：竞速要至少 2 名玩家才开计时（实机提示 `The match will begin when more players join.`），而工具在 race 下强制 bots=0，单刷只有计时板不会正式开跑。
+
 ## 1.2.1 — 2026-12-23
 
 **修复：双击快捷方式后停在 `JOIN MATCH`，人没进图**
