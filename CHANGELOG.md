@@ -1,5 +1,19 @@
 # 变更记录
 
+## 1.1.8 — 2026-12-23
+
+**新增**
+
+- `+set sv_maxclients <bot数+1>`（夹在 4–16）。`sv_maxclients` 是存档值，本机是 8，而 bot 同样占槽位：选 7 个 bot 时玩家 + 7 = 8 刚好，再多一个就会有一个 bot 被挡在门外、静默少人。现在槽位跟着 bot 数走。
+- `+set g_warmup 10`。`g_warmup` 也是存档值，本机被写成了 `"10 -novid"`（`atoi` 取到 10，暂时无害），但真被改成 99999 就会拖着热身倒计时。`sv_warmupReadyPercentage 1` 下开赛只看 ready，这条只是把倒计时钉回默认，不改变行为。
+
+> 这两条是按引擎语义加的，**没有在游戏里实测**（凌晨不便开游戏）。风险面都很小：一个只加槽位，一个把本来就等于 10 的值写实。
+
+**文档**
+
+- `docs/01-参数参考.md` 补上两条参数，并记下本机 `qzconfig.cfg` 里实际能看到的 archived cvar（`g_warmup` / `g_doWarmup` / `sv_warmupReadyPercentage` / `com_introPlayed` / `sv_maxclients`），以及 Steam 版配置路径 `Quake Live\<steamid>\baseq3\qzconfig.cfg`。
+- README 补实测数字：冷启动 6.1s / 热启动约 2s / THUMBS 12s 出 174 张。
+
 ## 1.1.7 — 2026-12-23
 
 **修复**

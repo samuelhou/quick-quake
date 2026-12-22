@@ -1780,15 +1780,24 @@ function getOpts() {
 
 function buildArgs(o) {
     var a = [];
+    var count = o.mode.race ? 0 : (o.mode.duel ? 1 : o.bots);
+    var slots = count + 1;
+    if (slots < 4) slots = 4;
+    if (slots > 16) slots = 16;
 
     a.push("+set bot_enable 1");
     a.push("+set bot_dynamicSkill 0");
     a.push("+set bot_minplayers 0");
     a.push("+set com_introPlayed 1");
 
+    // sv_maxclients 是存档值，默认 8：不加这条，第 8 个 bot 会被槽位挡在门外
+    a.push("+set sv_maxclients " + slots);
+
     // 开赛门槛拉满：bot 仍保持默认自动 ready，但它们凑不满 100%
     a.push("+set g_doWarmup 1");
     a.push("+set sv_warmupReadyPercentage 1");
+    // g_warmup 也是存档值，被写坏成 99999 之类会拖着热身倒计时，按默认 10 秒钉一次
+    a.push("+set g_warmup 10");
 
     if (o.insta) {
         a.push("+set g_dropCmds 0");
@@ -1818,7 +1827,6 @@ function buildArgs(o) {
 
     a.push("+map " + o.map + " " + o.mode.id);
 
-    var count = o.mode.race ? 0 : (o.mode.duel ? 1 : o.bots);
     for (var i = 0; i < count; i++) {
         var nm = BOT_NAMES[i % BOT_NAMES.length];
         var team = o.mode.team ? (i % 2 === 0 ? "R" : "B") : "F";
