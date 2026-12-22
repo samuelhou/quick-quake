@@ -1,5 +1,21 @@
 # 变更记录
 
+## 1.1.7 — 2026-12-23
+
+**修复**
+
+- **点 THUMBS 提示「抽不到预览图（包里只有 TGA/DDS？）」，th 目录一个 jpg 都没有**。真凶是 HTA 写 ps1 时，JScript 字符串把正则里的反斜杠吃掉了：`\.` 变成 `.`、`\-` 变成 `-`，PowerShell 收到的字符类是 `[a-z0-9_-.]`，`_` 到 `.` 是倒序区间，正则直接编译失败（`[x-y] range in reverse order`），每一条都被外层 catch 吞掉，于是跑完写 `_done.txt`、产出 0 张。现在正则改用 `([^/]+)[.]`，一个反斜杠都不需要。
+- **每次启动都全量重扫 917MB 的 pak00.pk3（启动卡几秒）**。`stepPak` 用 `f.DateLastModified.getTime()` 取时间戳，而 JScript 的 VarDate 没有 `getTime()`，抛异常 → `known=false` → 缓存永远不写，`index.txt` 只有一个 5 字节的头。改成 `new Date(f.DateLastModified).getTime()` 拿毫秒数。
+- **索引文件编码**：`String(vardate)` 带中文「中国标准时间」，而 `CreateTextFile(..., false)` 按 ASCII 写，中文全变成替换字符，下次比对必然不等 → 又要重扫。索引升到 `#v3`，改读写 UTF-16，时间戳也换成纯数字。旧索引不兼容，升级后第一次启动会重扫一遍。
+
+**清理**
+
+- 删掉早已没人调的 base64 缩略图三件套（`thumbPath` / `loadThumb` / `saveThumb`），`th` 目录里那批 `.b64` 不再有任何代码碰它。
+
+**变更**
+
+- levelshots 现在覆盖 `levelshots/preview/<map>.jpg`（本机 176 条），按 `根目录 jpg/png > preview jpg/png > 根目录 tga/dds > preview tga/dds` 取一份；之前 preview 下的图既进不了缩略图，还把「预览 N 张」的计数虚高到 326。
+
 ## 1.1.6 — 2026-12-23
 
 **修复**
