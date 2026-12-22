@@ -1,5 +1,69 @@
 # 变更记录
 
+## 1.2.5 — 2026-12-23
+
+**修掉「选好模式和地图，双击却回到主菜单」——模式过滤改看 BSP 实体**
+
+一次全模式实测暴露了真问题：
+
+| 模式 | 生成的参数 | 实测 |
+| --- | --- | --- |
+| TDM | `+map arcanecitadel tdm` | 进图，玩家在 Blue Team |
+| CTF | `+map arkinholm ctf` | 退回主菜单 |
+| One Flag | `+map arkinholm oneflag` | 退回主菜单 |
+| Harvester | `+map asylum har` | 退回主菜单 |
+
+两个原因叠在一起：
+
+1. 换模式时不清空已选地图。`FFA/aerowalk` 切到 CTF，`SEL.map` 还是 `aerowalk`，`+map aerowalk ctf` 直接退主菜单。
+2. 过滤依据是 arena 标签，而标签既不全也不准：149 张图里只有 19 张有 arena 文件；反过来 arena 标着 `race` 的 `blastradius`、`wintersedge` 里一个 `race_point` 都没有。没有标签的图被当成「全都支持」。
+
+改法：
+
+1. 换模式后原图不满足新模式的判据就丢掉重挑（`onModeChange` 里查 `modeOk`）。
+2. 过滤改读 BSP 实体段，标记 `r`=race_point、`c`=team_CTF_redflag、`d`=team_dom_point、`o`=obelisk、`m`=info_player_deathmatch。切到靠实体判定的模式（race / ctf / oneflag / dom / har / ad）时后台扫一遍，写 `%TEMP%\quick-quake\ent.cache.txt`（`#ent2`），按 pak 签名复用。
+3. `ALL` 开关不再绕过实体判定的模式。
+
+各模式本机可用图（149 张总数）：
+
+| 模式 | 判据 | 可用 |
+| --- | --- | --- |
+| ffa / duel / tdm / ca / ft / rr | 死斗出生点 | 148 |
+| race | race_point | 62 |
+| ctf / oneflag / ad | 旗子 | 46 |
+| dom | 控制点 | 55 |
+| har | 方尖碑 | 47 |
+
+实体段的判定依据（逐张图实测）：
+
+| 试验 | 结果 |
+| --- | --- |
+| `arkinholm` 实体表 | 只有 dm + race_point，无旗子 → ctf 必退 |
+| `asylum` 实体表 | 只有 dm，无方尖碑 → har 必退 |
+| `basesiege` 实体表 | r c d m → ctf / oneflag / dom / ad / har 全部可跑 |
+| `+map basesiege har` | 进图，两个方尖碑的收集计数在 HUD 上 |
+| `+map basesiege ad` | 进图，Flag 目标 + 回合计时在走 |
+
+全模式实测（工具生成 `.lnk` 后双击）：
+
+| 模式 | 结果 |
+| --- | --- |
+| FFA / Duel | 落地 |
+| TDM | arcanecitadel，Blue Team |
+| CA | aerowalk，Blue Team，装备齐全 |
+| CTF | basesiege，Blue Team，旗帜 + Middle |
+| One Flag | basesiege，Flag 目标 |
+| Freeze Tag | basesiege，两队，抓人提示 |
+| Domination | basesiege，CAPTURE A / Base |
+| Harvester | basesiege，方尖碑计数 |
+| Attack & Defend | basesiege，Flag + 回合计时 |
+| Red Rover | basesiege，红蓝出生台 |
+| Race | arkinholm，START 门 |
+
+耗时：冷扫实体表 6.7 秒（149 张图），之后走缓存毫秒级。
+
+（1.2.4 是这次中间态的版本号，没有单独发布。）
+
 ## 1.2.3 — 2026-12-23
 
 **竞速可以带 bot 了：竞速要 ≥2 人才开计时**

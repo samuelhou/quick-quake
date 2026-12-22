@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.2.3"
+    version="1.2.5"
 />
 <style>
 * { box-sizing: border-box; }
@@ -465,7 +465,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.2.3";
+var VERSION = "1.2.5";
 var INSTA = false;
 var ALLMAPS = true;
 var APPID = "282440";
@@ -560,7 +560,8 @@ var CELLS = {};       // name -> 缩略图格节点（renderList 时一次建好
 var TAGS = {};        // name -> {mode:1}
 var SHOTS = {};       // name -> 1
 var RACEMAP = {};     // name -> 1  地图里有 race_point 实体，竞速真能跑
-var RACEJOB = { running: false, timer: 0, err: "" };
+var ENT = {};         // name -> { r, c, d, m }  实体表：竞速 / 夺旗 / 单旗 / 支配 / 死斗出生点
+var ENTJOB = { running: false, timer: 0, err: "" };
 var THUMBS = {};      // name -> file:// url
 var LOCAL = {};       // name -> 1
 var NO_THUMB = {};    // name -> 1（补图跑完仍没文件）
@@ -700,12 +701,10 @@ function onModeChange() {
     }
 
     $("modeHint").innerHTML = "<em>" + m.ab + "</em> · " + modeHint(m);
-    if (m.race) {
-        ensureRaceData();
-        // 竞速只认 RACEMAP，原来选中的图如果跑不了竞速就丢掉重挑
-        if (SEL.map && !RACEMAP[SEL.map]) SEL.map = "";
-        if (!SEL.map) autoPick();
-    }
+    if (needsEnt(m)) ensureEntData();
+    // 换模式后原来选中的图如果不支持新模式，丢掉重挑；否则 +map 会直接退回主菜单
+    if (SEL.map && !modeOk(SEL.map, m)) SEL.map = "";
+    if (!SEL.map) autoPick();
     renderList();
     if (!nameDirty) $("name").value = defaultName();
     updatePreview();
@@ -961,16 +960,17 @@ function applyLines(lines, from) {
     return i;
 }
 
-// ---- 竞速图：实体 lump 在文件后段（中位 4MB、最深 21MB），首屏扫描不碰它，
-//      只在真的选了 RACE 时后台跑一遍，结果按 pak 签名缓存
-function raceCacheFile() { return cacheDir() + "\\race.cache.txt"; }
-function raceDoneFile() { return cacheDir() + "\\race.done"; }
+// ---- 实体表：BSP 的实体段在文件后段（中位 4MB、最深 21MB），首屏扫描不碰它。
+//      只有竞速 / 夺旗 / 单旗 / 支配要靠实体判定，切到这些模式时才后台跑一遍，按 pak 签名缓存。
+//      标记 r=race_point  c=team_CTF_redflag  d=team_dom_point  m=info_player_deathmatch
+function entCacheFile() { return cacheDir() + "\\ent.cache.txt"; }
+function entDoneFile() { return cacheDir() + "\\ent.done"; }
 
-function loadRaceCache() {
-    var t = readUnicode(raceCacheFile());
+function loadEntCache() {
+    var t = readUnicode(entCacheFile());
     if (!t) return false;
     var lines = t.split(/\r?\n/);
-    if (lines[0] !== "#race1") return false;
+    if (lines[0] !== "#ent2") return false;
     var closed = false;
     for (var i = 0; i < lines.length; i++) if (lines[i] === "#done") closed = true;
     if (!closed) return false;
@@ -980,60 +980,72 @@ function loadRaceCache() {
         var s = lines[j];
         if (!s || s.charAt(0) === "#") continue;
         var a = s.split("\t");
-        if (a[0] === "RACE" && a[1]) { RACEMAP[a[1]] = 1; got++; }
+        if (a[0] !== "ENT" || !a[1]) continue;
+        var f = {}, k = a[2] || "";
+        for (var x = 0; x < k.length; x++) f[k.charAt(x)] = 1;
+        ENT[a[1]] = f;
+        if (f.r) RACEMAP[a[1]] = 1;
+        got++;
     }
     return got > 0;
 }
 
-function startRaceScan() {
-    if (RACEJOB.running || !SCAN.zips.length) return;
+function startEntScan() {
+    if (ENTJOB.running || !SCAN.zips.length) return;
     var dir = cacheDir();
-    var list = dir + "\\paklist.txt", ps1 = dir + "\\race.ps1";
+    var list = dir + "\\paklist.txt", ps1 = dir + "\\ent.ps1";
     try {
         var ts = oFSO.CreateTextFile(list, true, true);
         for (var i = 0; i < SCAN.zips.length; i++) ts.WriteLine(SCAN.zips[i]);
         ts.Close();
         var tp = oFSO.CreateTextFile(ps1, true, false);
-        tp.Write(RACE_PS);
+        tp.Write(ENT_PS);
         tp.Close();
-    } catch (e) { RACEJOB.err = "写临时文件失败：" + e.message; return; }
+    } catch (e) { ENTJOB.err = "写临时文件失败：" + e.message; return; }
 
-    try { oFSO.DeleteFile(raceCacheFile(), true); } catch (e1) { }
-    try { oFSO.DeleteFile(raceDoneFile(), true); } catch (e2) { }
+    try { oFSO.DeleteFile(entCacheFile(), true); } catch (e1) { }
+    try { oFSO.DeleteFile(entDoneFile(), true); } catch (e2) { }
 
     try {
         oShell.Run('powershell -NoProfile -ExecutionPolicy Bypass -File "' + ps1 +
-                   '" -ListFile "' + list + '" -OutFile "' + raceCacheFile() +
-                   '" -DoneFile "' + raceDoneFile() + '"', 0, false);
-    } catch (e3) { RACEJOB.err = "起不动 PowerShell：" + e3.message; return; }
+                   '" -ListFile "' + list + '" -OutFile "' + entCacheFile() +
+                   '" -DoneFile "' + entDoneFile() + '"', 0, false);
+    } catch (e3) { ENTJOB.err = "起不动 PowerShell：" + e3.message; return; }
 
-    RACEJOB.running = true;
-    RACEJOB.err = "";
-    setStatus("扫竞速图…", "busy");
-    RACEJOB.timer = setTimeout(racePoll, 500);
+    ENTJOB.running = true;
+    ENTJOB.err = "";
+    setStatus("扫实体表…", "busy");
+    ENTJOB.timer = setTimeout(entPoll, 500);
 }
 
-function racePoll() {
-    RACEJOB.timer = 0;
-    if (!RACEJOB.running) return;
-    if (!oFSO || !oFSO.FileExists(raceDoneFile())) { RACEJOB.timer = setTimeout(racePoll, 500); return; }
+function entPoll() {
+    ENTJOB.timer = 0;
+    if (!ENTJOB.running) return;
+    if (!oFSO || !oFSO.FileExists(entDoneFile())) { ENTJOB.timer = setTimeout(entPoll, 500); return; }
 
-    RACEJOB.running = false;
-    if (!loadRaceCache()) RACEJOB.err = "包里没有 race_point";
-    if (SEL.map && !RACEMAP[SEL.map]) SEL.map = "";
+    ENTJOB.running = false;
+    if (!loadEntCache()) ENTJOB.err = "读不到实体表";
+    if (SEL.map && !modeOk(SEL.map, getMode())) SEL.map = "";
     if (!SEL.map) autoPick();
     renderList();
     updatePreview();
-    setStatus(countKeys(RACEMAP) ? ("竞速图 " + countKeys(RACEMAP) + " 张") : "没有能跑竞速的图", countKeys(RACEMAP) ? "ok" : "err");
+    var m = getMode(), n = modeCount(m);
+    setStatus(n ? (m.ab + " 可用图 " + n + " 张") : (m.ab + " 没有能跑的图"), n ? "ok" : "err");
 }
 
-function ensureRaceData() {
-    if (countKeys(RACEMAP) || RACEJOB.running) return;
-    if (loadRaceCache()) return;
-    startRaceScan();
+function ensureEntData() {
+    if (countKeys(ENT) || ENTJOB.running) return;
+    if (loadEntCache()) return;
+    startEntScan();
 }
 
-var RACE_PS = [
+function modeCount(m) {
+    var names = allNames(), n = 0;
+    for (var i = 0; i < names.length; i++) if (modeOk(names[i], m)) n++;
+    return n;
+}
+// ---- PowerShell 侧（实体表）：逐包逐 bsp 读实体段，标出 r/c/d/m
+var ENT_PS = [
     'param([string]$ListFile, [string]$OutFile, [string]$DoneFile)',
     '$ErrorActionPreference = "SilentlyContinue"',
     'Add-Type -AssemblyName System.IO.Compression.FileSystem',
@@ -1041,11 +1053,11 @@ var RACE_PS = [
     '$fs = New-Object System.IO.FileStream($OutFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)',
     '$sw = New-Object System.IO.StreamWriter($fs, [System.Text.Encoding]::Unicode)',
     '$sw.AutoFlush = $true',
-    '$sw.WriteLine("#race1")',
+    '$sw.WriteLine("#ent2")',
     'foreach ($p in $paths) {',
     '  $size = 0; $sec = 0',
     '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $sec = [int64]($fi.LastWriteTimeUtc - [datetime]"1970-01-01").TotalSeconds } catch { }',
-    '  $sw.WriteLine("PAK	$p	$size	$sec")',
+    '  $sw.WriteLine("PAK\t$p\t$size\t$sec")',
     '  try { $zip = [System.IO.Compression.ZipFile]::OpenRead($p) } catch { continue }',
     '  try {',
     '    foreach ($e in $zip.Entries) {',
@@ -1064,7 +1076,13 @@ var RACE_PS = [
     '          $eb = New-Object byte[] $len; $g2 = 0',
     '          while ($g2 -lt $len) { $r = $st.Read($eb, $g2, $len - $g2); if ($r -le 0) { break }; $g2 += $r }',
     '          $txt = [System.Text.Encoding]::ASCII.GetString($eb, 0, $g2)',
-    '          if ($txt.IndexOf("race_point") -ge 0) { $sw.WriteLine("RACE	$m") }',
+    '          $f = ""',
+    '          if ($txt.IndexOf("race_point") -ge 0) { $f += "r" }',
+    '          if ($txt.IndexOf("team_CTF_redflag") -ge 0) { $f += "c" }',
+    '          if ($txt.IndexOf("team_dom_point") -ge 0) { $f += "d" }',
+    '          if ($txt.IndexOf("obelisk") -ge 0) { $f += "o" }',
+    '          if ($txt.IndexOf("info_player_deathmatch") -ge 0) { $f += "m" }',
+    '          if ($f.Length -gt 0) { $sw.WriteLine("ENT\t$m\t$f") }',
     '        }',
     '        $st.Close()',
     '      } catch { }',
@@ -1075,7 +1093,6 @@ var RACE_PS = [
     '$sw.Close()',
     'Set-Content -LiteralPath $DoneFile -Value "ok" -Encoding ASCII'
 ].join("\r\n");
-
 // ---- PowerShell 侧：枚举中央目录 + 解 arena，边跑边写进度
 var SCAN_PS = [
     'param([string]$ListFile, [string]$OutFile, [string]$ProgFile, [string]$DoneFile)',
@@ -1345,7 +1362,7 @@ function matchesQuery(name, q) {
 
 function renderList() {
     var m = getMode();
-    var um = ALLMAPS && !m.race;   // 竞速图必须过滤：arena 标签不可信，混进来的图必退主菜单
+    var um = ALLMAPS && !needsEnt(m);   // 靠实体判定的模式必须过滤：arena 标签不可信，混进来的图必退主菜单
     var q = trim($("mapq").value).toLowerCase();
     var box = $("maplist");
 
@@ -1370,10 +1387,10 @@ function renderList() {
     }
 
     if (!shown) {
-        if (m.race && !countKeys(RACEMAP)) {
+        if (needsEnt(m) && !countKeys(ENT)) {
             html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">' +
-                      (RACEJOB.err ? esc(RACEJOB.err) : "scanning race maps… / 扫竞速图") + '</div>' +
-                      '<div class="mtags">' + (RACEJOB.err ? "换回其它模式即可" : "实体表在包的深处，几十秒") + '</div></div></div>');
+                      (ENTJOB.err ? esc(ENTJOB.err) : "scanning entity table… / 扫实体表") + '</div>' +
+                      '<div class="mtags">' + (ENTJOB.err ? "换回其它模式即可" : "实体段在包的深处，几秒") + '</div></div></div>');
             shown++;
         } else if (!SCAN.done) {
             html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">scanning… / 扫描中</div>' +
@@ -1438,14 +1455,26 @@ function hasTag(name, id) {
     return !!t[id];
 }
 
-// 竞速不看 arena 标签：标签写着 race 的图（blastradius 等）里一个 race_point 都没有，
-// 进图直接退主菜单。真能跑的只有带 race_point 的图，按需扫一次后记在 RACEMAP 里。
+// arena 标签不可信：标着 race 的图里可能一个 race_point 都没有，没标签的图又标签缺失。
+function needsEnt(m) { return m.race || m.id === "ctf" || m.id === "oneflag" || m.id === "dom" || m.id === "har" || m.id === "ad"; }
+// 竞速=起点门，支配=控制点，收割=方尖碑，夺旗/单旗/攻防=旗子
+function entBit(m) {
+    if (m.race) return "r";
+    if (m.id === "dom") return "d";
+    if (m.id === "har") return "o";
+    return "c";
+}
+
 function modeOk(name, m) {
-    if (m.race) {
-        if (countKeys(RACEMAP)) return !!RACEMAP[name];
-        return false;
+    if (m.race) return countKeys(RACEMAP) ? !!RACEMAP[name] : false;
+    if (needsEnt(m)) {
+        if (!countKeys(ENT)) return false;
+        var f = ENT[name];
+        return !!(f && f[entBit(m)]);
     }
-    return hasTag(name, m.id);
+    var e = ENT[name];
+    if (e && !e.m) return false;   // 连死斗出生点都没有的图，基座模式也开不起来
+    return true;
 }
 
 function pickMap(name) {
@@ -1980,6 +2009,7 @@ function restartScan(force) {
     LOCAL = {};
     SHOTS = {};
     RACEMAP = {};
+    ENT = {};
     THUMBS = {};
     NO_THUMB = {};
     CELLS = {};
