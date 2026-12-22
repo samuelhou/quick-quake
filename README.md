@@ -1,4 +1,4 @@
-# quickQuake — Quake Live 一键开打快捷方式生成器
+# quick-quake — Quake Live 一键开打快捷方式生成器
 
 一个单文件的 Windows 小工具（`.hta`，双击即开、无需安装）：选好游戏模式、地图、bot 数量和难度，一键生成一个快捷方式。以后双击那个快捷方式，Steam 直接把 Quake Live 拉进你预设的地图和模式，bot 已经在里面等着了。
 
@@ -89,7 +89,7 @@ steam.exe -applaunch <AppID> [任意参数]
 ## 目录结构
 
 ```
-.
+quick-quake/
 ├── QL快捷方式生成器.hta      # 工具本体，单文件，无依赖
 ├── README.md
 ├── CHANGELOG.md
