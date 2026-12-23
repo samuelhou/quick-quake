@@ -20,7 +20,7 @@ try { window.resizeTo(1, 1); window.moveTo(-32000, -32000); } catch (eHide) { }
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.3"
+    version="1.3.4"
 />
 <style>
 * { box-sizing: border-box; }
@@ -33,6 +33,15 @@ body {
 }
 #frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid #22303f; background: #080b10; }
 
+/* ================================================================
+   文案口径 —— 改字之前先看这六条，全表在 docs/04-文案对照.md
+     1 一个东西只有一个名字：模式 = 中文 + 官方缩写，官方全名只进 title / 文档
+     2 双语标签 = 中文 + 空格 + 8px 英文小标；` · ` 只用于并列的两个值
+     3 名词双语，句子单语：机制提示、报错、toast 不配英文
+     4 值、计数、路径不加英文
+     5 英文小标 8px / 400 / 1px 字距 / 大写 / 永不斜体
+     6 同类同构（Steam 路径 / 游戏路径 成对），一个事实只说一次
+   ================================================================ */
 /* ================================================================
    字体层级 —— 全站只有这 6 级，新增文字必须挂到其中一级
      15    display  当前地图名
@@ -305,7 +314,7 @@ i, em { font-style: normal; }
 .tg:hover { border-color: #33526e; }
 
 /* 数量 */
-.step { display: flex; height: 30px; }
+.step { display: flex; height: 30px; margin-top: 4px; }
 .step input {
     flex: 1; min-width: 0; width: 100%; height: 30px; text-align: center;
     background: #0b1017; color: #cfe0ee; border: 1px solid #22303f;
@@ -332,18 +341,18 @@ i, em { font-style: normal; }
 .chip.on { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
 
 /* ---------------------------------------------------------------- 右：高级入口 / 输出 / 操作 */
+/* 右栏所有行共用一条左边缘：padding 0，图标一律不占位（1.3.4 去掉 ≡ 图标与 2px 内边距） */
 #advRow {
     height: 30px; flex: none; margin-top: 8px; display: flex; align-items: center;
-    border-top: 1px solid #16202c; cursor: pointer; padding: 0 2px;
+    border-top: 1px solid #16202c; cursor: pointer; padding: 0;
 }
-#advRow .ic { width: 11px; height: 1px; flex: none; margin-right: 9px; background: #4e637a; box-shadow: 0 4px 0 #4e637a, 0 8px 0 #4e637a; }
 #advRow b { font-size: 11.5px; font-weight: 400; color: #8fa9bf; letter-spacing: .5px; }
 #advRow b i { margin-left: 6px; }
 #advRow:hover b { color: #cfe0ee; }
 #advRow .rt { margin-left: auto; font-size: 9.5px; color: #3e556c; letter-spacing: .5px; }
 #advRow .car { margin-left: 6px; color: #4b6d88; font-size: 13px; }
 
-#outRow { height: 22px; flex: none; margin-top: 6px; display: flex; align-items: center; padding: 0 2px; }
+#outRow { height: 22px; flex: none; margin-top: 6px; display: flex; align-items: center; padding: 0; }
 #outRow label { font-size: 10.5px; color: #3e556c; letter-spacing: .5px; flex: none; }
 #outRow label i { margin-left: 6px; }
 #outPath {
@@ -536,7 +545,7 @@ i, em { font-style: normal; }
             </div>
 
             <div id="advRow" onclick="openAdv()">
-                <span class="ic"></span><b>高级设置<i>ADVANCED</i></b>
+                <b>高级设置<i>ADVANCED</i></b>
                 <span class="rt" id="advHint">默认 · DEFAULT</span><span class="car">&#8250;</span>
             </div>
 
@@ -566,7 +575,7 @@ i, em { font-style: normal; }
 
             <div class="g2">
                 <div class="c1">
-                    <label class="lb">文件名<i>FILE NAME</i></label>
+                    <label class="lb">快捷方式名<i>SHORTCUT NAME</i></label>
                     <input type="text" id="name" onkeyup="onName()">
                     <div class="sub" id="nameOut"></div>
                 </div>
@@ -578,7 +587,7 @@ i, em { font-style: normal; }
             </div>
 
             <div class="co">
-                <label class="lb">Steam 路径<i>PATH</i></label>
+                <label class="lb">Steam 路径<i>STEAM PATH</i></label>
                 <div class="inline">
                     <input type="text" id="steamPath" onkeyup="onSteam()">
                     <button onclick="pickSteam()">浏览<i>BROWSE</i></button>
@@ -596,15 +605,15 @@ i, em { font-style: normal; }
 
             <div class="hr"></div>
 
-            <div class="sec"><b>游戏安装<i>INSTALL</i></b>
+            <div class="sec"><b>游戏路径<i>GAME PATH</i></b>
                 <span class="r">
                     <button id="thumbBtn" onclick="toggleThumbs()">预览图 0/0<i>PREVIEWS</i></button>
                     <button onclick="restartScan(true)">重新扫描<i>RESCAN</i></button>
                 </span>
             </div>
             <div class="scan">
-                <span>游戏目录<i>GAME DIR</i> <b id="infoGame">—</b></span>
-                <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b> · 预览图 <b id="infoShots">0</b></span>
+                <span><b id="infoGame">—</b></span>
+                <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b></span>
             </div>
 
         </div>
@@ -644,7 +653,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.3";
+var VERSION = "1.3.4";
 var INSTA = false;
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
@@ -1660,7 +1669,7 @@ function useFallback(why) {
     autoPick();
     renderList();
     updateInfo();
-    setStatus("未读到游戏目录（" + why + "）· 用内置清单，无预览图", "err");
+    setStatus("未读到游戏路径（" + why + "）· 用内置清单，无预览图", "err");
 }
 
 function updateInfo() {
@@ -1668,7 +1677,6 @@ function updateInfo() {
     $("infoGame").title = SCAN.base || "";
     $("infoPk3").innerHTML = String(SCAN.total || 0);
     $("infoMaps").innerHTML = String(countKeys(LOCAL));
-    $("infoShots").innerHTML = String(countKeys(SHOTS));
 }
 
 function autoPick() {
