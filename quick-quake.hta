@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.3"
+    version="1.4.4"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -35,8 +35,6 @@ body {
     -ms-user-select: none;
 }
 #frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid #22303f; background: #080b10; }
-/* 高级设置开着时窗口变高，但主界面不能跟着拉长（那一屏的间距全是按 548 排的），锁回原高度 */
-body.advon #frame { bottom: auto; height: 548px; }
 
 /* ================================================================
    文案口径 —— 改字之前先看这六条，全表在 docs/04-文案对照.md
@@ -383,9 +381,9 @@ i, em { font-style: normal; }
 /* ---------------------------------------------------------------- 高级设置（覆盖层） */
 #advBg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #04070a; opacity: 0; display: none; z-index: 80; }
 #advBg.on { display: block; opacity: .62; }
-/* 高度不写死：开面板时窗口会被临时拉高（见 ADV_H / openAdv），这里上下各留 20px 跟着长 */
+/* 面板高度不写死，用 top/bottom 夹住当前窗口：上让出 40px 标题栏（拖窗口和关于还要用），下留 8px，装不下就滚 */
 #adv {
-    position: absolute; left: 60px; top: 20px; width: 700px; bottom: 20px;
+    position: absolute; left: 60px; top: 40px; width: 700px; bottom: 8px;
     background: #0b1117; border: 1px solid #2b3f52; display: none; z-index: 90;
     box-shadow: 0 10px 40px rgba(0,0,0,.6);
 }
@@ -747,7 +745,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.3";
+var VERSION = "1.4.4";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -959,11 +957,7 @@ function runHelper(args) {
 }
 
 var WIN_W = 820, WIN_H = 548;
-// 高级设置比主界面高：命令行预览加 28 个 bot 名牌，548 装不下。开面板时把窗口临时拉到 ADV_H，
-// 关掉收回 WIN_H —— 主界面那些基线全是按 548 排的，不能常驻变高。
-// 680 是按面板内容算的：内容 547 + 页眉 34 + 页脚 46 + 边框 2 = 629，上下各留 20 的窗口边 → 669，
-// 取 680 富余 11px。别再凭 scrollHeight 估——内容比视口短时它等于视口，会虚高 50px
-var ADV_H = 680;
+// 窗口只有一档尺寸：高级设置不动窗口，面板自己贴满它，内容超了走自绘滑块
 var WIN_READY = false;
 
 // 窗口开局是 1×1 藏在屏幕外（见 head 里那三行），这里等助手拆完边框、摆好位置，
@@ -972,7 +966,6 @@ function bootFrame() {
     var sw = 1280, sh = 800;
     try { sw = screen.availWidth; sh = screen.availHeight; } catch (e) { }
     if (sh - 40 < WIN_H) WIN_H = sh - 40;
-    if (sh - 40 < ADV_H) ADV_H = sh - 40;
     WIN_W = 820;
     WPOS.x = Math.round((sw - WIN_W) / 2);
     WPOS.y = Math.round((sh - WIN_H) / 2);
@@ -992,7 +985,7 @@ function bootFrame() {
         clearInterval(iv);
         if (!ok) runHelper('-Title "' + WIN_TITLE + '" -Action show');
         WIN_READY = true;
-        try { window.moveTo(WPOS.x, WPOS.y); window.resizeTo(WIN_W, ADVOPEN ? ADV_H : WIN_H); } catch (e2) { }
+        try { window.moveTo(WPOS.x, WPOS.y); window.resizeTo(WIN_W, WIN_H); } catch (e2) { }
         setTimeout(sbAll, 60);
     }, 50);
 }
@@ -2591,21 +2584,8 @@ function markMissing() {
 
 // ================================================================ 高级设置（覆盖层）
 
-// 换窗口高度：屏幕装得下就不动位置，装不下往上挪，但不动 WPOS（关面板还要按原位置回去）
-function resizeWin(h) {
-    try {
-        var sh = 1032; try { sh = screen.availHeight; } catch (e) { }
-        var ty = WPOS.y;
-        if (ty + h > sh) ty = Math.max(0, sh - h);
-        window.moveTo(WPOS.x, ty);
-        window.resizeTo(WIN_W, h);
-    } catch (e) { }
-}
-
 function openAdv() {
     ADVOPEN = true;
-    document.body.className = "advon";
-    resizeWin(ADV_H);                                       // 先长高，面板才够地方
     $("advBg").className = "on";
     $("adv").className = "on";
     setTimeout(function () {
@@ -2619,11 +2599,8 @@ function openAdv() {
 
 function closeAdv() {
     ADVOPEN = false;
-    document.body.className = "";
     $("advBg").className = "";
     $("adv").className = "";
-    resizeWin(WIN_H);                                        // 收回主界面的高度
-    setTimeout(function () { sbAll(); }, 0);                 // 列表高度变了，滑块重算
 }
 
 function bgClick(ev) {
