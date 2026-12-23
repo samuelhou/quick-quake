@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.16"
+    version="1.3.17"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -68,6 +68,11 @@ body {
 #brand .q2 { color: #ff7a1a; }
 #tbsub { position: absolute; left: 44px; top: 25px; font-size: 8px; letter-spacing: 1px; font-family: "Segoe UI", Tahoma, sans-serif; color: #33475c; }
 #ver { position: absolute; left: 169px; top: 11px; font-size: 9.5px; color: #3f556b; letter-spacing: .5px; }
+/* 标题栏左侧（徽标 + 名字 + 版本 + 副标）整块是「关于」的入口 */
+#tbL { position: absolute; left: 0; top: 0; width: 238px; height: 40px; cursor: pointer; }
+#tbL:hover #brand .q1 { color: #ffffff; }
+#tbL:hover #brand .q2 { color: #ffa55e; }
+#tbL:hover #tbsub { color: #55748f; }
 
 #toast {
     position: absolute; right: 92px; top: 0; height: 40px; line-height: 40px; max-width: 330px;
@@ -494,10 +499,12 @@ i, em { font-style: normal; }
 <div id="frame">
 
     <div id="tbar" onmousedown="tbDown()">
+        <div id="tbL" onmousedown="tbHitDown()" onclick="tbHitClick()" title="关于 · About">
         <img id="logo" src="data:image/png;base64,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" alt="">
         <div id="brand"><span class="q1">QUICK</span><span class="q2">-QUAKE</span></div>
         <div id="ver">v-</div>
         <div id="tbsub">QUAKE LIVE LAUNCHER</div>
+        </div>
         <div id="toast"></div>
         <div id="winbtns">
             <button id="wbMin" onclick="winMin()" title="最小化 · Minimize"><i></i></button>
@@ -654,7 +661,6 @@ i, em { font-style: normal; }
         </div>
 
         <div class="aft">
-            <button class="ghost" id="abtBtn" onclick="openAbout()">关于<span class="en2">ABOUT</span></button>
             <button class="ghost" onclick="resetAdv()">恢复默认<span class="en2">RESET</span></button>
             <button class="pri" onclick="closeAdv()">完成<span class="en2">DONE</span></button>
         </div>
@@ -713,7 +719,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.16";
+var VERSION = "1.3.17";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -980,6 +986,22 @@ function tbMove() {
 }
 
 function tbUp() { DRAG = null; document.onmousemove = null; document.onmouseup = null; }
+
+// 标题栏热区：按下去照样能拖窗口（mousedown 冒泡给 #tbar 的 tbDown），
+// 但真拖过（位移 > 4px）就不当点击，避免拖完窗口弹出「关于」。
+var TBHIT = null;
+function tbHitDown() {
+    var e = window.event;
+    if (e) TBHIT = { x: e.screenX, y: e.screenY };
+}
+function tbHitClick() {
+    var e = window.event, moved = false;
+    if (TBHIT && e) {
+        moved = Math.abs(e.screenX - TBHIT.x) > 4 || Math.abs(e.screenY - TBHIT.y) > 4;
+    }
+    TBHIT = null;
+    if (!moved) openAbout();
+}
 
 // HTA 自己没有最小化接口，交给同一个助手发 ShowWindow(SW_MINIMIZE)
 function winMin() {
