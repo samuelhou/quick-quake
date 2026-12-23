@@ -20,7 +20,7 @@ try { window.resizeTo(1, 1); window.moveTo(-32000, -32000); } catch (eHide) { }
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.1"
+    version="1.3.2"
 />
 <style>
 * { box-sizing: border-box; }
@@ -28,10 +28,21 @@ html, body { margin: 0; padding: 0; height: 100%; background: #080b10; }
 body {
     background: #080b10; color: #c8d3e0;
     font-family: "Microsoft YaHei", "Segoe UI", Tahoma, sans-serif;
-    font-size: 12px; overflow: hidden; cursor: default;
+    font-size: 11.5px; overflow: hidden; cursor: default;
     -ms-user-select: none;
 }
 #frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid #22303f; background: #080b10; }
+
+/* ================================================================
+   字体层级 —— 全站只有这 6 级，新增文字必须挂到其中一级
+     15    display  当前地图名
+     13    title    品牌、两个主按钮、步进数字、图标字形（★ × ＞）
+     11.5  body     正文：输入框、下拉、列表名、行标题、面板标题
+     10.5  label    字段标签、段标题、chip、小按钮、开关、页脚按钮
+     9.5   meta     计数、路径、提示、状态、toast、行尾说明
+     8     en       英文小标（i / .en / .en2）：大写、1px 字距、永不斜体
+   等宽（Consolas）只给数据看：地图名、路径、计数、命令预览，字号仍取上表。
+   ================================================================ */
 
 /* ---------------------------------------------------------------- 标题栏 40 */
 #tbar {
@@ -42,12 +53,12 @@ body {
 #brand { position: absolute; left: 14px; top: 8px; font-size: 13px; letter-spacing: 2.4px; font-weight: 700; font-family: "Segoe UI", Tahoma, sans-serif; }
 #brand .q1 { color: #e8f2fa; }
 #brand .q2 { color: #ff7a1a; }
-#tbsub { position: absolute; left: 15px; top: 25px; font-size: 7px; letter-spacing: 1.8px; color: #33475c; }
-#ver { position: absolute; left: 133px; top: 11px; font-size: 9px; color: #3f556b; letter-spacing: 1px; }
+#tbsub { position: absolute; left: 15px; top: 25px; font-size: 8px; letter-spacing: 1px; font-family: "Segoe UI", Tahoma, sans-serif; color: #33475c; }
+#ver { position: absolute; left: 133px; top: 11px; font-size: 9.5px; color: #3f556b; letter-spacing: .5px; }
 
 #toast {
     position: absolute; right: 92px; top: 0; height: 40px; line-height: 40px; max-width: 330px;
-    font-size: 10px; letter-spacing: .4px; color: #7fa8c4; text-align: right;
+    font-size: 9.5px; letter-spacing: .5px; color: #7fa8c4; text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0;
 }
 #toast.on { opacity: 1; }
@@ -96,14 +107,14 @@ body {
 .fch {
     height: 22px; padding: 0 7px; margin-right: 4px;
     border: 1px solid #22303f; background: #0b1017; color: #6f8ba3;
-    font-size: 9.5px; letter-spacing: .3px; cursor: pointer;
+    font-size: 10.5px; letter-spacing: .5px; cursor: pointer;
     font-family: inherit; white-space: nowrap;
 }
-.fch i { margin-left: 4px; font-size: 7px; letter-spacing: .5px; }
+.fch i { margin-left: 4px; }
 .fch:hover { border-color: #33526e; color: #cfe0ee; }
 .fch.on { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
 .fch.on i { color: #150a02; opacity: .55; }
-#mapCount { margin-left: auto; font-size: 9.5px; color: #8fa9bf; letter-spacing: .6px; font-family: Consolas, monospace; white-space: nowrap; }
+#mapCount { margin-left: auto; font-size: 9.5px; color: #8fa9bf; letter-spacing: .5px; font-family: Consolas, monospace; white-space: nowrap; }
 #viewbtns { margin-left: 6px; display: flex; }
 .vb {
     width: 22px; height: 22px; padding: 0; border: 1px solid #22303f; background: #0b1017;
@@ -137,18 +148,18 @@ body {
 }
 .mthumb .ph {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-    text-align: center; line-height: 28px; font-size: 9px; color: #2c3f52;
+    text-align: center; line-height: 28px; font-size: 9.5px; color: #2c3f52;
     background: #0c1218; letter-spacing: .5px; font-family: "Segoe UI", Tahoma, sans-serif;
 }
 .mname {
     flex: 1; min-width: 0; font-size: 11.5px; color: #b9cbdb; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mtag { flex: none; margin-left: 6px; font-size: 8.5px; letter-spacing: .8px; color: #5f7d95; text-transform: uppercase; }
+.mtag { flex: none; margin-left: 6px; font-size: 8px; letter-spacing: 1px; color: #5f7d95; text-transform: uppercase; }
 .mtag.on { color: #4fd1ff; }
 .mstar {
     flex: none; width: 18px; text-align: center; margin-left: 2px;
-    font-size: 12px; color: #2f4356; cursor: pointer;
+    font-size: 13px; color: #2f4356; cursor: pointer;
 }
 .mstar:hover { color: #8fa9bf; }
 .mstar.on { color: #ff7a1a; }
@@ -161,11 +172,11 @@ body {
 }
 .mtile .mimg .ph {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-    text-align: center; line-height: 66px; font-size: 10px; color: #2c3f52; background: #0c1218;
+    text-align: center; line-height: 66px; font-size: 9.5px; color: #2c3f52; background: #0c1218;
 }
 .mtile.sel .mimg { border-color: #ff7a1a; }
 .mtile .mtit { display: flex; align-items: center; height: 18px; }
-.mtile .mtit b { flex: 1; min-width: 0; font-size: 10px; font-weight: 400; color: #b9cbdb; font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtile .mtit b { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 400; color: #b9cbdb; font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mtile.sel .mtit b { color: #ffb070; }
 
 .sb { width: 10px; flex: none; position: relative; background: #070b10; border-left: 1px solid #0e1620; }
@@ -187,7 +198,7 @@ body {
 }
 #mview .mv .ph {
     position: absolute; left: 0; right: 0; top: 50%; margin-top: -16px;
-    text-align: center; font-size: 10.5px; letter-spacing: 2px; color: #2c3f52;
+    text-align: center; font-size: 9.5px; letter-spacing: 1px; color: #2c3f52;
     font-family: "Segoe UI", Tahoma, sans-serif; line-height: 1.7;
 }
 #mview .mv .ph em { display: block; font-style: normal; font-size: 13px; color: #33475c; letter-spacing: 1px; }
@@ -198,7 +209,7 @@ body {
     font-size: 15px; color: #8ee2ff; font-weight: 400; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
 }
-#mvSub { margin-left: 8px; font-size: 9.5px; color: #4e637a; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#mvSub { margin-left: 8px; font-size: 9.5px; color: #4e637a; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 #favBtn {
     width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid #22303f;
     background: #0b1017; color: #3a5063; font-size: 13px; line-height: 24px; cursor: pointer;
@@ -210,12 +221,18 @@ body {
 #params { flex: none; margin-top: 6px; border-top: 1px solid #16202c; }
 .prow { padding: 8px 0 0 0; }
 .plab { display: flex; align-items: baseline; height: 14px; }
-.plab label { font-size: 10px; letter-spacing: 1px; color: #6d87a0; }
-.plab .en, .lb i, #advRow b i, #outRow label i, .fch i {
-    font-style: normal; font-weight: 400; color: #33475c; letter-spacing: 1.1px;
+.plab label { font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; }
+/* 英文小标全站只有这一套：8px / 400 / 不斜体 / 1px 字距 */
+i, em { font-style: normal; }
+.plab .en, .lb i, .sec b i, #advRow b i, #outRow label i, .fch i, #adv .ahd b i {
+    font-family: "Segoe UI", Tahoma, sans-serif; font-weight: 400;
+    font-size: 8px; letter-spacing: 1px; color: #33475c;
 }
-.plab .en { margin-left: 6px; font-size: 8px; }
-.en2 { font-style: normal; font-weight: 400; font-size: 8.5px; letter-spacing: 1.7px; margin-left: 9px; opacity: .5; }
+/* 按钮里的英文副标跟着按钮文字取色，只压一半亮度 */
+.en2 { font-size: 8px; letter-spacing: 1px; color: inherit; opacity: .5; }
+.fch i.star { font-size: 10.5px; letter-spacing: 0; opacity: .7; }
+.plab .en { margin-left: 6px; }
+.en2 { margin-left: 9px; opacity: .55; }
 .plab .rt { margin-left: auto; font-size: 9.5px; color: #4e637a; letter-spacing: .5px; }
 .pctl { display: flex; margin-top: 4px; height: 30px; }
 .prow2 { display: flex; padding-top: 8px; }
@@ -251,7 +268,7 @@ body {
 .dd.open .ddList { display: block; }
 .ddi {
     float: left; width: 50%; height: 26px; line-height: 26px; padding: 0 8px;
-    font-size: 10.5px; color: #a8bccd; cursor: pointer;
+    font-size: 11.5px; color: #a8bccd; cursor: pointer;
     border-left: 2px solid transparent;
     white-space: nowrap; overflow: hidden;
 }
@@ -262,12 +279,12 @@ body {
 .tg {
     flex: none; margin-left: 8px; width: 108px; height: 30px; line-height: 28px; padding: 0 9px;
     border: 1px solid #22303f; background: #0b1017; color: #6f8ba3;
-    font-size: 9.5px; letter-spacing: 1px; cursor: pointer; white-space: nowrap; overflow: hidden;
+    font-size: 10.5px; letter-spacing: .8px; cursor: pointer; white-space: nowrap; overflow: hidden;
 }
 .tg .bx {
     display: inline-block; width: 11px; height: 11px; margin-right: 6px;
     border: 1px solid #2b3f52; background: #0a1017; vertical-align: -1px;
-    font-size: 9px; line-height: 10px; text-align: center; color: #0b1017;
+    font-size: 9.5px; line-height: 10px; text-align: center; color: #0b1017;
     font-style: normal;
 }
 .tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
@@ -284,7 +301,7 @@ body {
 }
 .step input:focus { border-color: #2b8fc4; }
 .step button {
-    width: 28px; flex: none; height: 30px; padding: 0; font-size: 14px; letter-spacing: 0;
+    width: 28px; flex: none; height: 30px; padding: 0; font-size: 15px; letter-spacing: 0;
     border: 1px solid #22303f; background: #0b1017; color: #8fa9bf; cursor: pointer;
 }
 .step button:hover { background: #16202c; color: #cfe0ee; border-color: #33526e; }
@@ -296,7 +313,7 @@ body {
 .chip {
     flex: 1; height: 30px; padding: 0; margin-right: 4px;
     border: 1px solid #22303f; background: #0b1017; color: #5b7590;
-    font-size: 11px; cursor: pointer;
+    font-size: 11.5px; cursor: pointer;
 }
 .chip:last-child { margin-right: 0; }
 .chip:hover { border-color: #33526e; color: #cfe0ee; }
@@ -308,15 +325,15 @@ body {
     border-top: 1px solid #16202c; cursor: pointer; padding: 0 2px;
 }
 #advRow .ic { width: 11px; height: 1px; flex: none; margin-right: 9px; background: #4e637a; box-shadow: 0 4px 0 #4e637a, 0 8px 0 #4e637a; }
-#advRow b { font-size: 11px; font-weight: 400; color: #8fa9bf; letter-spacing: .5px; }
-#advRow b i { margin-left: 6px; font-size: 8px; }
+#advRow b { font-size: 11.5px; font-weight: 400; color: #8fa9bf; letter-spacing: .5px; }
+#advRow b i { margin-left: 6px; }
 #advRow:hover b { color: #cfe0ee; }
 #advRow .rt { margin-left: auto; font-size: 9.5px; color: #3e556c; letter-spacing: .5px; }
-#advRow .car { margin-left: 6px; color: #4b6d88; font-size: 12px; }
+#advRow .car { margin-left: 6px; color: #4b6d88; font-size: 13px; }
 
 #outRow { height: 22px; flex: none; margin-top: 6px; display: flex; align-items: center; padding: 0 2px; }
-#outRow label { font-size: 10px; color: #3e556c; letter-spacing: .8px; flex: none; }
-#outRow label i { margin-left: 6px; font-size: 8px; }
+#outRow label { font-size: 10.5px; color: #3e556c; letter-spacing: .5px; flex: none; }
+#outRow label i { margin-left: 6px; }
 #outPath {
     margin-left: auto; font-size: 9.5px; color: #6f93ad; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0;
@@ -325,13 +342,13 @@ body {
 
 #acts { height: 46px; flex: none; display: flex; margin-top: 8px; }
 #acts button { height: 46px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-#acts button b { font-size: 12.5px; font-weight: 700; letter-spacing: 2px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+#acts button b { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
 .btn-primary { flex: 1; background: #ff7a1a; border: 1px solid #ff9038; color: #150a02; }
 .btn-primary b { color: #150a02; }
 .btn-primary:hover { background: #ff9038; }
 .btn-primary:active { background: #e8690d; }
 .btn-ghost { width: 132px; margin-left: 8px; background: #0c1a24; border: 1px solid #2b8fc4; color: #4fd1ff; }
-.btn-ghost b { color: #7de0ff; letter-spacing: 1.4px; font-size: 11.5px; }
+.btn-ghost b { color: #7de0ff; }
 .btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
 .btn-ghost:active { background: #091620; }
 .tri { display: block; width: 0; height: 0; margin-right: 7px; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid #4fd1ff; }
@@ -350,12 +367,12 @@ body {
     background: #111823; border-bottom: 1px solid #1b2635; position: relative;
 }
 #adv .ahd:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4; }
-#adv .ahd b { font-size: 11px; letter-spacing: 1.6px; color: #cfe0ee; font-weight: 600; }
-#adv .ahd b i { margin-left: 7px; font-size: 8px; font-style: normal; font-weight: 400; color: #3e556c; letter-spacing: 1.4px; }
-#adv .ahd .rt { margin-left: auto; font-size: 9px; color: #33475c; letter-spacing: 1px; }
+#adv .ahd b { font-size: 11.5px; letter-spacing: 1.5px; color: #cfe0ee; font-weight: 600; }
+#adv .ahd b i { margin-left: 7px; color: #3e556c; }
+#adv .ahd .rt { margin-left: auto; font-size: 9.5px; color: #33475c; letter-spacing: .5px; }
 #adv .ahd .x {
     width: 34px; height: 34px; margin-left: 10px; padding: 0; border: none; background: transparent;
-    color: #5d7d99; font-size: 14px; cursor: pointer; line-height: 34px; text-align: center;
+    color: #5d7d99; font-size: 13px; cursor: pointer; line-height: 34px; text-align: center;
 }
 #adv .ahd .x:hover { background: #7b2418; color: #ffd8cf; }
 #advScroll { flex: 1; min-height: 0; overflow: hidden; padding: 14px; }
@@ -365,11 +382,11 @@ body {
 }
 #adv .aft .ghost { margin-right: auto; height: 28px; padding: 0 14px; border: 1px solid #26384a; background: #101820; color: #8fa9bf; font-size: 10.5px; cursor: pointer; }
 #adv .aft .ghost:hover { border-color: #33526e; color: #cfe0ee; }
-#adv .aft .pri { height: 28px; padding: 0 22px; border: 1px solid #ff9038; background: #ff7a1a; color: #150a02; font-size: 11px; font-weight: 700; letter-spacing: 1px; cursor: pointer; }
+#adv .aft .pri { height: 28px; padding: 0 22px; border: 1px solid #ff9038; background: #ff7a1a; color: #150a02; font-size: 11.5px; font-weight: 700; letter-spacing: 1px; cursor: pointer; }
 #adv .aft .pri:hover { background: #ff9038; }
 
-.lb { display: block; height: 12px; font-size: 9.5px; letter-spacing: 1px; color: #6d87a0; margin-bottom: 6px; }
-.lb i { margin-left: 5px; font-size: 8px; }
+.lb { display: block; height: 12px; font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; margin-bottom: 6px; }
+.lb i { margin-left: 5px; }
 #adv input[type=text] {
     width: 100%; height: 28px; background: #080c11; color: #cfe0ee; border: 1px solid #22303f;
     padding: 0 9px; font-size: 11.5px; font-family: inherit; outline: none;
@@ -385,7 +402,7 @@ body {
 .g2 { display: flex; }
 .g2 .c1 { width: 300px; flex: none; }
 .g2 .c2 { flex: 1; min-width: 0; margin-left: 14px; }
-.sub { margin-top: 6px; height: 12px; font-size: 9px; color: #3e556c; font-family: Consolas, monospace; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { margin-top: 6px; height: 12px; font-size: 9.5px; color: #3e556c; font-family: Consolas, monospace; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub.hint { font-family: inherit; }
 .co { margin-top: 12px; }
 .inline { display: flex; }
@@ -397,12 +414,12 @@ body {
 .inline button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
 .hr { height: 1px; background: #16202c; margin: 14px -14px; }
 .sec { display: flex; align-items: center; height: 22px; margin-bottom: 8px; }
-.sec b { font-size: 9.5px; letter-spacing: 1.2px; color: #6d87a0; font-weight: 600; }
-.sec b i { margin-left: 6px; font-size: 8px; }
+.sec b { font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; font-weight: 600; }
+.sec b i { margin-left: 6px; }
 .sec .r { margin-left: auto; display: flex; }
 .sec button {
     height: 22px; margin-left: 6px; padding: 0 9px; cursor: pointer;
-    border: 1px solid #26384a; background: #101820; color: #8fa9bf; font-size: 9.5px; letter-spacing: .5px;
+    border: 1px solid #26384a; background: #101820; color: #8fa9bf; font-size: 10.5px; letter-spacing: .5px;
 }
 .sec button:hover { border-color: #33526e; color: #cfe0ee; }
 .sec button.on { border-color: #ff7a1a; color: #ffb070; background: #170f06; }
@@ -410,7 +427,7 @@ body {
 #pvWrap { display: flex; height: 104px; background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a; }
 #preview {
     flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 7px 9px;
-    font-family: Consolas, "Courier New", monospace; font-size: 10px; line-height: 1.65;
+    font-family: Consolas, "Courier New", monospace; font-size: 10.5px; line-height: 1.6;
     color: #93a8bd; word-break: break-all; white-space: pre-wrap;
 }
 #preview .k { color: #4e637a; }
@@ -450,7 +467,7 @@ body {
             <div id="chips">
                 <button class="fch on" id="f_mode" onclick="setFilter('mode')">模式<i>MODE</i></button>
                 <button class="fch" id="f_all" onclick="setFilter('all')">全部<i>ALL</i></button>
-                <button class="fch" id="f_fav" onclick="setFilter('fav')">收藏<i>&#9734;</i></button>
+                <button class="fch" id="f_fav" onclick="setFilter('fav')">收藏<i class="star">&#9734;</i></button>
                 <span id="mapCount"></span>
                 <span id="viewbtns">
                     <button id="vbList" class="vb on" onclick="setView('list')" title="列表 / List"><i></i></button>
@@ -615,7 +632,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.1";
+var VERSION = "1.3.2";
 var INSTA = false;
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
