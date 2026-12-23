@@ -14,7 +14,7 @@
     minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.2.6"
+    version="1.2.7"
 />
 <style>
 * { box-sizing: border-box; }
@@ -100,6 +100,50 @@ select, input[type=text], input[type=number] {
 }
 select:focus, input[type=text]:focus, input[type=number]:focus { border-color: #2b8fc4; background: #0a1017; }
 select:disabled, input:disabled { color: #46566a; }
+
+/* 滚动条：文档模式 11 里 scrollbar-*-color 已经不生效，只能自己画一条 */
+#listwrap { flex: 1; display: flex; min-height: 0; }
+.sb { width: 10px; flex: none; position: relative; background: #070b10; border-top: 1px solid #16202c; border-left: 1px solid #0e1620; }
+.sb.off { display: none; }
+.sbT { position: absolute; left: 1px; right: 1px; top: 0; height: 40px; background: #1c2a38; border: 1px solid #2a3d51; }
+.sbT:hover { background: #274056; border-color: #3a5c7b; }
+
+/* 模式下拉：自绘，避开 Windows 原生弹层 */
+.dd { position: relative; }
+.ddBox {
+    height: 26px; line-height: 24px; padding: 0 27px 0 7px;
+    background: #080c11; color: #cfe0ee; border: 1px solid #22303f;
+    font-size: 12px; cursor: pointer; position: relative;
+    white-space: nowrap; overflow: hidden;
+}
+.ddBox span { display: block; overflow: hidden; white-space: nowrap; }
+.ddBox:hover { border-color: #33526e; background: #0a1017; }
+.dd.open .ddBox { border-color: #2b8fc4; background: #0a1017; }
+.ddBox i {
+    position: absolute; right: 0; top: 0; width: 23px; height: 24px;
+    border-left: 1px solid #1a2634; background: #0b131b;
+    font-style: normal; font-size: 9px; line-height: 24px; text-align: center; color: #7fa6c4;
+}
+.ddBox i:before {
+    content: ""; display: block; width: 0; height: 0; margin: 9px auto 0 auto;
+    border-left: 4px solid transparent; border-right: 4px solid transparent;
+    border-top: 5px solid #6f93ad;
+}
+.dd.open .ddBox i { border-left-color: #2b4a63; background: #12100a; }
+.dd.open .ddBox i:before { border-top-color: #ff9d5c; }
+.ddList {
+    display: none; position: absolute; left: 0; right: 0; top: 27px; z-index: 60;
+    max-height: 340px; overflow-y: auto;
+    background: #070b10; border: 1px solid #22303f; border-top: none;
+}
+.dd.open .ddList { display: block; }
+.ddi {
+    padding: 5px 9px 5px 8px; font-size: 12px; color: #a8bccd; cursor: pointer;
+    border-left: 2px solid transparent;
+    white-space: nowrap; overflow: hidden;
+}
+.ddi:hover { background: #101923; color: #dfeaf4; }
+.ddi.on { background: #10222e; border-left-color: #ff7a1a; color: #ffb070; }
 
 /* 数量：减 / 值 / 加 */
 .step { display: flex; }
@@ -268,7 +312,7 @@ button.btn-ghost:active { background: #091620; }
 #c2 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; min-height: 0; }
 #searchbox { padding: 0 11px 9px 11px; }
 #maplist {
-    flex: 1; overflow-y: auto; overflow-x: hidden; position: relative;
+    flex: 1; overflow: hidden; position: relative; min-width: 0;
     border-top: 1px solid #16202c;
     background: #0a0e14;
 }
@@ -329,7 +373,11 @@ button.btn-ghost:active { background: #091620; }
         <div class="card">
             <h2>MODE <em>模式</em></h2>
             <div class="fld">
-                <select id="mode" onchange="onModeChange()"></select>
+                <div class="dd" id="dd">
+                    <input type="hidden" id="mode" value="0">
+                    <div class="ddBox" id="ddBox" onclick="ddToggle()"><span id="ddText">-</span><i></i></div>
+                    <div class="ddList" id="ddList"></div>
+                </div>
             </div>
             <div class="fld">
                 <label class="tg" id="instaLbl" onclick="toggleInsta()"><i class="bx" id="instaBx"></i>INSTAGIB <em>Rail + Gauntlet</em></label>
@@ -365,7 +413,10 @@ button.btn-ghost:active { background: #091620; }
             <div id="searchbox">
                 <input type="text" id="mapq" placeholder="filter maps / 输入即筛" onkeyup="onFilter(event)" oninput="renderList()">
             </div>
-            <div id="maplist"></div>
+            <div id="listwrap">
+                <div id="maplist" onmousewheel="return listWheel()"></div>
+                <div class="sb off" id="mlSb" onclick="return sbPage()"><div class="sbT" id="mlT" onmousewheel="return listWheel()" onmousedown="return sbDown()"></div></div>
+            </div>
         </div>
     </div>
 
@@ -465,7 +516,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.2.6";
+var VERSION = "1.2.7";
 var INSTA = false;
 var ALLMAPS = true;
 var APPID = "282440";
@@ -585,14 +636,11 @@ function init() {
         window.resizeTo(1240, hh);
     } catch (e) { }
 
-    var sel = $("mode");
-    for (var i = 0; i < MODES.length; i++) {
-        var o = document.createElement("option");
-        o.text = MODES[i].en + " · " + MODES[i].zh;
-        o.value = String(i);
-        sel.add(o);
-    }
-    sel.value = "0";
+    buildModeList();
+    document.onclick = function () {
+        var e = window.event ? window.event.srcElement : null;
+        if (!e || !inDd(e)) ddClose();
+    };
 
     $("ver").innerHTML = "v" + VERSION;
     $("steamPath").value = guessSteam();
@@ -685,9 +733,47 @@ function htaDir() {
 function getModeIndex() { return parseInt($("mode").value, 10) || 0; }
 function getMode() { return MODES[getModeIndex()]; }
 
+function buildModeList() {
+    var h = [];
+    for (var i = 0; i < MODES.length; i++) {
+        h.push('<div class="ddi" onclick="ddPick(' + i + ')">' + MODES[i].en + " · " + MODES[i].zh + "</div>");
+    }
+    $("ddList").innerHTML = h.join("");
+    $("mode").value = "0";
+    syncModeText();
+}
+
+function syncModeText() {
+    var i = getModeIndex(), m = MODES[i];
+    if (!m) { m = MODES[0]; i = 0; }
+    $("ddText").innerHTML = m.en + " · " + m.zh;
+    var n = $("ddList").childNodes;
+    for (var k = 0; k < n.length; k++) {
+        if (n[k].className) n[k].className = (k === i) ? "ddi on" : "ddi";
+    }
+}
+
+function inDd(el) {
+    while (el && el.id !== "dd") { el = el.parentNode; }
+    return !!el;
+}
+
+function ddToggle() {
+    $("dd").className = ($("dd").className.indexOf("open") >= 0) ? "dd" : "dd open";
+}
+
+function ddClose() { $("dd").className = "dd"; }
+
+function ddPick(i) {
+    $("mode").value = String(i);
+    ddClose();
+    onModeChange();
+}
+
 function onModeChange() {
     var m = getMode();
     var bn = $("bots");
+    syncModeText();
 
     if (m.race) {
         // 竞速至少 1 个 bot：单人开不了计时
@@ -1419,6 +1505,67 @@ function renderList() {
 
     markSelected();
     paintCached();
+    mlUpdate();
+}
+
+// ---------------------------------------------------------------- 自绘滚动条
+// 文档模式 11 里原生滚动条只能是系统样式，所以列表用 overflow:hidden + 自己画的一条。
+
+var SB = { drag: null };
+
+function mlUpdate() {
+    var el = $("maplist"), bar = $("mlSb"), th = $("mlT");
+    if (!el || !bar) return;
+    var vh = el.clientHeight, ch = el.scrollHeight;
+    if (!vh || ch <= vh + 2) { bar.className = "sb off"; return; }
+    bar.className = "sb";
+    var h = Math.max(26, Math.round(vh * vh / ch));
+    var max = ch - vh, top = Math.round((el.scrollTop / max) * (vh - h));
+    if (top < 0) top = 0;
+    th.style.height = h + "px";
+    th.style.top = top + "px";
+}
+
+function listWheel() {
+    var e = window.event, el = $("maplist");
+    if (e && e.wheelDelta) el.scrollTop -= (e.wheelDelta > 0 ? 1 : -1) * 84;
+    mlUpdate();
+    return false;
+}
+
+function sbDown() {
+    var e = window.event;
+    SB.drag = { y: e.clientY, top: $("maplist").scrollTop };
+    document.onmousemove = sbMove;
+    document.onmouseup = sbUp;
+    return false;
+}
+
+function sbMove() {
+    if (!SB.drag) return true;
+    var e = window.event, el = $("maplist");
+    var vh = el.clientHeight, ch = el.scrollHeight;
+    var span = vh - Math.max(26, Math.round(vh * vh / ch));
+    if (span <= 0) return true;
+    el.scrollTop = SB.drag.top + (e.clientY - SB.drag.y) * ((ch - vh) / span);
+    mlUpdate();
+    return false;
+}
+
+function sbUp() { SB.drag = null; document.onmousemove = null; document.onmouseup = null; }
+
+function sbPage() {
+    var e = window.event, el = $("maplist"), bar = $("mlSb");
+    var vh = el.clientHeight, ch = el.scrollHeight;
+    if (ch <= vh) return true;
+    var top = bar.offsetTop;
+    try { top = bar.getBoundingClientRect().top; } catch (x) { }
+    var y = e.clientY - top;
+    var th = Math.max(26, Math.round(vh * vh / ch));
+    var cur = Math.round((el.scrollTop / (ch - vh)) * (vh - th));
+    el.scrollTop += (y < cur ? -1 : 1) * vh * 0.9;
+    mlUpdate();
+    return false;
 }
 
 function rowHtml(name, idx) {
@@ -2051,3 +2198,4 @@ function copyFull() {
 </script>
 </body>
 </html>
+
