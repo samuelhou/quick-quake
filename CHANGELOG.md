@@ -1,5 +1,27 @@
 # 变更记录
 
+## 1.4.7 — 滚动条拖完松手会跳
+
+地图列表和高级设置的滑块，拖到哪松手就跳到别处。
+
+根因不在拖动换算，在松手后的那次 `click`：`mousedown` 落在滑块上（`sbDown`），`mouseup` 也在滑块上，浏览器照规矩补一个 `click`，它冒泡到轨道（`#mlSb` / `#advSb`）触发 `sbPage()` —— 那就是「点空白翻一屏」，于是松手瞬间 `scrollTop` 被推 0.9 屏。拖动本身是对的，被这段补发的翻页毁掉了。
+
+- `SB` 加 `thumbHit`：`sbDown()` 里置位，`sbPage()` 开头见到就清掉并 `return false`。点滑块不动、拖完松手，两种都不再翻页。
+- 顺手把位移换算抽成 `dragScroll(base, dy, vh, ch)`，并把 `base + dy*比例` 夹在 `[0, ch-vh]`：原来指针甩出轨道外再拖回来，滑块会落后一截（`scrollTop` 被浏览器夹住了，但 `SB.drag.top` 没变，位移一直按原始起点累加）。
+
+**实测**（注入探针）：
+
+```
+map vh=406 ch=5960 thumb=28 span=378  每像素内容=14.69
+  dragScroll(1000,+100)  = 2469   期望 ~2469
+  dragScroll(1000,+99999)= 5554   上限 = 5554
+  dragScroll(1000,-99999)= 0      下限 = 0
+  base 5000 甩到底再拖回 = 0      （夹取按原始 base 算，不累积漂移）
+adv vh=418 ch=547 span=99
+  dragScroll(0,+10)=13   (+20)=26   (+999)=129  上限=129
+拖完的 click: ret=false  1000->1000  thumbHit=false
+```
+
 ## 1.4.6 — 命令行框吞滚轮
 
 `sbWheel()` 无论容器能不能滚，一律 `cancelBubble = true` + `return false`。光标扫过命令行框（默认 3 bot 时它根本不溢出），滚轮就被吃掉，高级设置整页不动。
@@ -67,6 +89,7 @@ map:          vh=406 ch=5960              sbTake(map,down)=true
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.4.7 | 修滚动条拖完松手跳位：`mouseup` 后补发的 `click` 被当成点轨道翻页，加 `SB.thumbHit` 吞掉；拖动位移改 `dragScroll()` 并夹在 `[0, ch-vh]` |
 | 1.4.6 | 修命令行框吞滚轮：`sbTake()` 判「没得滚 / 已到边」就把 `mousewheel` 让给外层，不再无条件 `cancelBubble` |
 | 1.4.5 | 命令行框加高 18px 吃掉 `#lenWarn` 的常驻占位，框到分隔线回到跟其他区块一致的 14px；提示行改 `:empty` 塌陷 |
 | 1.4.4 | 高级设置不再借窗口高度：窗口恒定 820×548，面板 `top:40 / bottom:8` 贴满、超出走自绘滑块；拆掉 `ADV_H`、`resizeWin()`、`body.advon` 整套 |

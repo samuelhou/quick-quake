@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.6"
+    version="1.4.7"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -747,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.6";
+var VERSION = "1.4.7";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -1978,7 +1978,7 @@ function renderList() {
 // ---------------------------------------------------------------- 自绘滚动条
 // 文档模式 11 里原生滚动条只能是系统样式，所以凡是会滚的地方都用 overflow:hidden + 自己画一条。
 
-var SB = { drag: null };
+var SB = { drag: null, thumbHit: false };
 var SBS = [
     { k: "map", host: "maplist", bar: "mlSb", thumb: "mlT" },
     { k: "pv", host: "preview", bar: "pvSb", thumb: "pvT" },
@@ -2035,18 +2035,29 @@ function sbDown(k) {
     var e = window.event, o = sbGet(k);
     if (!o) return true;
     SB.drag = { k: k, y: e.clientY, top: $(o.host).scrollTop };
+    // 从滑块上按下去：收尾时 IE 还会往轨道上补一个 click，不能再当「点空白翻页」
+    SB.thumbHit = true;
     document.onmousemove = sbMove;
     document.onmouseup = sbUp;
     return false;
+}
+
+// 拖动位移换算成 scrollTop：span 是滑块能走的像素，比例 (ch-vh)/span 就是每像素拖多少内容。
+// 指针甩出轨道再拖回来不能让滑块落后一截，所以先把位移夹在 [0, ch-vh] 里再算
+function dragScroll(base, dy, vh, ch) {
+    var span = vh - Math.max(26, Math.round(vh * vh / ch));
+    if (span <= 0) return base;
+    var d = dy * ((ch - vh) / span), max = ch - vh;
+    if (base + d < 0) d = -base;
+    if (base + d > max) d = max - base;
+    return Math.round(base + d);
 }
 
 function sbMove() {
     if (!SB.drag) return true;
     var e = window.event, k = SB.drag.k, o = sbGet(k), el = $(o.host);
     var vh = el.clientHeight, ch = el.scrollHeight;
-    var span = vh - Math.max(26, Math.round(vh * vh / ch));
-    if (span <= 0) return true;
-    el.scrollTop = SB.drag.top + (e.clientY - SB.drag.y) * ((ch - vh) / span);
+    el.scrollTop = dragScroll(SB.drag.top, e.clientY - SB.drag.y, vh, ch);
     sbSync(k);
     return false;
 }
@@ -2054,8 +2065,11 @@ function sbMove() {
 function sbUp() { SB.drag = null; document.onmousemove = null; document.onmouseup = null; }
 
 function sbPage(k) {
-    var e = window.event, o = sbGet(k);
+    var o = sbGet(k);
     if (!o) return true;
+    // 这一下 click 是拖滑块松手带出来的，吞掉：不然松手立刻跳 0.9 屏，落点全乱
+    if (SB.thumbHit) { SB.thumbHit = false; return false; }
+    var e = window.event;
     var el = $(o.host), bar = $(o.bar);
     var vh = el.clientHeight, ch = el.scrollHeight;
     if (ch <= vh) return true;
