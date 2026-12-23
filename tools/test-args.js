@@ -30,7 +30,7 @@ const eq = (cond, msg) => { if (!cond) { console.log('  FAIL ' + msg); fail++; }
 const NEED = {
   def: ['dmflags 0', 'timelimit 0', 'fraglimit 30', 'g_loadout 1', 'g_instagib 0',
         'g_spawnItemWeapons 1', 'g_enableMachinegun 1', 'g_infiniteAmmo 0', 'g_vampiricDamage 0'],
-  lg: ['g_instagib 0', 'g_startingWeapons 33', 'g_spawnItemWeapons 0', 'g_enableMachinegun 0',
+  lg: ['g_startingWeapons 33', 'g_spawnItemWeapons 0', 'g_enableMachinegun 0',
        'g_infiniteAmmo 1', 'g_vampiricDamage 1', 'g_allWeapons 0', 'g_loadout 0',
        'dmflags 0', 'timelimit 0', 'fraglimit 30'],
   insta: ['g_dropCmds 0', 'g_spawnArmor 0', 'dmflags 28', 'g_instagib 1', 'g_startingWeapons 65',
@@ -41,13 +41,17 @@ const NEED = {
 // default 故意不碰这两个：它们是 CA / TDM 工厂布景的一部分；LG 不该带 instagib 专用项
 const FORBID = {
   def: ['g_startingWeapons', 'g_allWeapons'],
-  lg: ['g_dropCmds', 'g_spawnArmor', 'g_allowKill', 'g_overtime'],
+  lg: ['g_dropCmds', 'g_spawnArmor', 'g_allowKill', 'g_overtime', 'g_instagib'],
   insta: [],
 };
 // 用来验「前后各一遍」的标志 cvar
-const MARK = { def: 'g_instagib', lg: 'g_instagib', insta: 'g_instagib' };
+const MARK = { def: 'g_instagib', lg: 'g_spawnItemWeapons', insta: 'g_instagib' };
+// 地图物品总闸：七个开关，LG 全清，且只写在 +map 之前（写两遍会撞 1023）
+const ITEM_CVARS = ['g_spawnItemArmor', 'g_spawnItemHealth', 'g_spawnItemAmmo',
+                    'g_spawnItemPowerup', 'g_spawnItemHoldable', 'g_spawnItemRune'];
 // +map 之前只允许出现「载图即刻生效」的那几条，其余一律留到 +map 之后（控 .lnk 长度）
-const PRE_OK = new Set(['g_instagib', 'g_spawnItemWeapons', 'g_spawnArmor', 'g_startingWeapons', 'g_loadout']);
+const PRE_OK = new Set(['g_instagib', 'g_spawnItemWeapons', 'g_spawnArmor', 'g_startingWeapons', 'g_loadout',
+  'g_spawnItemArmor', 'g_spawnItemHealth', 'g_spawnItemAmmo', 'g_spawnItemPowerup', 'g_spawnItemHoldable', 'g_spawnItemRune']);
 const VARIANTS = ['def', 'lg', 'insta'];
 
 console.log(`模式 ${MODES.length}: ${MODES.map(m => m.id).join(' ')}`);
@@ -97,7 +101,11 @@ for (const mode of MODES) {
     const preKeys = [...pre.matchAll(/\+set (\w+)/g)].map(m => m[1]).filter(k => !k.startsWith('bot_') && k !== 'com_introPlayed' && k !== 'sv_maxclients' && k !== 'g_doWarmup' && k !== 'sv_warmupReadyPercentage' && k !== 'g_warmup' && k !== 'g_freeze' && k !== 'g_gametype');
     const preBad = preKeys.filter(k => !PRE_OK.has(k));
     eq(preBad.length === 0, `${tag} +map 前混进了非载图项: ${preBad.join(',')}`);
-    eq(preKeys.includes('g_instagib') || variant === 'def', `${tag} +map 前应带 g_instagib`);
+    eq(preKeys.includes('g_instagib') || variant !== 'insta', `${tag} +map 前应带 g_instagib`);
+    // 物品总闸：LG 必须在 +map 之前关掉全部六个，别的变体一条都不许出现
+    const missItem = ITEM_CVARS.filter(k => !pre.includes('+set ' + k + ' 0'));
+    if (variant === 'lg') eq(missItem.length === 0, `${tag} 物品总闸缺: ${missItem.join(',')}`);
+    else eq(preKeys.every(k => ITEM_CVARS.indexOf(k) < 0), `${tag} 不该关物品总闸`);
     const key = MARK[variant];
     eq((byKey[key] || []).length === 2, `${tag} ${key} 应前后各一次，实际 ${(byKey[key] || []).length}`);
 

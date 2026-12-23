@@ -2,7 +2,7 @@
 
 单文件 Windows 工具（`.hta`，双击即开、无需安装）：选模式、选地图、定 bot 数量与难度，然后**生成快捷方式**或**立即启动**。以后双击那个快捷方式，Steam 直接把游戏拉进预设地图和模式，bot 已经在里面等着。
 
-当前版本 **1.3.14** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
+当前版本 **1.3.15** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
 
 ![界面](docs/images/ui.png)
 
@@ -39,7 +39,7 @@ Quake Live 用 idTech 的控制台语法，带 `+` 前缀的命令按顺序执�
 
 工具只做一件事：把界面上的选择拼成这一条命令行，写进 `.lnk` 的 `Arguments` 字段，或者直接 `Run` 出去。
 
-玩法参数（`dmflags`、`g_instagib`、`g_loadout` 那一套）夹着 `+map` 写两遍：`+map` 之前只写载图那一刻就生效的五条（`g_instagib` / `g_spawnItemWeapons` / `g_spawnArmor` / `g_startingWeapons` / `g_loadout`），`+map` 之后再把整块写一遍。`+map <图> <模式>` 会套用该模式的工厂块，而工厂的优先级比命令行里更早的 `+set` 高（`tdm` 的工厂就带着 `g_loadout 1`，会把 instagib 的 `g_loadout 0` 盖掉——bot 于是按选枪套件起手）。实测与机制见 `docs/03` 的「工厂块」一节。
+玩法参数（`dmflags`、`g_instagib`、`g_loadout` 那一套）夹着 `+map` 写两遍：`+map` 之前只写载图那一刻就生效的那几条（`g_instagib` / `g_spawnItemWeapons` / `g_spawnArmor` / `g_startingWeapons` / `g_loadout`，LG 另加六条物品总闸），`+map` 之后再把整块写一遍。`+map <图> <模式>` 会套用该模式的工厂块，而工厂的优先级比命令行里更早的 `+set` 高（`tdm` 的工厂就带着 `g_loadout 1`，会把 instagib 的 `g_loadout 0` 盖掉——bot 于是按选枪套件起手）。实测与机制见 `docs/03` 的「工厂块」一节。
 
 末尾那组 `+wait … +team …` 是让玩家自动落地用的：`+map` 一执行就返回，客户端这时还没连上，`team` 发早了是空转，人会停在 `JOIN MATCH` 那一屏。`wait` 按帧计，延后到连上再入队；写两段是为了覆盖冷启动。组队模式下这里填人少的那一队，非组队填 `F`。
 
@@ -76,7 +76,7 @@ Quake Live 用 idTech 的控制台语法，带 `+` 前缀的命令按顺序执�
 | 预览 | 16:9，`background-size:cover` 裁切，取 pk3 里的 `levelshots`；TGA/DDS 留占位块 |
 | 名称行 | 地图名 + 母模式 + 收藏按钮，与列表里的星标双向同步 |
 | 游戏模式 | 12 个模式的下拉是自绘的（原生 `select` 弹层是 Windows 白底，改不动），双列 6 行；右端是这一局的分队/机制提示 |
-| 变体 | 模式行右侧三段 chip：`DEFAULT`（照模式原样）/ `LG DUEL`（只留闪电枪、无限弹药、100% 吸血）/ `INSTAGIB`（Rail + Gauntlet，一枪死）。右上角一行注释随选择切换，组队模式下同样生效 |
+| 变体 | 模式行右侧三段 chip：`DEFAULT`（照模式原样）/ `LG DUEL`（只留闪电枪、无限弹药、100% 吸血，地图不刷任何物品）/ `INSTAGIB`（Rail + Gauntlet，一枪死）。右上角一行注释随选择切换，组队模式下同样生效 |
 | Bot 数量 / 难度 | 步进器 0–15 与 5 格官方难度；决斗锁 1，竞速不锁（0 个 = 准备阶段单人计时） |
 | 高级设置 | 右端显示 `默认 · DEFAULT` 或 `已改 n 项 · CHANGED`，点开是覆盖层 |
 | 快捷方式 | 只显示相对路径 `.\QL FFA aerowalk.lnk` |

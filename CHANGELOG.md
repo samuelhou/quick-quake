@@ -2,10 +2,11 @@
 
 ## 版本索引
 
-单日开发，`1.0.0` → `1.3.14` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
+单日开发，`1.0.0` → `1.3.15` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.3.15 | `LG DUEL` 补全地图物品总闸：`g_spawnItemWeapons` 之外还有甲/血/弹药/Quad/可持/符文六个独立开关，一并关 0；只写 `+map` 之前那遍，最坏 Arguments 983 |
 | 1.3.14 | 第三个变体 `LG DUEL`：`INSTAGIB` 开关改成 `DEFAULT / LG DUEL / INSTAGIB` 三段 chip，玩法块按变体各写全套；`+map` 前只写载图相关的五条，把最坏 `Arguments` 从 1167 压回 968 |
 | 1.3.13 | 显形改成「分层窗口 alpha=1 隐身显示 → `GetUpdateRect` 等 IE 画完 → 拉满 255」，1.3.12 的「屏幕外逼绘制」被证伪；无白帧、无渐显 |
 | 1.3.12 | 显形改成「屏幕外定尺寸 + RedrawWindow 逼绘制后搬进视野」，去掉 1.3.11 那套分层淡入；关于第二段去掉「工具」少一次换行 |
@@ -23,6 +24,16 @@
 | 1.3.0 | 按结构稿重做界面：820×548 两栏 + 40px 自绘标题栏 |
 
 骨架期：1.2.x 自绘下拉与滚动条、预览图抽取与缓存、渐进加载；1.1.x 扫描提速、无边框窗口；1.0.0 首个可用版本。
+
+## 1.3.15 — 2026-12-23
+
+**`LG DUEL` 只关了武器，甲和血还在地上**
+
+- 起因：`g_spawnItemWeapons 0` 只管**地图武器实体**。引擎把"刷不刷物品"拆成七个独立开关，默认全是 1：`g_spawnItemWeapons` / `g_spawnItemArmor` / `g_spawnItemHealth` / `g_spawnItemAmmo` / `g_spawnItemPowerup` / `g_spawnItemHoldable` / `g_spawnItemRune`（[euere.eu/ql](https://euere.eu/ql/)、[quakefour.net 控制台手册](http://www.quakefour.net/ql/console_guide.htm) 均可查）。1.3.14 只关了第一个，于是 LG DUEL 进图后地上没枪，但甲、血包、弹药、Quad 全在。
+- 现在 LG DUEL 把剩下六个一并写 `0`，进图后除人和地形之外什么都没有：没有甲、没有血包，`g_vampiricDamage 1` 是唯一回血途径。
+- **只写一遍**：这六条只在载图那一刻被读，写两遍会把 LG 的最坏 `Arguments` 顶到 1159（15 bot），所以它们不进 `PRE_KEEP`，而是单独一组 `PRE_ITEM`，只压在 `+map` 之前。同理 `LG DUEL` 删掉了 `+set g_instagib 0`——它默认就是 0、不带 archived，纯属占长度。
+- **别的变体不写复原值**：这七条都不带 archived 标记，重开游戏自己回 1；每次启动都是新进程，不存在跨变体残留。
+- 实测：`test-args` 新增两条断言（LG 必须在 `+map` 前关掉全部六个总闸、其他变体一条都不许出现），12 模式 × 3 变体 ALL PASS，最坏 `Arguments` 983 字符（`ft/lg`，15 bot）。
 
 ## 1.3.14 — 2026-12-23
 

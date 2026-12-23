@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.14"
+    version="1.3.15"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -713,7 +713,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.14";
+var VERSION = "1.3.15";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2525,9 +2525,8 @@ function buildArgs(o) {
         blk.push("+set g_vampiricDamage 0");
         blk.push("+set g_allWeapons 0");
     } else if (o.variant === "lg") {
-        // 只剩一把闪电枪：不给别的枪（出生武器 1 电锯 + 32 LG）、地图不刷武器实体、
+        // 只剩一把闪电枪：不给别的枪（出生武器 1 电锯 + 32 LG）、地图不刷任何物品、
         // 出生不发机枪（g_enableMachinegun 默认就是 1，漏了它前面全白做）
-        blk.push("+set g_instagib 0");
         blk.push("+set g_startingWeapons 33");
         blk.push("+set g_spawnItemWeapons 0");
         blk.push("+set g_enableMachinegun 0");
@@ -2557,6 +2556,17 @@ function buildArgs(o) {
     var PRE_KEEP = { g_instagib: 1, g_spawnItemWeapons: 1, g_spawnArmor: 1, g_startingWeapons: 1, g_loadout: 1 };
     for (var b0 = 0; b0 < blk.length; b0++) {
         if (PRE_KEEP[blk[b0].split(" ")[1]]) a.push(blk[b0]);
+    }
+
+    // 地图物品总闸：引擎把它拆成七个独立开关，默认全是 1——只关 g_spawnItemWeapons
+    // 的话，甲、血包、弹药、Quad、可持道具、符文还在地上。LG DUEL 要求全清。
+    // 这几条只在载图那一刻被读，所以只写 +map 之前这一遍：再写一遍会把 LG 的
+    // Arguments 顶过 1023（15 bot 时 1159）。它们都不带 archived，重开游戏自己回 1，
+    // 别的变体因此不需要写复原值。
+    if (o.variant === "lg") {
+        var PRE_ITEM = ["g_spawnItemArmor", "g_spawnItemHealth", "g_spawnItemAmmo",
+                        "g_spawnItemPowerup", "g_spawnItemHoldable", "g_spawnItemRune"];
+        for (var q = 0; q < PRE_ITEM.length; q++) a.push("+set " + PRE_ITEM[q] + " 0");
     }
 
     // 这两条必须留在 +map 前面：g_gametype 是「换模式」，放在 +map 之后会让引擎重开一局
