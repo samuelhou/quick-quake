@@ -1,5 +1,27 @@
 # 变更记录
 
+## 1.4.14 — 行悬停改成实体扫描结果
+
+行 `title` 原来取 `.arena` 里的 `type` 行，问题是这套声明本身就不全：149 张图只有 19 张带 `.arena`，其余没有，有的那 19 张也常只写一两个模式。悬停看到的「能跑什么」跟筛选结果对不上。
+
+- 新增 `realModes(name)`：遍历 `MODES`，逐个 `modeOk(name, m)`，命中的取 `MODES[].ab` 拼成 `FFA · DUEL · … · RACE`。跟列表筛选走同一个函数，不会再自相矛盾。
+- 删掉 `tagText()`（原来是查 `TAGS`）。`TAGS` 的解析与 `KNOWN_TAGS` 保留，目前只有 `hasTag()` 在读，等于停用。
+- 实体表没就绪时 `realModes()` 返回空串，不给提示——宁可没有，也不说错。
+
+**实测**（注入探针，逐模式核对 `modeOk` 计数与 `modeCount` 是否一致）：
+
+```
+FFA 149/149  DUEL 149/149  TDM 149/149  CA 149/149  FT 149/149  RR 149/149
+CTF 46/46    1F 43/43      DOM 55/55    HAR 46/46   A&D 76/76   RACE 62/62
+
+aerowalk     → FFA · DUEL · TDM · CA · FT · DOM · RR
+arcanecitadel→ FFA · DUEL · TDM · CA · FT · DOM · A&D · RR
+arkinholm    → FFA · DUEL · TDM · CA · FT · RR · RACE
+basesiege    → 十二个全有
+```
+
+`aerowalk` 有 `team_dom_point` 没有 `race_point`，所以 DOM 在、RACE 不在——这种组合按声明永远看不出来。
+
 ## 1.4.13 — 撤掉行尾标记
 
 四个图标从 1.4.8 起换过三轮（文字 → `🚩`/`⏱` → `⇄`/`⚐`/`◎`/`⏱`），信息本身没变过：它只是把「这图有哪些实体」重述一遍。列表已经不缺这个信息——筛到某个模式时，剩下的图本来就能跑那个模式。
@@ -217,6 +239,7 @@ map:          vh=406 ch=5960              sbTake(map,down)=true
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.4.14 | 行悬停改展示实体扫描出的可用模式（`realModes()` 走 `modeOk()`），删 `tagText()`；`.arena` 声明不再影响显示 |
 | 1.4.13 | 列表与右栏不再显示行尾图标，删 `mapMarks()` / `#mvSub` / `.mk`；`ENT` 七位仍只用于筛选 |
 | 1.4.12 | 四个行尾标记统一 `#6d87a0`，删掉 `.obj` / `.race` 着色类；竞速不再单独橙色 |
 | 1.4.11 | 行尾标记按 gametype 分家：`⇄` 攻防（两侧出生点 76）/`⚐` 夺旗族（双旗 46）/`◎` 支配（控制点 55）/`⏱` 竞速（62），最多四个并存，`.mtag` 定宽 27→46 |

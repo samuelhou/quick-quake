@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.13"
+    version="1.4.14"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -747,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.13";
+var VERSION = "1.4.14";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2095,19 +2095,19 @@ function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
 // 行尾标记（1.4.8–1.4.12 存在过）暂时撤下：实体判据仍留在 ENT 七位与 entBit() 里，只用于筛选。
 // 要恢复就把标记重新接回 rowHtml，别再从 arena 声明里推。
 
-// arena 声明的完整模式列表只留作悬停提示：缩写从 MODES 取，别拿 arena 键名硬拼——
-// 那样会拼出 ONEFLAG / AD，而官方写的是 1F / A&D
-function tagText(name) {
-    var t = TAGS[name];
-    if (!t) return "";
-    var keys = ["ffa", "duel", "tdm", "ca", "ctf", "oneflag", "ft", "dom", "har", "ad", "rr", "race"], out = [];
-    for (var i = 0; i < keys.length; i++) if (t[keys[i]]) out.push(modeAb(keys[i]));
+// 悬停提示：这图实际能跑哪些模式，逐个问 modeOk()，跟列表筛选同一个判据。
+// 别用 arena 声明——149 张里只有 19 张带 `.arena`，声明还常常缺项。
+// 缩写取 MODES[].ab（`1F` / `A&D` 这些官方写法），不拿模式 id 硬拼。
+function realModes(name) {
+    if (!countKeys(ENT)) return "";        // 实体表没就绪就不给提示，免得说错话
+    var out = [];
+    for (var i = 0; i < MODES.length; i++) if (modeOk(name, MODES[i])) out.push(MODES[i].ab);
     return out.join(" · ");
 }
 
 function rowHtml(name) {
     var n = escAttr(name);
-    var tt = tagText(name);
+    var tt = realModes(name);
     return '<div class="mrow" id="row_' + n + '" data-n="' + n + '"' +
            (tt ? ' title="' + escAttr(tt) + '"' : '') + '>' +
            '<div class="mthumb"><span class="ph">' + esc(initials(name)) + '</span></div>' +
