@@ -2,7 +2,7 @@
 
 单文件 Windows 工具（`.hta`，双击即开、无需安装）：选模式、选地图、定 bot 数量与难度，然后**生成快捷方式**或**立即启动**。以后双击那个快捷方式，Steam 直接把游戏拉进预设地图和模式，bot 已经在里面等着。
 
-当前版本 **1.3.7** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
+当前版本 **1.3.8** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
 
 ![界面](docs/images/ui.png)
 
@@ -83,6 +83,14 @@ Quake Live 用 idTech 的控制台语法，带 `+` 前缀的命令按顺序执�
 | 生成 / 立即启动 | 46px 主次按钮 |
 
 滚动条同理：documentMode 11 里 `scrollbar-*-color` 已失效，列表、预览框、命令框统一用 `overflow:hidden` + 自绘滑块，滚轮、拖滑块、点空白翻页都能用。
+
+标题栏最左是 22px 徽标，其后是 `QUICK-QUAKE` 与版本号；右侧只留最小化和关闭。
+
+**关于**
+
+高级设置面板的页脚有 `关于 ABOUT`，点开是 384px 的覆盖层：logo、名字、版本、作者 `samuelhou`，以及两条声明——单文件、不联网、不改动游戏文件；地图清单与预览图都从本机 `pak00.pk3` 现读、不随工具分发；非官方工具，与 id Software、Valve 无关。`ESC`、点空白、`关闭` 都能退出。
+
+![关于](docs/images/ui-about.png)
 
 **高级设置**（覆盖层，ESC 或点遮罩关闭）
 
@@ -173,14 +181,14 @@ quick-quake/
 ├── tools/
 │   ├── bump.sh             # 改版本号：只改 HTA 里两处，界面从它读
 │   ├── test-args.js        # 参数回归：12 模式 × insta + 边界，node 直接跑
-│   └── test-dom.js         # 静态自检：id / onclick / 版本号 / 启动通道
+│   └── test-dom.js         # 静态自检：id / onclick / 版本号 / 启动通道 / 结构平衡
 └── docs/
     ├── 00-索引.md           # 文档地图、术语表、文件位置、改哪里
     ├── 01-参数参考.md       # 每条 cvar 的作用、默认值、是否 archived
     ├── 02-排障.md           # 按现象查原因
     ├── 03-引擎机制.md       # 赛前阶段、archived、启动通道、地图枚举、无边框窗口
     ├── 04-文案对照.md       # 界面每个字的出处：位置 / 意义 / 中文 / 英文
-    └── images/             # ui.png / ui-grid.png / ui-advanced.png
+    └── images/             # ui.png / ui-grid.png / ui-advanced.png / ui-about.png
 ```
 
 ## 自测与发版
@@ -191,7 +199,7 @@ node tools/test-args.js
 # ALL PASS（12 模式 × insta 开关 + 边界）
 
 node tools/test-dom.js
-# ALL PASS（id / 处理函数 / 版本号 / 启动通道）
+# ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡）
 ```
 
 脚本从 `quick-quake.hta` 里直接抽 `MODES` / `BOT_NAMES` / `buildArgs` 来跑，不复制一份逻辑，改了拼参代码它会立刻报错。`test-args.js` 只覆盖「参数拼得对不对」，`test-dom.js` 只覆盖「界面与脚本接得上」，进游戏能不能开打是另一回事——落地那条尾巴是靠实机截图逐条确认的，见 `CHANGELOG` 1.2.1 的表格。
@@ -199,10 +207,10 @@ node tools/test-dom.js
 发版：
 
 ```bash
-tools/bump.sh 1.3.6                       # 改 version 与 var VERSION 两处
+tools/bump.sh 1.3.8                       # 改 version 与 var VERSION 两处
 # 手写 CHANGELOG 一节 + 索引一行，然后
-git add -A && git commit -m '1.3.6: …' && git tag v1.3.6
-git archive --format=zip --prefix=quick-quake/ v1.3.6 -o quick-quake-1.3.6.zip
+git add -A && git commit -m '1.3.8: …' && git tag v1.3.8
+git archive --format=zip --prefix=quick-quake/ v1.3.8 -o quick-quake-1.3.8.zip
 ```
 
 标题栏里的版本号读的是 `var VERSION`，`bump.sh` 一次改完两处，别手写第二份。

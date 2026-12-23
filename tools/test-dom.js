@@ -56,10 +56,24 @@ if (!v1 || v1 !== v2) fail.push(`版本号不一致：hta:application=${v1} var 
 if (!/"-applaunch "\s*\+\s*APPID/.test(js)) fail.push('没找到 -applaunch 拼装');
 if (/steam:\/\//.test(js)) fail.push('代码里还有 steam:// 通道');
 
+// 6) 结构平衡：改界面时多删一个 </div> 会让后面的块整体跑到容器外面，
+//    表现是「页脚按钮不见了」或「面板只显示一半」，但 JS 一点错都不报。
+const open = (html.match(/<div\b/g) || []).length;
+const close = (html.match(/<\/div>/g) || []).length;
+if (open !== close) fail.push(`div 标签不平衡：开 ${open} 个，闭 ${close} 个`);
+
+// 7) CSS 括号平衡（改样式时漏一个 } 会让后面整段规则失效）
+const cssAt = src.indexOf('<style>');
+const cssEnd = src.indexOf('</style>');
+const css = src.slice(cssAt, cssEnd);
+const cb = (css.match(/\{/g) || []).length;
+const ce = (css.match(/\}/g) || []).length;
+if (cb !== ce) fail.push(`CSS 括号不平衡：{ ${cb} 个，} ${ce} 个`);
+
 console.log(`元素 id: ${ids.size} 个，JS 引用 ${used.size} 个，onclick 处理函数 ${handlers.size} 个，函数定义 ${defined.size} 个`);
 
 if (fail.length) {
   for (const f of fail) console.log('FAIL ' + f);
   process.exit(1);
 }
-console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道）');
+console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡）');
