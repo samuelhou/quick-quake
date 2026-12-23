@@ -36,10 +36,10 @@ Steam 路径默认取 `C:\Program Files (x86)\Steam\steam.exe`，不对再去 `A
 
 | 控件 | 说明 |
 | --- | --- |
-| MODE | 12 个模式全列，切换时每行的模式标签高亮该项 |
+| MODE | 12 个模式全列，切换时每行的模式标签高亮该项；INSTAGIB 挂在它下面，属于模式变体 |
 | BOTS | 决斗锁 1，竞速最少 1 |
 | SKILL | 1 I Can Win / 2 Bring It On / 3 Hurt Me Plenty / 4 Hardcore / 5 Nightmare |
-| INSTAGIB | Rail + Gauntlet，一枪死 |
+| INSTAGIB | Rail + Gauntlet，一枪死；与模式正交，组队模式下同样生效 |
 
 **中栏 MAPS**
 
