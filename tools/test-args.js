@@ -153,6 +153,21 @@ eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, 
   eq(/\+set g_loadout 1/.test(s) && /\+set g_instagib 0/.test(s), '未知变体退回 default');
 }
 
+// 1.4.0：名字来源换成 o.order，缺省回落官方名单（老调用点、旧参数包都得照旧工作）
+{
+  const rev = BOT_NAMES.slice().reverse();
+  const s1 = buildArgs({ mode: ffa, map: 'x', bots: 3, skill: 3, variant: 'def', order: rev });
+  eq([...s1.matchAll(/\+addbot (\w+) /g)].map(m => m[1]).join(',') === rev.slice(0, 3).join(','),
+     'o.order 决定谁先来');
+  const s2 = buildArgs({ mode: ffa, map: 'x', bots: 3, skill: 3, variant: 'def', order: [] });
+  eq([...s2.matchAll(/\+addbot (\w+) /g)].map(m => m[1]).join(',') === BOT_NAMES.slice(0, 3).join(','),
+     'o.order 为空回落官方名单');
+  const s3 = buildArgs({ mode: ffa, map: 'x', bots: 30, skill: 3, variant: 'def', order: rev });
+  eq((s3.match(/\+addbot/g) || []).length === 30, 'order 短于 bot 数时循环取，不报错');
+  const names = [...s3.matchAll(/\+addbot (\w+) /g)].map(m => m[1]);
+  eq(names.slice(0, 28).join(',') === rev.join(','), 'order 循环一轮应走完整份顺序');
+}
+
 console.log(`最长 Arguments（15 bot）: ${maxLnk} 字符 @ ${maxWhere}（.lnk 上限 1023）`);
 eq(maxLnk <= 1023, `Arguments 超 1023：${maxLnk} @ ${maxWhere}`);
 

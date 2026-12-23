@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.19"
+    version="1.4.0"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -400,7 +400,10 @@ i, em { font-style: normal; }
     color: #5d7d99; font-size: 13px; cursor: pointer; line-height: 34px; text-align: center;
 }
 #adv .ahd .x:hover, #abt .ahd .x:hover { background: #7b2418; color: #ffd8cf; }
-#advScroll { flex: 1; min-height: 0; overflow: hidden; padding: 14px; }
+/* 高级设置现在装着 28 个 bot 名牌，内容比面板高，所以这块跟地图列表、命令行预览一样
+   走 overflow:hidden + 自绘滑块（SBS 里的 adv 那条），右边留出滑块的地儿 */
+#advScroll { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 14px 26px 14px 14px; }
+#advSb { position: absolute; top: 14px; bottom: 14px; right: 8px; }
 #adv .aft, #abt .aft {
     height: 46px; flex: none; border-top: 1px solid #1b2635; background: #0d1319;
     display: flex; align-items: center; padding: 0 14px;
@@ -476,6 +479,17 @@ i, em { font-style: normal; }
 }
 .sec button:hover { border-color: #33526e; color: #cfe0ee; }
 .sec button.on { border-color: #ff7a1a; color: #ffb070; background: #170f06; }
+
+/* bot 加入顺序：可拖的名牌。一行排不下就折行，28 个名字大约三行 */
+#botChips { display: flex; flex-wrap: wrap; }
+.bchip {
+    height: 22px; line-height: 20px; padding: 0 8px; margin: 0 6px 6px 0;
+    border: 1px solid #26384a; background: #101820; color: #8fa9bf;
+    font-size: 10.5px; letter-spacing: .5px; cursor: move;
+    -ms-user-select: none; user-select: none;
+}
+.bchip:hover { border-color: #33526e; color: #cfe0ee; }
+.bchip.drag { border-color: #ff7a1a; background: #170f06; color: #ffb070; }
 
 #pvWrap { display: flex; height: 104px; background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a; }
 #preview {
@@ -658,6 +672,15 @@ i, em { font-style: normal; }
                 <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b></span>
             </div>
 
+            <div class="hr"></div>
+
+            <div class="sec"><b>bot 加入顺序<i>BOT ORDER</i></b>
+                <span class="r"><button onclick="resetBots()">默认顺序<i>DEFAULT</i></button></span>
+            </div>
+            <div id="botChips"></div>
+            <div class="sub hint">拖动名牌排序；本局按这个顺序依次进场，bot 少时只取前面的</div>
+
+            <div class="sb off" id="advSb" onclick="return sbPage('adv')"><div class="sbT" id="advT" onmousedown="return sbDown('adv')"></div></div>
         </div>
 
         <div class="aft">
@@ -719,7 +742,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.19";
+var VERSION = "1.4.0";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -1031,6 +1054,8 @@ function init() {
     steamAuto = guessSteam(); $("steamPath").value = steamAuto;
 
     loadFavs();
+    loadBots();
+    renderBots();
     buildChips();
     buildTags();
     onSkill();
@@ -1950,7 +1975,8 @@ function renderList() {
 var SB = { drag: null };
 var SBS = [
     { k: "map", host: "maplist", bar: "mlSb", thumb: "mlT" },
-    { k: "pv", host: "preview", bar: "pvSb", thumb: "pvT" }
+    { k: "pv", host: "preview", bar: "pvSb", thumb: "pvT" },
+    { k: "adv", host: "advScroll", bar: "advSb", thumb: "advT" }
 ];
 
 function sbGet(k) {
@@ -2189,6 +2215,128 @@ function starClick(ev, name) {
     if (FILTER === "fav") { renderList(); return; }
     if (name === SEL.map) markSelected();
     updateMapView();
+}
+
+// ---------------------------------------------------------------- bot 加入顺序
+// 引擎认 +addbot 的先后：先发的拿走名单前面的名字，后发的往后排。
+// 所以「谁先来」就是 BOT_ORDER 的下标顺序，落盘规则跟收藏一样（工具同目录优先，写不了退 TEMP）。
+
+var BOT_ORDER = BOT_NAMES.slice(0);
+
+function botPath() {
+    var d = outDir();
+    return d ? (d + "\\quick-quake.bots.txt") : (cacheDir() + "\\bots.txt");
+}
+
+function loadBots() {
+    var t = "";
+    try {
+        var p = botPath();
+        if (oFSO && oFSO.FileExists(p)) {
+            var ts = oFSO.OpenTextFile(p, 1, false, -1);
+            t = ts.ReadAll();
+            ts.Close();
+        }
+    } catch (e) { t = ""; }
+    var a = String(t).split(/\r?\n/), keep = [], seen = {}, i, j, s;
+    for (i = 0; i < a.length; i++) {
+        s = trim(a[i]);
+        if (!s || seen[s]) continue;
+        for (j = 0; j < BOT_NAMES.length; j++) {
+            if (BOT_NAMES[j] === s) { seen[s] = 1; keep.push(s); break; }
+        }
+    }
+    // 文件里缺的名字按官方名单顺序补在后面：名单改过也不会少人
+    for (i = 0; i < BOT_NAMES.length; i++) if (!seen[BOT_NAMES[i]]) keep.push(BOT_NAMES[i]);
+    BOT_ORDER = keep;
+}
+
+function saveBots() {
+    try {
+        var ts = oFSO.CreateTextFile(botPath(), true, true);
+        for (var i = 0; i < BOT_ORDER.length; i++) ts.WriteLine(BOT_ORDER[i]);
+        ts.Close();
+    } catch (e) { }
+}
+
+function renderBots() {
+    var h = [], i;
+    for (i = 0; i < BOT_ORDER.length; i++) {
+        h.push('<span class="bchip' + (BDRAG && BDRAG.i === i ? " drag" : "") +
+               '" onmousedown="return bdDown(' + i + ')">' + BOT_ORDER[i] + "</span>");
+    }
+    $("botChips").innerHTML = h.join("");
+}
+
+function resetBots() {
+    BOT_ORDER = BOT_NAMES.slice(0);
+    renderBots();
+    saveBots();
+    setStatus("bot 已按官方名单重排", "ok");
+}
+
+// 拖拽不走 HTML5 拖放：IE 的 ghost 是半透明截图，落点还要处理 dragover、dropEffect 一堆，
+// 自己算更快也更稳。指针还压在手上这块名牌里就不动，否则重排后坐标一变又会再排一次，名牌会抖。
+var BDRAG = null;
+
+// 窗口事件 → 坐标 → bdStart/bdTo。三步拆开是因为 HTA 里合成不出真的 mousemove，
+// 拆开以后探针可以直接喂坐标验证落点算法，不用靠人手拖。
+function bdStart(i, x, y) {
+    BDRAG = { i: i, moved: false, x: x, y: y };
+    renderBots();
+}
+
+function bdDown(i) {
+    var e = window.event;
+    bdStart(i, e.clientX, e.clientY);
+    document.onmousemove = bdMove;
+    document.onmouseup = bdUp;
+    return false;
+}
+
+// 落点：按 DOM 顺序走，第一块「整块在指针下方」或「同一行且指针在它中线左边」的就是插入位
+function bdIndex(x, y) {
+    var kids = $("botChips").getElementsByTagName("span");
+    for (var j = 0; j < kids.length; j++) {
+        var r = kids[j].getBoundingClientRect();
+        if (y < r.top) return j;
+        if (y <= r.bottom && x < r.left + r.width / 2) return j;
+    }
+    return kids.length;
+}
+
+function bdTo(x, y) {
+    if (!BDRAG) return false;
+    if (Math.abs(x - BDRAG.x) + Math.abs(y - BDRAG.y) < 4) return false;
+    var kids = $("botChips").getElementsByTagName("span"), cur = kids[BDRAG.i];
+    if (cur) {
+        var r = cur.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return false;
+    }
+    var t = bdIndex(x, y);
+    if (t === BDRAG.i || t === BDRAG.i + 1) return false;
+    var nm = BOT_ORDER.splice(BDRAG.i, 1)[0];
+    if (t > BDRAG.i) t--;
+    BOT_ORDER.splice(t, 0, nm);
+    BDRAG.i = t;
+    BDRAG.moved = true;
+    renderBots();
+    return true;
+}
+
+function bdMove() {
+    var e = window.event;
+    bdTo(e.clientX, e.clientY);
+    return false;
+}
+
+function bdUp() {
+    document.onmousemove = null;
+    document.onmouseup = null;
+    var moved = BDRAG && BDRAG.moved;
+    BDRAG = null;
+    renderBots();
+    if (moved) saveBots();
 }
 
 function toggleFavSel() { starClick(null, SEL.map); }
@@ -2433,6 +2581,9 @@ function openAdv() {
         try { $("advScroll").scrollTop = 0; } catch (e) { }
         sbAll();
     }, 0);
+    // 覆盖层刚切到 display:flex，这一帧 clientHeight 量出来还是 0，sbSync 会把滑块判成 off；
+    // 等一帧再量一次，否则要等用户滚一下才出现滑块
+    setTimeout(function () { sbAll(); }, 80);
 }
 
 function closeAdv() {
@@ -2489,7 +2640,8 @@ function getOpts() {
         bots: n,
         skill: parseInt($("skill").value, 10) || 3,
         variant: VARIANT,
-        extra: trim($("extra").value)
+        extra: trim($("extra").value),
+        order: BOT_ORDER
     };
 }
 
@@ -2606,8 +2758,10 @@ function buildArgs(o) {
     // 人工覆盖排最后，用户手填的 cvar 要压过上面这一套
     if (o.extra) a.push(o.extra);
 
+    // 名字来源是高级设置里那份顺序，没配过就是官方名单
+    var ord = (o.order && o.order.length) ? o.order : BOT_NAMES;
     for (var i = 0; i < count; i++) {
-        var nm = BOT_NAMES[i % BOT_NAMES.length];
+        var nm = ord[i % ord.length];
         var team = o.mode.team ? (i % 2 === 0 ? "R" : "B") : "F";
         a.push("+addbot " + nm + " " + o.skill + " " + team);
     }
