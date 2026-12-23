@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.11"
+    version="1.4.12"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -174,13 +174,11 @@ body {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* 行尾标记：FFA 是全集不标。⇄ 攻防 / ⚐ 夺旗族 / ◎ 支配 / ⏱ 竞速，最多四个同时出现，
-   固定顺序拼接。定宽是为了星标竖着对齐——四个标记 37px + 间距，实测占 45px。 */
+   固定顺序拼接。定宽是为了星标竖着对齐——四个标记 37px + 间距，实测占 45px。
+   四个同一个色，分开全靠字形；别给单个标记上色，并排时那会让它们看着不是一类东西。 */
 .mtag { flex: none; width: 46px; margin-left: 6px; text-align: right; white-space: nowrap; font-size: 11px; line-height: 1; }
-.mtag .mk, #mvSub .mk { font-family: "Segoe UI Symbol", "Segoe UI Emoji", "Segoe UI", sans-serif; }
+.mtag .mk, #mvSub .mk { font-family: "Segoe UI Symbol", "Segoe UI Emoji", "Segoe UI", sans-serif; color: #6d87a0; }
 .mtag .mk { display: inline-block; margin-left: 2px; }
-/* 三个目标类标记同一个色，靠字形区分；竞速单独橙色，因为它是唯一一个整体换玩法的模式 */
-.mtag .mk.obj, #mvSub .mk.obj { color: #6d87a0; }
-.mtag .mk.race, #mvSub .mk.race { color: #ff9d5c; }
 .mstar {
     flex: none; width: 18px; text-align: center; margin-left: 2px;
     font-size: 13px; color: #2f4356; cursor: pointer;
@@ -753,7 +751,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.11";
+var VERSION = "1.4.12";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2105,10 +2103,10 @@ function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
 // 判据一律取实体表，不看 arena 声明——声明写了支持、图里没实体照样开不起来（见 needsEnt 上方那段）。
 function mapMarks(name) {
     var f = ENT[name], h = "";
-    if (f && f.p) h += '<span class="mk obj" title="A&amp;D · 攻防">&#x21C4;</span>';
-    if (f && f.c) h += '<span class="mk obj" title="CTF · 夺旗">&#x2690;</span>';
-    if (f && f.d) h += '<span class="mk obj" title="DOM · 支配">&#x25CE;</span>';
-    if (f && f.r) h += '<span class="mk race" title="RACE · 竞速">&#x23F1;</span>';
+    if (f && f.p) h += '<span class="mk" title="A&amp;D · 攻防">&#x21C4;</span>';
+    if (f && f.c) h += '<span class="mk" title="CTF · 夺旗">&#x2690;</span>';
+    if (f && f.d) h += '<span class="mk" title="DOM · 支配">&#x25CE;</span>';
+    if (f && f.r) h += '<span class="mk" title="RACE · 竞速">&#x23F1;</span>';
     return h;
 }
 
