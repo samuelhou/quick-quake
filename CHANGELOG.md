@@ -7,6 +7,7 @@
 | 版本 | 一句话 |
 | --- | --- |
 | 1.3.9 | 关于正文去「类型」独立行、补英文；主按钮比例 316:168；高级设置行与快捷方式行同层级并加分隔线，箭头并回状态值 |
+| 1.3.10 | `<hta:application>` 归位到 `<head>` 首位（此前整块被忽略）；关于正文合并为两段、中英同段；徽标做成快捷方式图标 |
 | 1.3.8 | 标题栏换徽标 logo + 新增「关于」覆盖层（版本 / 作者 samuelhou / 归属声明）；`test-dom` 加 div 与 CSS 括号平衡自检 |
 | 1.3.7 | 修：玩法块写在 `+map` 之前，被模式工厂覆盖（TDM 里 instagib 的 bot 按选枪套件拿枪）；改为 `+map` 前后各写一遍 |
 | 1.3.6 | 项目与文档整理：README 重写成入口页、新增 `docs/00-索引`、本索引表、修掉文档里与实机不符的三处断言 |
@@ -18,6 +19,20 @@
 | 1.3.0 | 按结构稿重做界面：820×548 两栏 + 40px 自绘标题栏 |
 
 骨架期：1.2.x 自绘下拉与滚动条、预览图抽取与缓存、渐进加载；1.1.x 扫描提速、无边框窗口；1.0.0 首个可用版本。
+
+## 1.3.10 — 2026-12-23
+
+**关于正文降层、`<hta:application>` 归位、徽标图标**
+
+- 关于正文原来四层（正文/声明 × 中/英）：现在每段中文后面紧跟同一段的英文，只留两级明度，1.3.9 引入的 `.abtNote.dim` / `.dim.en` 两条样式删掉。读者不用在四种字色里数谁是谁。
+- **`<hta:application>` 一直被整块忽略**。它原在 `<meta http-equiv="X-UA-Compatible">` 与 `<meta charset>` 之后，mshta 直接不解析：`border="none"`、`caption="no"`、`sysmenu="no"`、`singleinstance="yes"`、`minimize/maximizebutton` 全部没生效——无边框一直是靠 `qqwin.ps1` 里 `SetWindowLong` 剥样式撑着的。挪到 `<head>` 第一个子元素后立刻生效，`document.documentMode` 仍是 11，`X-UA-Compatible` 退到第二行不影响渲染。这是本轮唯一称得上根因的发现。
+- 图标：`icon=` 只认文件路径，不认 `data:` URI，`%TEMP%` 会展开。ico 由 `ensureIco()` 在进程内用 MSXML + ADODB 解码落盘，不起 `powershell`、不写中间脚本——「内嵌 base64 → 落盘 → 执行」这个形状被本机杀软判成 `SVM:TrojanDownloader/JS.Nemucod.p`，误杀过一个探针。
+- **任务栏按钮改不动**：`icon=` 只影响 mshta 自己画的标题栏，而无边框窗口没有标题栏；改成启动时由助手 `WM_SETICON` 设大/小图标（`WM_GETICON` 实测返回真句柄），资源管理器仍按 HTA 类型画 mshta 的文档图标。Alt+Tab 走窗口图标，任务栏不走。
+- 于是把徽标放到真能被看见的位置：生成快捷方式时把内存那份 ico 复制成**同目录 `quick-quake.ico`**，`.lnk` 的 `IconLocation` 指向它（原来指向 QL 的 exe）。不依赖 `%TEMP%`，那里会被清。
+- `init()` 里 `ensureIco()` 提到 `bootFrame()` 之前，助手起来时 ico 已经在了。
+- 踩坑：助手的 `-Icon "<path>"` 经 `WScript.Shell.Run` 传不进去（同一脚本手动跑却正常），改成生成 `qqwin.ps1` 时用 `@ICO@` 占位符直接替换成绝对路径。
+
+**实测**：`test-dom` 78 id / 47 引用 / 27 onclick / 143 函数 ALL PASS；`test-args` 12 模式 ALL PASS；首启 9 秒内 `%TEMP%\quick-quake\launcher.ico` 18838 字节、目录无 `launcher.ps1` 残留；生成的 `.lnk` 读回 `IconLocation=…\quick-quake.ico,0`。
 
 ## 1.3.9 — 2026-12-23
 
