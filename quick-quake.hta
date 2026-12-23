@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.12"
+    version="1.4.13"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -173,12 +173,9 @@ body {
     flex: 1; min-width: 0; font-size: 11.5px; color: #b9cbdb; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* 行尾标记：FFA 是全集不标。⇄ 攻防 / ⚐ 夺旗族 / ◎ 支配 / ⏱ 竞速，最多四个同时出现，
-   固定顺序拼接。定宽是为了星标竖着对齐——四个标记 37px + 间距，实测占 45px。
-   四个同一个色，分开全靠字形；别给单个标记上色，并排时那会让它们看着不是一类东西。 */
-.mtag { flex: none; width: 46px; margin-left: 6px; text-align: right; white-space: nowrap; font-size: 11px; line-height: 1; }
-.mtag .mk, #mvSub .mk { font-family: "Segoe UI Symbol", "Segoe UI Emoji", "Segoe UI", sans-serif; color: #6d87a0; }
-.mtag .mk { display: inline-block; margin-left: 2px; }
+/* .mtag 现在只给 AS-IS 行和空态行那句文字用，普通行不再放任何标签。
+   实体判据（ENT 七位）仍在，只管筛选，不上屏。 */
+.mtag { flex: none; margin-left: 6px; text-align: right; white-space: nowrap; font-size: 11px; line-height: 1; }
 .mstar {
     flex: none; width: 18px; text-align: center; margin-left: 2px;
     font-size: 13px; color: #2f4356; cursor: pointer;
@@ -233,7 +230,6 @@ body {
     font-size: 15px; color: #8ee2ff; font-weight: 400; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
 }
-#mvSub { margin-left: 8px; font-size: 11px; line-height: 1; letter-spacing: .5px; color: #5f7d95; white-space: nowrap; overflow: hidden; }
 #favBtn {
     width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid #22303f;
     background: #0b1017; color: #3a5063; font-size: 13px; line-height: 24px; cursor: pointer;
@@ -254,8 +250,8 @@ i, em { font-style: normal; }
     font-size: 8px; letter-spacing: 1px; color: #33475c;
 }
 .sec button i, .inline button i, .scan span i { margin-left: 6px; }
-/* 模式缩写：和列表行尾 .mtag 同一套字（8px / 1px / 大写 / #5f7d95），
-   下拉值、下拉项、预览副标三处都用它，永远指官方缩写，不是另一个名字 */
+/* 模式缩写：8px / 1px / 大写 / #5f7d95，下拉值和下拉项两处都用它，
+   永远指官方缩写，不是另一个名字 */
 .ab { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: #5f7d95; }
 .ddBox .ab { margin-left: 8px; }
 .ddi .ab { margin-left: 6px; }
@@ -568,7 +564,7 @@ i, em { font-style: normal; }
             </div>
 
             <div id="mvinfo">
-                <div id="mvn"><b id="mvName">—</b><span id="mvSub">—</span></div>
+                <div id="mvn"><b id="mvName">—</b></div>
                 <button id="favBtn" onclick="toggleFavSel()" title="收藏本图 · Favourite this map">&#9734;</button>
             </div>
 
@@ -751,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.12";
+var VERSION = "1.4.13";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2096,19 +2092,8 @@ function sbPage(k) {
 
 function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
 
-// 行尾标记：一个标记就对应一组「这图里真有哪些实体」，没有实体的模式一律不给标记。
-// FFA 是所有图的最大集合，不标。四种标记按固定顺序拼，可以同时出现（15 张图四个全有）：
-//   ⇄ 攻防 = 红蓝两侧出生点   ⚐ 夺旗族 = 红蓝双旗（har 的 46 张与它完全重合，共用这个标记）
-//   ◎ 支配 = 控制点          ⏱ 竞速 = race_point
-// 判据一律取实体表，不看 arena 声明——声明写了支持、图里没实体照样开不起来（见 needsEnt 上方那段）。
-function mapMarks(name) {
-    var f = ENT[name], h = "";
-    if (f && f.p) h += '<span class="mk" title="A&amp;D · 攻防">&#x21C4;</span>';
-    if (f && f.c) h += '<span class="mk" title="CTF · 夺旗">&#x2690;</span>';
-    if (f && f.d) h += '<span class="mk" title="DOM · 支配">&#x25CE;</span>';
-    if (f && f.r) h += '<span class="mk" title="RACE · 竞速">&#x23F1;</span>';
-    return h;
-}
+// 行尾标记（1.4.8–1.4.12 存在过）暂时撤下：实体判据仍留在 ENT 七位与 entBit() 里，只用于筛选。
+// 要恢复就把标记重新接回 rowHtml，别再从 arena 声明里推。
 
 // arena 声明的完整模式列表只留作悬停提示：缩写从 MODES 取，别拿 arena 键名硬拼——
 // 那样会拼出 ONEFLAG / AD，而官方写的是 1F / A&D
@@ -2127,7 +2112,6 @@ function rowHtml(name) {
            (tt ? ' title="' + escAttr(tt) + '"' : '') + '>' +
            '<div class="mthumb"><span class="ph">' + esc(initials(name)) + '</span></div>' +
            '<div class="mname">' + esc(name) + '</div>' +
-           '<span class="mtag">' + mapMarks(name) + '</span>' +
            '<span class="' + (FAV[name] ? "mstar on" : "mstar") + '" data-n="' + n + '" onclick="starClick(event,' + "\u0027" + n + "\u0027" + ')">' + starStr(name) + '</span></div>';
 }
 
@@ -2898,14 +2882,13 @@ function updatePreview() {
 
 // 右栏那张大图：选了什么一目了然，图还没补出来就露底
 function updateMapView() {
-    var img = $("mvImg"), ph = $("mvPh"), nm = $("mvName"), sub = $("mvSub");
+    var img = $("mvImg"), ph = $("mvPh"), nm = $("mvName");
     if (!img) return;
     var name = SEL.map;
     if (!name) {
         img.style.backgroundImage = "";
         ph.innerHTML = "<em>16:9</em>未选地图 · NO MAP";
         nm.innerHTML = "—";
-        sub.innerHTML = "";
         return;
     }
     var u = THUMBS[name] || thumbFile(name);
@@ -2913,9 +2896,6 @@ function updateMapView() {
     else { img.style.backgroundImage = ""; ph.innerHTML = "<em>16:9</em>无预览图 · NO PREVIEW"; }
 
     nm.innerHTML = esc(name);
-    sub.innerHTML = mapMarks(name);
-    var tt = tagText(name);
-    sub.title = tt;
 }
 
 function esc(s) {
