@@ -1,5 +1,24 @@
 # 变更记录
 
+## 1.4.6 — 命令行框吞滚轮
+
+`sbWheel()` 无论容器能不能滚，一律 `cancelBubble = true` + `return false`。光标扫过命令行框（默认 3 bot 时它根本不溢出），滚轮就被吃掉，高级设置整页不动。
+
+- 抽出 `sbTake(k, up)` 判「这一下该不该我吃」：容器 `scrollHeight <= clientHeight + 2`（没得滚）→ 不吃；已经顶到上/下边还要继续往外滚 → 不吃。
+- `sbWheel()` 只在 `sbTake()` 为真时才 `cancelBubble` 并改 `scrollTop`；否则直接 `return true`，`mousewheel` 照常冒泡到外层。
+
+**实测**（注入探针读 `sbTake`）：
+
+```
+默认 3 bot:  pv vh=120 ch=120 sb=sb off   sbTake(pv,down)=false  sbTake(pv,up)=false
+15 bot 顶部:  pv vh=120 ch=142 sb=sb      sbTake(pv,down)=true   sbTake(pv,up)=false
+15 bot 底部:  scrollTop=22                sbTake(pv,down)=false  sbTake(pv,up)=true
+adv:          vh=418 ch=547               sbTake(adv,down)=true
+map:          vh=406 ch=5960              sbTake(map,down)=true
+```
+
+不溢出时两个方向都让出去；溢出时框内先滚到底/顶，再交还给整页——嵌套滚动的常规行为。
+
 ## 1.4.5 — 命令行框底下那条空档
 
 命令行框到下面那条分隔线是 32px，别的区块都是 14px。多出来的 18px 是 `#lenWarn`（命令超 900 字符才出现的提示）常驻占位：`margin-top 6 + height 12`。
@@ -48,6 +67,7 @@
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.4.6 | 修命令行框吞滚轮：`sbTake()` 判「没得滚 / 已到边」就把 `mousewheel` 让给外层，不再无条件 `cancelBubble` |
 | 1.4.5 | 命令行框加高 18px 吃掉 `#lenWarn` 的常驻占位，框到分隔线回到跟其他区块一致的 14px；提示行改 `:empty` 塌陷 |
 | 1.4.4 | 高级设置不再借窗口高度：窗口恒定 820×548，面板 `top:40 / bottom:8` 贴满、超出走自绘滑块；拆掉 `ADV_H`、`resizeWin()`、`body.advon` 整套 |
 | 1.4.3 | 修 1.4.2 的尺寸算错：`ADV_H` 720 → 680，去掉面板底部 51px 空白（根因是拿 `scrollHeight` 当内容高，内容比视口短时它等于视口） |

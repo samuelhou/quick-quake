@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.5"
+    version="1.4.6"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -747,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.5";
+var VERSION = "1.4.6";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2009,13 +2009,24 @@ function sbSync(k) {
 
 function sbAll() { for (var i = 0; i < SBS.length; i++) sbSync(SBS[i].k); }
 
+// 这一下滚轮该不该由本容器吃掉：没得滚、或已经顶到边还要继续往外滚，都让给外层容器
+function sbTake(k, up) {
+    var o = sbGet(k), el = o ? $(o.host) : null;
+    if (!el) return false;
+    var vh = el.clientHeight, ch = el.scrollHeight;
+    if (ch <= vh + 2) return false;
+    if (up) return el.scrollTop > 0;
+    return el.scrollTop < ch - vh - 1;
+}
+
 function sbWheel(k) {
     var e = window.event, o = sbGet(k);
     if (!o) return true;
-    // 预览框在抽屉里，不清掉冒泡会连带把抽屉一起滚
+    var up = (e && e.wheelDelta) ? (e.wheelDelta > 0) : true;
+    // 不动手就别 cancelBubble，让 mousewheel 照常冒泡到外层；否则光标扫过框就把整页卡住
+    if (!sbTake(k, up)) return true;
     if (e) e.cancelBubble = true;
-    var el = $(o.host);
-    if (e && e.wheelDelta) el.scrollTop -= (e.wheelDelta > 0 ? 1 : -1) * 84;
+    if (e && e.wheelDelta) $(o.host).scrollTop -= (up ? 1 : -1) * 84;
     sbSync(k);
     return false;
 }
