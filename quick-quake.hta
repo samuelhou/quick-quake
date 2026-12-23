@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.2"
+    version="1.4.3"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -747,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.2";
+var VERSION = "1.4.3";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -960,8 +960,10 @@ function runHelper(args) {
 
 var WIN_W = 820, WIN_H = 548;
 // 高级设置比主界面高：命令行预览加 28 个 bot 名牌，548 装不下。开面板时把窗口临时拉到 ADV_H，
-// 关掉收回 WIN_H —— 主界面那些基线全是按 548 排的，不能常驻变高
-var ADV_H = 720;
+// 关掉收回 WIN_H —— 主界面那些基线全是按 548 排的，不能常驻变高。
+// 680 是按面板内容算的：内容 547 + 页眉 34 + 页脚 46 + 边框 2 = 629，上下各留 20 的窗口边 → 669，
+// 取 680 富余 11px。别再凭 scrollHeight 估——内容比视口短时它等于视口，会虚高 50px
+var ADV_H = 680;
 var WIN_READY = false;
 
 // 窗口开局是 1×1 藏在屏幕外（见 head 里那三行），这里等助手拆完边框、摆好位置，
