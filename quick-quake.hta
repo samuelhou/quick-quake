@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.9"
+    version="1.4.10"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -751,7 +751,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.9";
+var VERSION = "1.4.10";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -1517,7 +1517,7 @@ function applyLines(lines, from) {
 
 // ---- 实体表：BSP 的实体段在文件后段（中位 4MB、最深 21MB），首屏扫描不碰它。
 //      只有竞速 / 夺旗 / 单旗 / 支配要靠实体判定，切到这些模式时才后台跑一遍，按 pak 签名缓存。
-//      位：r=race_point  c=红蓝两面旗  n=中立旗  d=控制点  o=方尖碑  p=红蓝两侧出生点  m=死斗出生点
+//      位：r=race_point  c=红蓝两面旗  n=中立旗  d=控制点  o=方尖碑  p=红蓝两侧出生点  m=死斗出生点（dm 或 start）
 function entCacheFile() { return cacheDir() + "\\ent.cache.txt"; }
 function entDoneFile() { return cacheDir() + "\\ent.done"; }
 
@@ -1525,7 +1525,7 @@ function loadEntCache() {
     var t = readUnicode(entCacheFile());
     if (!t) return false;
     var lines = t.split(/\r?\n/);
-    if (lines[0] !== "#ent3") return false;
+    if (lines[0] !== "#ent4") return false;
     var closed = false;
     for (var i = 0; i < lines.length; i++) if (lines[i] === "#done") closed = true;
     if (!closed) return false;
@@ -1608,7 +1608,7 @@ var ENT_PS = [
     '$fs = New-Object System.IO.FileStream($OutFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)',
     '$sw = New-Object System.IO.StreamWriter($fs, [System.Text.Encoding]::Unicode)',
     '$sw.AutoFlush = $true',
-    '$sw.WriteLine("#ent3")',
+    '$sw.WriteLine("#ent4")',
     'foreach ($p in $paths) {',
     '  $size = 0; $sec = 0',
     '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $sec = [int64]($fi.LastWriteTimeUtc - [datetime]"1970-01-01").TotalSeconds } catch { }',
@@ -1641,7 +1641,7 @@ var ENT_PS = [
     '          if ($cls.ContainsKey("team_dom_point")) { $f += "d" }',
     '          if ($cls.ContainsKey("team_redobelisk") -or $cls.ContainsKey("team_blueobelisk") -or $cls.ContainsKey("team_neutralobelisk")) { $f += "o" }',
     '          if ($cls.ContainsKey("team_ctf_redplayer") -and $cls.ContainsKey("team_ctf_blueplayer")) { $f += "p" }',
-    '          if ($cls.ContainsKey("info_player_deathmatch")) { $f += "m" }',
+    '          if ($cls.ContainsKey("info_player_deathmatch") -or $cls.ContainsKey("info_player_start")) { $f += "m" }',
     '          $sw.WriteLine("ENT\t$m\t$f")',
     '        }',
     '        $st.Close()',

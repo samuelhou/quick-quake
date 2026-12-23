@@ -1,5 +1,34 @@
 # 变更记录
 
+## 1.4.10 — 基座模式认 `info_player_start`
+
+1.4.9 把基座模式（ffa / duel / tdm / ca / ft / rr）的判据定成 `info_player_deathmatch`，结果 `satanic` 从所有基座模式里消失，列表变成 148/149。
+
+查到 Q3 源码，`info_player_start` 根本不是另一种出生点：
+
+```c
+/*QUAKED info_player_start (1 0 0) ...
+equivalent to info_player_deathmatch
+*/
+void SP_info_player_start( gentity_t *ent ) {
+    ent->classname = "info_player_deathmatch";
+    SP_info_player_deathmatch( ent );
+}
+```
+
+引擎在加载阶段就把 classname 改成 `info_player_deathmatch` 再走同一个注册函数，所以它无条件进同一个出生点池，不只是 FFA。`g_client.c` 里 `SelectRandomDeathmatchSpawnPoint()` 也是按 `info_player_deathmatch` 这个名字去找的，改名之后自然能找到。
+
+- `m` 位改成 `info_player_deathmatch` 或 `info_player_start`，基座模式回到 149 张。
+- 缓存头 `#ent3` → `#ent4`，旧缓存自动失效。
+
+**实测**（注入探针）：
+
+```
+ffa 149  duel 149  tdm 149  ca 149  ft 149  rr 149
+ctf 46   oneflag 43   dom 55   har 46   ad 76   race 62
+satanic=[m]   leftbehind=[d,m]   elder=[m]   eyetoeye=[c,d,o,m]
+```
+
 ## 1.4.9 — 按实体重定各模式的筛选判据
 
 上一版只是把行尾标签换成了图标，筛选本身沿用了一套近似判据：夺旗、单旗、攻防共用一个「有旗」位，收割用整段实体文本里的子串 `obelisk`。把 149 张 bsp 的实体段按 `"classname"` 精确统计一遍后，这三处都对不上：
@@ -140,6 +169,7 @@ map:          vh=406 ch=5960              sbTake(map,down)=true
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.4.10 | 基座模式的 `m` 位纳入 `info_player_start`（Q3 加载时把它改名成 `info_player_deathmatch`），`satanic` 回到基座模式，列表恢复 149 |
 | 1.4.9 | 各模式改认自己的实体：`ad` 用红蓝两侧出生点（46→76 张）、`oneflag` 用中立旗（46→43）、收割改 classname 精确匹配（47→46），缓存头升 `#ent3` |
 | 1.4.8 | 行尾「母模式」文字标签换成两个图标：`🚩`＝有旗实体、`⏱`＝有 `race_point`，FFA 不标、可并存；arena 声明降级为悬停 `title` |
 | 1.4.7 | 修滚动条拖完松手跳位：`mouseup` 后补发的 `click` 被当成点轨道翻页，加 `SB.thumbHit` 吞掉；拖动位移改 `dragScroll()` 并夹在 `[0, ch-vh]` |
