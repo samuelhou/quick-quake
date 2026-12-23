@@ -3,488 +3,560 @@
 <head>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<title>quick-quake</title>
+<title>quick-quake · launcher</title>
 <hta:application
     id="oHTA"
     applicationname="quick-quake"
-    border="thin"
-    caption="yes"
+    border="none"
+    caption="no"
+    sysmenu="no"
     innerborder="no"
-    maximizebutton="no"
-    minimizebutton="yes"
     scroll="no"
     singleinstance="yes"
-    version="1.2.7"
+    minimizebutton="no"
+    maximizebutton="no"
+    version="1.3.0"
 />
 <style>
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; }
-html { background: #080b10; }
+html, body { margin: 0; padding: 0; height: 100%; background: #080b10; }
 body {
-    background: #080b10;
-    color: #c8d3e0;
+    background: #080b10; color: #c8d3e0;
     font-family: "Microsoft YaHei", "Segoe UI", Tahoma, sans-serif;
-    font-size: 12px;
-    overflow: hidden;
+    font-size: 12px; overflow: hidden; cursor: default;
+    -ms-user-select: none;
+}
+#frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 1px solid #22303f; background: #080b10; }
+
+/* ---------------------------------------------------------------- 标题栏 40 */
+#tbar {
+    position: absolute; left: 0; top: 0; right: 0; height: 40px;
+    background: #0b1017; border-bottom: 1px solid #1b2635;
     cursor: default;
 }
-
-/* ---------------------------------------------------------------- 头部 */
-#head {
-    position: absolute; top: 0; left: 0; right: 0; height: 60px;
-    padding: 11px 20px 0 20px;
-    background: #0b1017;
-    border-bottom: 1px solid #1b2635;
-}
-#head:after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
-    background: #1b6a8f;
-}
-#brand { font-size: 20px; font-weight: 700; letter-spacing: 3px; line-height: 1; font-family: "Segoe UI", Tahoma, sans-serif; }
+#brand { position: absolute; left: 13px; top: 9px; font-size: 13px; letter-spacing: 2.4px; font-weight: 700; font-family: "Segoe UI", Tahoma, sans-serif; }
 #brand .q1 { color: #e8f2fa; }
 #brand .q2 { color: #ff7a1a; }
-#sub { margin-top: 6px; font-size: 9.5px; letter-spacing: 1.4px; color: #4e637a; text-transform: uppercase; }
-#tag {
-    position: absolute; right: 20px; top: 16px; text-align: right;
-    font-size: 10px; letter-spacing: 1px; color: #3f556b;
+#tbsub { position: absolute; left: 14px; top: 26px; font-size: 7px; letter-spacing: 1.8px; color: #33475c; }
+#ver { position: absolute; left: 132px; top: 12px; font-size: 9px; color: #3f556b; letter-spacing: 1px; }
+#winbtns { position: absolute; right: 0; top: 0; height: 40px; }
+#winbtns button {
+    width: 40px; height: 40px; padding: 0; border: none; background: transparent;
+    color: #5d7d99; font-size: 13px; font-family: "Segoe UI", Tahoma, sans-serif;
+    letter-spacing: 0; cursor: pointer; line-height: 40px;
 }
-#tag b { color: #6f93ad; font-weight: 600; }
+#winbtns button:hover { background: #16202c; color: #cfe0ee; }
+#wbClose:hover { background: #7b2418; color: #ffd8cf; }
+#wbMin { font-size: 15px; }
+#wbMin i { display: block; width: 9px; height: 1px; background: #5d7d99; margin: 20px auto 0 auto; }
+#wbMin:hover i { background: #cfe0ee; }
+#wbMax i { display: block; width: 9px; height: 8px; border: 1px solid #5d7d99; margin: 16px auto 0 auto; }
+#wbMax:hover i { border-color: #cfe0ee; }
+#wbMax.max i { border-color: #ff7a1a; }
 
-/* ---------------------------------------------------------------- 布局 */
-#wrap {
-    position: absolute; top: 60px; bottom: 0; left: 0; right: 0;
-    padding: 14px 20px 16px 20px;
-    display: flex; overflow: hidden;
-}
-#c1 { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; }
-#c2 { flex: 1; min-width: 380px; margin: 0 14px; display: flex; flex-direction: column; min-height: 0; }
-#c3 { width: 336px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+/* ---------------------------------------------------------------- 两栏 */
+#body { position: absolute; left: 0; top: 40px; right: 0; bottom: 0; display: flex; padding: 10px 10px 10px 0; }
+#cL { flex: 1; min-width: 250px; display: flex; flex-direction: column; min-height: 0; background: #0a0f15; }
+#cR { width: 504px; flex: none; margin-left: 0; padding-left: 10px; border-left: 1px solid #151f2a; display: flex; flex-direction: column; min-height: 0; }
 
-/* ---------------------------------------------------------------- 卡片 */
-.card {
-    background: #0e131a;
-    border: 1px solid #1b2635;
-    padding: 0 0 11px 0;
-    margin-bottom: 10px;
+/* ---------------------------------------------------------------- 左：筛选 */
+#find { position: relative; height: 30px; flex: none; margin-left: 10px; }
+#mapq {
+    width: 100%; height: 30px; background: #0b1017; color: #cfe0ee;
+    border: 1px solid #1b2635; padding: 0 8px 0 28px;
+    font-size: 11.5px; font-family: inherit; outline: none;
 }
-.card > h2 {
-    margin: 0 0 11px 0;
-    padding: 8px 11px 7px 11px;
-    font-size: 10px; font-weight: 700; letter-spacing: 2px;
-    color: #7fa8c4;
-    background: #111823;
-    border-bottom: 1px solid #1b2635;
-    text-transform: uppercase;
-    font-family: "Segoe UI", Tahoma, sans-serif;
-    position: relative;
-    display: flex; align-items: baseline; justify-content: space-between;
+#mapq:focus { border-color: #2b8fc4; background: #0a1017; }
+#mapq:focus + .mag { border-color: #2b8fc4; }
+.mag { position: absolute; left: 10px; top: 9px; width: 9px; height: 9px; border: 1px solid #4a6478; border-radius: 50%; }
+.mag:after {
+    content: ""; position: absolute; left: 8px; top: 8px; width: 5px; height: 1px;
+    background: #4a6478; transform: rotate(45deg); -ms-transform: rotate(45deg);
 }
-.card > h2:before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4;
-}
-.card > h2 em { font-style: normal; color: #46607a; font-weight: 600; margin-left: 7px; letter-spacing: 1px; }
-.card > h2 .cnt { color: #ff7a1a; letter-spacing: 1px; font-weight: 600; }
 
-/* ---------------------------------------------------------------- 表单 */
-.fld { padding: 0 11px; margin-bottom: 10px; }
-.fld.last { margin-bottom: 0; }
-label.lb {
-    display: block; font-size: 9.5px; letter-spacing: 1.3px; color: #5b7590;
-    text-transform: uppercase; margin-bottom: 5px; font-weight: 600;
+#chips { height: 28px; margin-top: 8px; flex: none; display: flex; align-items: center; margin-left: 10px; }
+.fch {
+    height: 22px; padding: 0 8px; margin-right: 4px;
+    border: 1px solid #22303f; background: #0b1017; color: #6f8ba3;
+    font-size: 10px; letter-spacing: .5px; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
 }
-label.lb em { font-style: normal; letter-spacing: 0.5px; color: #3e556c; margin-left: 5px; text-transform: none; }
-select, input[type=text], input[type=number] {
-    width: 100%; height: 26px; background: #080c11; color: #cfe0ee;
-    border: 1px solid #22303f; padding: 0 7px;
-    font-size: 12px; font-family: inherit; outline: none;
+.fch:hover { border-color: #33526e; color: #cfe0ee; }
+.fch.on { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
+#mapCount { margin-left: auto; font-size: 10px; color: #8fa9bf; letter-spacing: 1px; font-family: Consolas, monospace; }
+#viewbtns { margin-left: 8px; display: flex; }
+.vb {
+    width: 22px; height: 22px; padding: 0; border: 1px solid #22303f; background: #0b1017;
+    margin-left: 3px; cursor: pointer; position: relative;
 }
-select:focus, input[type=text]:focus, input[type=number]:focus { border-color: #2b8fc4; background: #0a1017; }
-select:disabled, input:disabled { color: #46566a; }
+.vb.on { border-color: #2b8fc4; background: #10222e; }
+.vb i { position: absolute; left: 5px; top: 5px; }
+#vbList i { width: 10px; height: 1px; background: #4e637a; box-shadow: 0 3px 0 #4e637a, 0 6px 0 #4e637a; }
+#vbList.on i { background: #4fd1ff; box-shadow: 0 3px 0 #4fd1ff, 0 6px 0 #4fd1ff; }
+#vbGrid i { width: 4px; height: 4px; background: #4e637a; box-shadow: 6px 0 0 #4e637a, 0 6px 0 #4e637a, 6px 6px 0 #4e637a; }
+#vbGrid.on i { background: #4fd1ff; box-shadow: 6px 0 0 #4fd1ff, 0 6px 0 #4fd1ff, 6px 6px 0 #4fd1ff; }
 
-/* 滚动条：文档模式 11 里 scrollbar-*-color 已经不生效，只能自己画一条 */
-#listwrap { flex: 1; display: flex; min-height: 0; }
-.sb { width: 10px; flex: none; position: relative; background: #070b10; border-top: 1px solid #16202c; border-left: 1px solid #0e1620; }
+/* ---------------------------------------------------------------- 左：列表 */
+#listwrap { flex: 1; display: flex; min-height: 0; margin: 8px 0 0 10px; border: 1px solid #16202c; background: #090d12; }
+#maplist { flex: 1; overflow: hidden; min-width: 0; position: relative; }
+#maplist.grid { display: flex; flex-wrap: wrap; align-content: flex-start; padding: 4px 0 0 4px; }
+
+.mrow {
+    display: flex; align-items: center; height: 40px;
+    padding: 0 4px 0 8px; border-bottom: 1px solid #10171f;
+    border-left: 2px solid transparent; cursor: pointer;
+}
+.mrow:hover { background: #101923; }
+.mrow.sel { background: #1d2c3a; border-left-color: #ff7a1a; }
+.mrow.sel .mthumb { border-color: #7a3d10; }
+.mrow.sel .mname { color: #ffb070; }
+.mthumb {
+    width: 46px; height: 28px; flex: none; margin-right: 8px;
+    background: #0c1218 center center no-repeat; background-size: cover;
+    border: 1px solid #1b2635; position: relative; overflow: hidden;
+}
+.mthumb .ph {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    text-align: center; line-height: 28px; font-size: 9px; color: #2c3f52;
+    background: #0c1218; letter-spacing: .5px; font-family: "Segoe UI", Tahoma, sans-serif;
+}
+.mname {
+    flex: 1; min-width: 0; font-size: 11.5px; color: #b9cbdb; font-family: Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mtag { flex: none; margin-left: 6px; font-size: 8.5px; letter-spacing: .8px; color: #5f7d95; text-transform: uppercase; }
+.mtag.on { color: #4fd1ff; }
+.mstar {
+    flex: none; width: 18px; text-align: center; margin-left: 2px;
+    font-size: 12px; color: #2f4356; cursor: pointer;
+}
+.mstar:hover { color: #8fa9bf; }
+.mstar.on { color: #ff7a1a; }
+.mrow.nodata .mname { color: #7d8c9c; }
+
+.mtile { width: 50%; padding: 0 4px 8px 0; cursor: pointer; }
+.mtile .mimg {
+    height: 66px; background: #0c1218 center center no-repeat; background-size: cover;
+    border: 1px solid #1b2635; position: relative; overflow: hidden;
+}
+.mtile .mimg .ph {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    text-align: center; line-height: 66px; font-size: 10px; color: #2c3f52; background: #0c1218;
+}
+.mtile.sel .mimg { border-color: #ff7a1a; }
+.mtile .mtit { display: flex; align-items: center; height: 18px; }
+.mtile .mtit b { flex: 1; min-width: 0; font-size: 10px; font-weight: 400; color: #b9cbdb; font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtile.sel .mtit b { color: #ffb070; }
+
+.sb { width: 10px; flex: none; position: relative; background: #070b10; border-left: 1px solid #0e1620; }
 .sb.off { display: none; }
-.sbT { position: absolute; left: 1px; right: 1px; top: 0; height: 40px; background: #1c2a38; border: 1px solid #2a3d51; }
-.sbT:hover { background: #274056; border-color: #3a5c7b; }
+.sbT { position: absolute; left: 1px; right: 1px; top: 0; height: 40px; background: #26394c; border: 1px solid #3a5670; }
+.sbT:hover { background: #33536f; border-color: #4d7699; }
 
-/* 模式下拉：自绘，避开 Windows 原生弹层 */
-.dd { position: relative; }
+#prog { height: 2px; flex: none; margin: 6px 0 0 10px; background: #101a24; overflow: hidden; display: none; }
+#prog.on { display: block; }
+#prog i { display: block; height: 2px; width: 0; background: #ff7a1a; }
+#stat { height: 20px; flex: none; padding: 4px 0 0 10px; font-size: 9.5px; color: #4e637a; letter-spacing: .3px; }
+#stat .dot { display: inline-block; width: 5px; height: 5px; margin-right: 6px; vertical-align: 1px; background: #3a5063; }
+#stat.ok .dot { background: #5fc98d; }
+#stat.busy .dot { background: #4fd1ff; }
+#stat.err .dot { background: #ff7a6b; }
+#stat.warn .dot { background: #ffb84d; }
+#stat.ok { color: #5fc98d; }
+#stat.err { color: #ff7a6b; }
+#stat.busy { color: #4fd1ff; }
+#stat.warn { color: #ffb84d; }
+
+/* ---------------------------------------------------------------- 右：预览 */
+#mview {
+    flex: 1 1 auto; min-height: 222px; border: 1px solid #1b2635; background: #0a0e14; position: relative;
+}
+#mview .mv {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: #0c1218 center center no-repeat; background-size: cover;
+}
+#mview .mv .ph {
+    position: absolute; left: 0; right: 0; top: 50%; margin-top: -16px;
+    text-align: center; font-size: 10.5px; letter-spacing: 2px; color: #2c3f52;
+    font-family: "Segoe UI", Tahoma, sans-serif; line-height: 1.7;
+}
+#mview .mv .ph em { display: block; font-style: normal; font-size: 13px; color: #33475c; letter-spacing: 1px; }
+
+#mvinfo { height: 34px; flex: none; margin-top: 4px; display: flex; align-items: center; }
+#mvn { flex: 1; min-width: 0; display: flex; align-items: baseline; }
+#mvName {
+    font-size: 15px; color: #8ee2ff; font-weight: 400; font-family: Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
+}
+#mvSub { margin-left: 8px; font-size: 9.5px; color: #4e637a; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#favBtn {
+    width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid #22303f;
+    background: #0b1017; color: #3a5063; font-size: 13px; line-height: 24px; cursor: pointer;
+}
+#favBtn:hover { border-color: #33526e; color: #8fa9bf; }
+#favBtn.on { color: #ff7a1a; border-color: #6a3a12; background: #170f06; }
+
+/* ---------------------------------------------------------------- 右：参数 */
+#params { flex: none; margin-top: 6px; border-top: 1px solid #16202c; }
+.prow { padding: 8px 0 0 0; }
+.plab { display: flex; align-items: baseline; height: 14px; }
+.plab label { font-size: 10px; letter-spacing: 1px; color: #5b7590; }
+.plab .rt { margin-left: auto; font-size: 9.5px; color: #4e637a; letter-spacing: .5px; }
+.pctl { display: flex; margin-top: 4px; height: 30px; }
+.prow2 { display: flex; padding-top: 8px; }
+.prow2 .half { width: 46%; flex: none; }
+.prow2 .half2 { flex: 1; min-width: 0; margin-left: 12px; }
+
+/* 模式下拉（自绘，避开系统弹层） */
+.dd { position: relative; flex: 1; min-width: 0; }
 .ddBox {
-    height: 26px; line-height: 24px; padding: 0 27px 0 7px;
-    background: #080c11; color: #cfe0ee; border: 1px solid #22303f;
-    font-size: 12px; cursor: pointer; position: relative;
+    height: 30px; line-height: 28px; padding: 0 26px 0 9px;
+    background: #0b1017; color: #cfe0ee; border: 1px solid #22303f;
+    font-size: 11.5px; cursor: pointer; position: relative;
     white-space: nowrap; overflow: hidden;
 }
 .ddBox span { display: block; overflow: hidden; white-space: nowrap; }
 .ddBox:hover { border-color: #33526e; background: #0a1017; }
 .dd.open .ddBox { border-color: #2b8fc4; background: #0a1017; }
 .ddBox i {
-    position: absolute; right: 0; top: 0; width: 23px; height: 24px;
+    position: absolute; right: 0; top: 0; width: 24px; height: 28px;
     border-left: 1px solid #1a2634; background: #0b131b;
-    font-style: normal; font-size: 9px; line-height: 24px; text-align: center; color: #7fa6c4;
 }
 .ddBox i:before {
-    content: ""; display: block; width: 0; height: 0; margin: 9px auto 0 auto;
+    content: ""; display: block; width: 0; height: 0; margin: 12px auto 0 auto;
     border-left: 4px solid transparent; border-right: 4px solid transparent;
     border-top: 5px solid #6f93ad;
 }
-.dd.open .ddBox i { border-left-color: #2b4a63; background: #12100a; }
 .dd.open .ddBox i:before { border-top-color: #ff9d5c; }
 .ddList {
-    display: none; position: absolute; left: 0; right: 0; top: 27px; z-index: 60;
-    max-height: 340px; overflow-y: auto;
+    display: none; position: absolute; left: 0; right: 0; top: 31px; z-index: 60;
     background: #070b10; border: 1px solid #22303f; border-top: none;
+    padding: 3px 0; overflow: hidden;
 }
 .dd.open .ddList { display: block; }
 .ddi {
-    padding: 5px 9px 5px 8px; font-size: 12px; color: #a8bccd; cursor: pointer;
+    float: left; width: 50%; height: 26px; line-height: 26px; padding: 0 8px;
+    font-size: 10.5px; color: #a8bccd; cursor: pointer;
     border-left: 2px solid transparent;
     white-space: nowrap; overflow: hidden;
 }
 .ddi:hover { background: #101923; color: #dfeaf4; }
 .ddi.on { background: #10222e; border-left-color: #ff7a1a; color: #ffb070; }
 
-/* 数量：减 / 值 / 加 */
-.step { display: flex; }
-.step input { flex: 1; min-width: 0; text-align: center; font-family: Consolas, monospace; font-size: 13px; letter-spacing: 1px; }
-.step button { width: 28px; flex: none; padding: 0; font-size: 14px; letter-spacing: 0; }
+/* 开关 */
+.tg {
+    flex: none; margin-left: 8px; width: 108px; height: 30px; line-height: 28px; padding: 0 9px;
+    border: 1px solid #22303f; background: #0b1017; color: #6f8ba3;
+    font-size: 9.5px; letter-spacing: 1px; cursor: pointer; white-space: nowrap; overflow: hidden;
+}
+.tg .bx {
+    display: inline-block; width: 11px; height: 11px; margin-right: 6px;
+    border: 1px solid #2b3f52; background: #0a1017; vertical-align: -1px;
+    font-size: 9px; line-height: 10px; text-align: center; color: #0b1017;
+    font-style: normal;
+}
+.tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
+.tg.on .bx { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
+.tg.on .bx:before { content: "\2713"; }
+.tg:hover { border-color: #33526e; }
+
+/* 数量 */
+.step { display: flex; height: 30px; }
+.step input {
+    flex: 1; min-width: 0; width: 100%; height: 30px; text-align: center;
+    background: #0b1017; color: #cfe0ee; border: 1px solid #22303f;
+    font-family: Consolas, monospace; font-size: 13px; letter-spacing: 1px; outline: none;
+}
+.step input:focus { border-color: #2b8fc4; }
+.step button {
+    width: 28px; flex: none; height: 30px; padding: 0; font-size: 14px; letter-spacing: 0;
+    border: 1px solid #22303f; background: #0b1017; color: #8fa9bf; cursor: pointer;
+}
+.step button:hover { background: #16202c; color: #cfe0ee; border-color: #33526e; }
 .step button.pre { margin-right: 6px; }
 .step button.post { margin-left: 6px; }
 
-/* 难度：五格 */
-.chips { display: flex; }
+/* 难度 */
+.chips { display: flex; height: 30px; margin-top: 4px; }
 .chip {
-    flex: 1; height: 26px; padding: 0; margin-right: 4px;
-    border: 1px solid #22303f; background: #0b131b; color: #5b7590;
-    font-size: 11px; font-family: "Segoe UI", Tahoma, sans-serif; letter-spacing: 0;
-    cursor: pointer;
+    flex: 1; height: 30px; padding: 0; margin-right: 4px;
+    border: 1px solid #22303f; background: #0b1017; color: #5b7590;
+    font-size: 11px; cursor: pointer;
 }
 .chip:last-child { margin-right: 0; }
 .chip:hover { border-color: #33526e; color: #cfe0ee; }
 .chip.on { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
 
-/* 开关 */
-.tg {
-    display: block; height: 26px; line-height: 24px; padding: 0 9px;
-    border: 1px solid #22303f; background: #0b131b; color: #6f8ba3;
-    font-size: 10px; letter-spacing: 1.2px; cursor: pointer; text-transform: uppercase;
-    white-space: nowrap; overflow: hidden;
+/* ---------------------------------------------------------------- 右：高级入口 / 输出 / 操作 */
+#advRow {
+    height: 30px; flex: none; margin-top: 6px; display: flex; align-items: center;
+    border-top: 1px solid #16202c; cursor: pointer; padding: 0 2px;
 }
-.tg .bx {
-    display: inline-block; width: 11px; height: 11px; margin-right: 7px;
-    border: 1px solid #2b3f52; background: #0a1017; vertical-align: -1px;
-    font-size: 9px; line-height: 10px; text-align: center; color: #0b131b;
-    font-style: normal;
-}
-.tg.on .bx { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
-.tg.on .bx:before { content: "\2713"; }
-.tg em { font-style: normal; color: #46607a; text-transform: none; letter-spacing: .3px; }
-.tg:hover { border-color: #33526e; }
-.tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
-.tg.on em { color: #8a5a2a; }
+#advRow .ic { width: 11px; height: 1px; flex: none; margin-right: 9px; background: #4e637a; box-shadow: 0 4px 0 #4e637a, 0 8px 0 #4e637a; }
+#advRow b { font-size: 11px; font-weight: 400; color: #8fa9bf; letter-spacing: .5px; }
+#advRow:hover b { color: #cfe0ee; }
+#advRow .rt { margin-left: auto; font-size: 9.5px; color: #3e556c; letter-spacing: .5px; }
+#advRow .car { margin-left: 6px; color: #4b6d88; font-size: 12px; }
 
-.hint { padding: 0 11px; margin: 6px 0 0 0; font-size: 10px; color: #4e637a; line-height: 1.55; letter-spacing: 0.2px; }
-.hint em { font-style: normal; color: #6f93ad; }
-.hint.in { padding: 0; }
+#outRow { height: 24px; flex: none; display: flex; align-items: center; padding: 0 2px; }
+#outRow label { font-size: 10px; color: #3e556c; letter-spacing: .8px; flex: none; }
+#outPath {
+    margin-left: auto; font-size: 9.5px; color: #6f93ad; font-family: Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0;
+}
+#outPath b { color: #33526e; font-weight: 400; }
 
-.kv { display: flex; padding: 2px 11px; font-size: 10px; letter-spacing: 0.6px; line-height: 1.75; }
-.kv span { width: 46px; flex: none; color: #3e556c; letter-spacing: 1.2px; font-weight: 600; }
-.kv b {
-    flex: 1; min-width: 0; color: #7fa8c4; font-weight: 400;
-    font-family: Consolas, monospace; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; text-align: left;
-}
-.pathline {
-    padding: 0 11px; margin: -3px 0 10px 0; font-size: 10px; color: #3e556c;
-    word-break: break-all; line-height: 1.45; font-family: Consolas, monospace;
-}
-.pathline b { color: #6f93ad; font-weight: 400; }
+#acts { height: 46px; flex: none; display: flex; margin-top: 8px; }
+#acts button { height: 46px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#acts button b { font-size: 12.5px; font-weight: 700; letter-spacing: 2px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.btn-primary { flex: 1; background: #ff7a1a; border: 1px solid #ff9038; color: #150a02; }
+.btn-primary b { color: #150a02; }
+.btn-primary:hover { background: #ff9038; }
+.btn-primary:active { background: #e8690d; }
+.btn-ghost { width: 132px; margin-left: 8px; background: #0c1a24; border: 1px solid #2b8fc4; color: #4fd1ff; }
+.btn-ghost b { color: #7de0ff; letter-spacing: 1.4px; font-size: 11.5px; }
+.btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
+.btn-ghost:active { background: #091620; }
+.tri { display: block; width: 0; height: 0; margin-right: 7px; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid #4fd1ff; }
 
-/* ---------------------------------------------------------------- 按钮 */
-button {
-    font-family: "Segoe UI", Tahoma, sans-serif; font-size: 11px;
-    height: 26px; border: 1px solid #26384a; background: #16202c; color: #a8c0d4;
-    padding: 0 12px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
-}
-button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
-button:active { background: #101820; }
-button.wide { width: 100%; }
-
-.mains { display: flex; margin-bottom: 10px; }
-.mains button {
-    flex: 1; height: 52px; padding: 0; text-align: center;
-    display: block; line-height: 1;
-}
-.mains button + button { margin-left: 8px; }
-.mains button b {
-    display: block; font-size: 13px; letter-spacing: 2.6px; font-weight: 700;
-    font-family: "Segoe UI", Tahoma, sans-serif; margin-bottom: 6px;
-}
-.mains button span { display: block; font-size: 10.5px; letter-spacing: 1.1px; }
-
-button.btn-primary { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; }
-button.btn-primary b { color: #150a02; }
-button.btn-primary span { color: #4a2408; }
-button.btn-primary:hover { background: #ff9038; border-color: #ff9038; }
-button.btn-primary:active { background: #e8690d; }
-
-button.btn-ghost { background: #0c1a24; border-color: #2b8fc4; color: #4fd1ff; }
-button.btn-ghost b { color: #7de0ff; }
-button.btn-ghost span { color: #38809f; }
-button.btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
-button.btn-ghost:active { background: #091620; }
-
-#adv button.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
-
-/* 状态与进度 */
-#stat { margin-bottom: 10px; min-height: 26px; }
-#status { font-size: 10.5px; color: #4e637a; letter-spacing: 0.4px; line-height: 1.5; min-height: 15px; }
-#status.ok { color: #5fc98d; }
-#status.err { color: #ff7a6b; }
-#status.busy { color: #4fd1ff; }
-#status.warn { color: #ffb84d; }
-#prog { height: 3px; background: #101a24; margin-top: 7px; overflow: hidden; display: none; }
-#prog.on { display: block; }
-#prog i { display: block; height: 3px; width: 0; background: #ff7a1a; }
-
-/* ---------------------------------------------------------------- 选中地图大图 */
-#mview {
-    border: 1px solid #1b2635; background: #0a0e14;
-    margin-bottom: 10px; flex: none;
-}
-#mview .mv {
-    height: 158px; background: #0c1218 center center no-repeat; background-size: cover;
-    position: relative; border-bottom: 1px solid #16202c;
-}
-#mview .mv .ph {
-    position: absolute; left: 0; right: 0; bottom: 9px; text-align: center;
-    font-size: 10px; letter-spacing: 2px; color: #2c3f52;
-    font-family: "Segoe UI", Tahoma, sans-serif;
-}
-#mview .mvmeta { padding: 7px 10px 8px 10px; }
-#mview .mvmeta b {
-    display: block; font-size: 13px; color: #8ee2ff; font-weight: 400;
-    font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#mview .mvmeta span {
-    display: block; margin-top: 3px; font-size: 9.5px; letter-spacing: 1px;
-    color: #4e637a; text-transform: uppercase;
-}
-
-/* ---------------------------------------------------------------- 高级抽屉 */
+/* ---------------------------------------------------------------- 高级设置（覆盖层） */
+#advBg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #04070a; opacity: 0; display: none; z-index: 80; }
+#advBg.on { display: block; opacity: .62; }
 #adv {
-    border: 1px solid #1b2635; background: #0c1117;
-    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    position: absolute; left: 60px; top: 24px; width: 700px; height: 500px;
+    background: #0b1117; border: 1px solid #2b3f52; display: none; z-index: 90;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
 }
-#adv .hd {
-    height: 30px; padding: 0 11px; cursor: pointer;
-    display: flex; align-items: center;
-    background: #101823; border-bottom: 1px solid #1b2635;
-    font-size: 10px; letter-spacing: 2px; color: #7fa8c4;
-    font-weight: 700; font-family: "Segoe UI", Tahoma, sans-serif;
-    text-transform: uppercase;
+#adv.on { display: flex; flex-direction: column; }
+#adv .ahd {
+    height: 34px; flex: none; display: flex; align-items: center; padding: 0 0 0 12px;
+    background: #111823; border-bottom: 1px solid #1b2635; position: relative;
 }
-#adv .hd em { font-style: normal; color: #46607a; margin-left: 7px; letter-spacing: 1px; font-weight: 600; }
-#adv .hd .car { margin-left: auto; color: #4b6d88; font-size: 12px; letter-spacing: 0; }
-#adv .hd:hover { color: #4fd1ff; }
-#adv .bd { display: none; padding: 11px 0 9px 0; overflow-y: auto; flex: 1; }
-#adv.open .bd { display: block; }
-#adv .row { display: flex; padding: 0 11px; margin-bottom: 9px; }
-#adv .row button { flex: 1; }
-#adv .row button + button { margin-left: 6px; }
-.sec { font-size: 9px; letter-spacing: 1.6px; color: #3e556c; font-weight: 700; padding: 6px 11px 5px; text-transform: uppercase; }
+#adv .ahd:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #2b8fc4; }
+#adv .ahd b { font-size: 11px; letter-spacing: 1.6px; color: #cfe0ee; font-weight: 600; }
+#adv .ahd .rt { margin-left: auto; font-size: 9px; color: #33475c; letter-spacing: 1px; }
+#adv .ahd .x {
+    width: 34px; height: 34px; margin-left: 8px; padding: 0; border: none; background: transparent;
+    color: #5d7d99; font-size: 14px; cursor: pointer; line-height: 32px;
+}
+#adv .ahd .x:hover { background: #7b2418; color: #ffd8cf; }
+#advScroll { flex: 1; min-height: 0; overflow: hidden; padding: 12px 14px 8px 14px; }
+#adv .aft {
+    height: 44px; flex: none; border-top: 1px solid #1b2635; background: #0d1319;
+    display: flex; align-items: center; padding: 0 14px;
+}
+#adv .aft .ghost { margin-right: auto; height: 28px; padding: 0 12px; border: 1px solid #26384a; background: #101820; color: #8fa9bf; font-size: 10.5px; cursor: pointer; }
+#adv .aft .ghost:hover { border-color: #33526e; color: #cfe0ee; }
+#adv .aft .pri { height: 28px; padding: 0 20px; border: 1px solid #ff9038; background: #ff7a1a; color: #150a02; font-size: 11px; font-weight: 700; letter-spacing: 1px; cursor: pointer; }
+#adv .aft .pri:hover { background: #ff9038; }
 
+.lb { display: block; font-size: 9.5px; letter-spacing: 1px; color: #5b7590; margin-bottom: 5px; }
+#adv input[type=text] {
+    width: 100%; height: 28px; background: #080c11; color: #cfe0ee; border: 1px solid #22303f;
+    padding: 0 8px; font-size: 11.5px; font-family: inherit; outline: none;
+}
+#adv input[type=text]:focus { border-color: #2b8fc4; background: #0a1017; }
+.g2 { display: flex; }
+.g2 .c1 { width: 306px; flex: none; }
+.g2 .c2 { flex: 1; min-width: 0; margin-left: 12px; }
+.sub { margin-top: 4px; font-size: 9px; color: #3e556c; font-family: Consolas, monospace; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co { margin-top: 9px; }
+.inline { display: flex; }
+.inline input { flex: 1; min-width: 0; }
+.inline button {
+    height: 28px; margin-left: 6px; padding: 0 12px; flex: none; cursor: pointer;
+    border: 1px solid #26384a; background: #16202c; color: #a8c0d4; font-size: 10.5px;
+}
+.inline button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
+.hr { height: 1px; background: #16202c; margin: 12px -14px; }
+.sec { display: flex; align-items: center; height: 22px; margin-bottom: 7px; }
+.sec b { font-size: 9.5px; letter-spacing: 1.2px; color: #3e556c; font-weight: 600; }
+.sec .r { margin-left: auto; display: flex; }
+.sec button {
+    height: 22px; margin-left: 6px; padding: 0 9px; cursor: pointer;
+    border: 1px solid #26384a; background: #101820; color: #8fa9bf; font-size: 9.5px; letter-spacing: .5px;
+}
+.sec button:hover { border-color: #33526e; color: #cfe0ee; }
+.sec button.on { border-color: #ff7a1a; color: #ffb070; background: #170f06; }
+
+#pvWrap { display: flex; height: 128px; background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a; }
 #preview {
-    margin: 0 11px;
-    background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a;
-    padding: 7px 9px; font-family: Consolas, "Courier New", monospace;
-    font-size: 10.5px; line-height: 1.6; color: #93a8bd;
-    word-break: break-all; white-space: pre-wrap;
-    height: 108px; overflow-y: auto;
+    flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 7px 9px;
+    font-family: Consolas, "Courier New", monospace; font-size: 10px; line-height: 1.65;
+    color: #93a8bd; word-break: break-all; white-space: pre-wrap;
 }
 #preview .k { color: #4e637a; }
 #preview .m { color: #ff9d5c; }
 #preview .b { color: #5fc98d; }
-#lenWarn { padding: 0 11px; margin-top: 5px; font-size: 10px; color: #d9a13e; }
+#lenWarn { margin-top: 4px; font-size: 9.5px; color: #d9a13e; height: 12px; }
 
-/* ---------------------------------------------------------------- 地图列表 */
-#c2 .card { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; min-height: 0; }
-#searchbox { padding: 0 11px 9px 11px; }
-#maplist {
-    flex: 1; overflow: hidden; position: relative; min-width: 0;
-    border-top: 1px solid #16202c;
-    background: #0a0e14;
-}
-.mrow {
-    display: flex; align-items: center;
-    padding: 5px 10px 5px 11px;
-    border-bottom: 1px solid #10171f;
-    border-left: 2px solid transparent;
-    cursor: pointer;
-}
-.mrow:hover { background: #101923; }
-.mrow.sel { background: #10222e; border-left-color: #4fd1ff; }
-.mrow.sel .mname { color: #8ee2ff; }
-.mthumb {
-    width: 62px; height: 47px; flex: none; margin-right: 9px;
-    background: #0c1218 center center no-repeat; background-size: cover;
-    border: 1px solid #1b2635;
-    position: relative; overflow: hidden;
-}
-.mthumb .ph {
-    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-    display: block; text-align: center; padding-top: 15px;
-    font-size: 14px; font-weight: 700; color: #233444;
-    letter-spacing: 1px; font-family: "Segoe UI", Tahoma, sans-serif;
-    background: #0c1218;
-}
-.mbody { flex: 1; min-width: 0; }
-.mname {
-    font-size: 12px; color: #b9cbdb; font-family: Consolas, monospace;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.mtags { margin-top: 3px; font-size: 9px; letter-spacing: 1px; color: #3e556c; text-transform: uppercase; }
-.mtags i {
-    font-style: normal; display: inline-block; padding: 0 3px; margin-right: 4px;
-    border: 1px solid #1f2d3b; color: #4e637a;
-}
-.mtags i.on { border-color: #2b8fc4; color: #4fd1ff; }
-.mrow.nodata .mname { color: #7d8c9c; }
-
-.foot {
-    margin-top: auto; padding: 2px 2px 0 2px;
-    font-size: 9.5px; color: #33475c; line-height: 1.6; letter-spacing: 0.3px;
-}
+.scan { display: flex; align-items: center; height: 22px; border: 1px solid #16202c; background: #090d12; padding: 0 8px; }
+.scan span { font-size: 9.5px; color: #3e556c; letter-spacing: .5px; white-space: nowrap; overflow: hidden; }
+.scan b { color: #7fa8c4; font-weight: 400; font-family: Consolas, monospace; }
+.scan .rt { margin-left: auto; }
 </style>
 </head>
 <body onload="init()">
 
-<div id="head">
-    <div id="brand"><span class="q1">QUICK</span><span class="q2">-QUAKE</span></div>
-    <div id="sub">Quake Live launcher &nbsp;·&nbsp; 一键开打 &nbsp;·&nbsp; steam.exe -applaunch</div>
-    <div id="tag"><b id="ver">v-</b> &nbsp;·&nbsp; APPID <b>282440</b></div>
-</div>
+<div id="frame">
 
-<div id="wrap">
-
-    <div id="c1">
-
-        <div class="card">
-            <h2>MODE <em>模式</em></h2>
-            <div class="fld">
-                <div class="dd" id="dd">
-                    <input type="hidden" id="mode" value="0">
-                    <div class="ddBox" id="ddBox" onclick="ddToggle()"><span id="ddText">-</span><i></i></div>
-                    <div class="ddList" id="ddList"></div>
-                </div>
-            </div>
-            <div class="fld">
-                <label class="tg" id="instaLbl" onclick="toggleInsta()"><i class="bx" id="instaBx"></i>INSTAGIB <em>Rail + Gauntlet</em></label>
-            </div>
-            <div class="hint in" id="modeHint" style="padding:0 11px"></div>
+    <div id="tbar" onmousedown="tbDown()">
+        <div id="brand"><span class="q1">QUICK</span><span class="q2">-QUAKE</span></div>
+        <div id="ver">v-</div>
+        <div id="tbsub">QUAKE LIVE LAUNCHER</div>
+        <div id="winbtns">
+            <button id="wbMin" onclick="winMin()" title="最小化"><i></i></button>
+            <button id="wbMax" onclick="winMax()" title="最大化"><i></i></button>
+            <button id="wbClose" onclick="winClose()" title="关闭">&#215;</button>
         </div>
-
-        <div class="card">
-            <h2>OPPONENTS <em>对手</em></h2>
-            <div class="fld">
-                <label class="lb">BOTS <em>数量</em></label>
-                <div class="step">
-                    <button class="pre" onclick="stepBots(-1)">&minus;</button>
-                    <input type="text" id="bots" value="3" onkeyup="onBots()" onchange="onBots()">
-                    <button class="post" onclick="stepBots(1)">+</button>
-                </div>
-            </div>
-            <div class="fld last">
-                <label class="lb">SKILL <em>难度</em></label>
-                <input type="hidden" id="skill" value="3">
-                <div class="chips" id="skillChips"></div>
-            </div>
-            <div class="hint" id="skillHint"></div>
-        </div>
-
-        <div class="foot">快捷方式落在本目录 · 双击即进图</div>
-
     </div>
 
-    <div id="c2">
-        <div class="card">
-            <h2><span>MAPS <em>地图</em></span><span class="cnt" id="mapCount"></span></h2>
-            <div id="searchbox">
-                <input type="text" id="mapq" placeholder="filter maps / 输入即筛" onkeyup="onFilter(event)" oninput="renderList()">
+    <div id="body">
+
+        <div id="cL">
+            <div id="find">
+                <input type="text" id="mapq" placeholder="筛选地图名称..." onkeyup="onFilter(event)" oninput="renderList()">
+                <span class="mag"></span>
             </div>
+
+            <div id="chips">
+                <button class="fch on" id="f_mode" onclick="setFilter('mode')">当前模式</button>
+                <button class="fch" id="f_all" onclick="setFilter('all')">全部</button>
+                <button class="fch" id="f_fav" onclick="setFilter('fav')">收藏</button>
+                <span id="mapCount"></span>
+                <span id="viewbtns">
+                    <button id="vbList" class="vb on" onclick="setView('list')" title="列表"><i></i></button>
+                    <button id="vbGrid" class="vb" onclick="setView('grid')" title="网格"><i></i></button>
+                </span>
+            </div>
+
             <div id="listwrap">
-                <div id="maplist" onmousewheel="return listWheel()"></div>
-                <div class="sb off" id="mlSb" onclick="return sbPage()"><div class="sbT" id="mlT" onmousewheel="return listWheel()" onmousedown="return sbDown()"></div></div>
+                <div id="maplist" onmousewheel="return sbWheel('map')"></div>
+                <div class="sb off" id="mlSb" onclick="return sbPage('map')"><div class="sbT" id="mlT" onmousewheel="return sbWheel('map')" onmousedown="return sbDown('map')"></div></div>
             </div>
-        </div>
-    </div>
 
-    <div id="c3">
-
-        <div class="mains">
-            <button class="btn-primary" onclick="generate()"><b>GENERATE</b><span>生成快捷方式</span></button>
-            <button class="btn-ghost" onclick="launchNow()"><b>LAUNCH</b><span>立即启动</span></button>
-        </div>
-
-        <div id="stat">
-            <div id="status"></div>
             <div id="prog"><i id="progFill"></i></div>
+            <div id="stat"><span class="dot"></span><span id="status"></span></div>
         </div>
 
-        <div id="mview">
-            <div class="mv" id="mvImg"><span class="ph" id="mvPh">SELECT A MAP</span></div>
-            <div class="mvmeta">
-                <b id="mvName">—</b>
-                <span id="mvSub">—</span>
+        <div id="cR">
+
+            <div id="mview">
+                <div class="mv" id="mvImg"><span class="ph" id="mvPh"><em>16:9</em>地图预览图槽位</span></div>
             </div>
-        </div>
 
-        <div id="adv">
-            <div class="hd" onclick="toggleAdv()"><span>ADVANCED</span><em>高级</em><span class="car" id="advCar">+</span></div>
-            <div class="bd" id="advBody">
+            <div id="mvinfo">
+                <div id="mvn"><b id="mvName">—</b><span id="mvSub">—</span></div>
+                <button id="favBtn" onclick="toggleFavSel()" title="收藏本图">&#9734;</button>
+            </div>
 
-                <div class="sec">输出 / OUTPUT</div>
-                <div class="fld">
-                    <label class="lb">NAME <em>快捷方式名</em></label>
-                    <input type="text" id="name" onkeyup="onName()">
-                </div>
-                <div class="pathline" id="outPath"></div>
-
-                <div class="sec">STEAM</div>
-                <div class="fld">
-                    <label class="lb">STEAM.EXE</label>
-                    <div style="display:flex">
-                        <input type="text" id="steamPath" onkeyup="updatePreview()" style="flex:1;min-width:0">
-                        <button style="margin-left:6px;flex:none" onclick="pickSteam()">…</button>
+            <div id="params">
+                <div class="prow">
+                    <div class="plab"><label>游戏模式</label><span class="rt" id="teamHint"></span></div>
+                    <div class="pctl">
+                        <div class="dd" id="dd">
+                            <input type="hidden" id="mode" value="0">
+                            <div class="ddBox" id="ddBox" onclick="ddToggle()"><span id="ddText">-</span><i></i></div>
+                            <div class="ddList" id="ddList"></div>
+                        </div>
+                        <label class="tg" id="instaLbl" onclick="toggleInsta()"><i class="bx" id="instaBx"></i>INSTAGIB</label>
                     </div>
                 </div>
-
-                <div class="sec">参数 / ARGS</div>
-                <div class="fld">
-                    <label class="lb">EXTRA <em>附加参数</em></label>
-                    <input type="text" id="extra" placeholder="+set timelimit 10" onkeyup="updatePreview()">
+                <div class="prow2">
+                    <div class="half">
+                        <div class="plab"><label>Bot 数量</label></div>
+                        <div class="step">
+                            <button class="pre" onclick="stepBots(-1)">&minus;</button>
+                            <input type="text" id="bots" value="3" onkeyup="onBots()" onchange="onBots()">
+                            <button class="post" onclick="stepBots(1)">+</button>
+                        </div>
+                    </div>
+                    <div class="half2">
+                        <div class="plab"><label>难度</label><span class="rt" id="skillTxt"></span></div>
+                        <input type="hidden" id="skill" value="3">
+                        <div class="chips" id="skillChips"></div>
+                    </div>
                 </div>
-                <div id="preview"></div>
-                <div id="lenWarn"></div>
-                <div class="row" style="margin-top:8px"><button class="wide" onclick="copyFull()">COPY COMMAND <em style="font-style:normal;color:#46607a">复制</em></button></div>
-
-                <div class="sec">扫描 / SCAN</div>
-                <div class="kv"><span>GAME</span><b id="infoGame">—</b></div>
-                <div class="kv"><span>PK3</span><b id="infoPk3">0</b></div>
-                <div class="kv"><span>MAPS</span><b id="infoMaps">0</b></div>
-                <div class="kv"><span>SHOTS</span><b id="infoShots">0</b></div>
-                <div class="row" style="margin-top:8px">
-                    <button id="thumbBtn" onclick="toggleThumbs()">THUMBS <em style="font-style:normal;color:#46607a">补图</em></button>
-                    <button onclick="restartScan(true)">RESCAN <em style="font-style:normal;color:#46607a">重建</em></button>
-                </div>
-                <div class="fld" style="margin-top:9px">
-                    <label class="tg on" id="allLbl" onclick="toggleAllMaps()"><i class="bx" id="allBx"></i>ALL <em>全部地图（不按模式过滤）</em></label>
-                </div>
-
             </div>
+
+            <div id="advRow" onclick="openAdv()">
+                <span class="ic"></span><b>高级设置</b>
+                <span class="rt" id="advHint">默认</span><span class="car">&#8250;</span>
+            </div>
+
+            <div id="outRow">
+                <label>输出快捷方式</label>
+                <span id="outPath"></span>
+            </div>
+
+            <div id="acts">
+                <button class="btn-primary" onclick="generate()"><b>生成快捷方式</b></button>
+                <button class="btn-ghost" onclick="launchNow()"><i class="tri"></i><b>立即启动</b></button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="advBg" onclick="bgClick(event)"></div>
+
+    <div id="adv">
+        <div class="ahd">
+            <b>高级设置</b>
+            <span class="rt">ESC / 点遮罩关闭</span>
+            <button class="x" onclick="closeAdv()">&#215;</button>
         </div>
 
+        <div id="advScroll" onmousewheel="return sbWheel('adv')">
+
+            <div class="g2">
+                <div class="c1">
+                    <label class="lb">快捷方式名称</label>
+                    <input type="text" id="name" onkeyup="onName()">
+                    <div class="sub" id="nameOut"></div>
+                </div>
+                <div class="c2">
+                    <label class="lb">附加参数</label>
+                    <input type="text" id="extra" placeholder="+set g_…（留空即默认）" onkeyup="updatePreview()">
+                    <div class="sub">追加在启动命令末尾的自定义 Quake 变量</div>
+                </div>
+            </div>
+
+            <div class="co">
+                <label class="lb">Steam 路径</label>
+                <div class="inline">
+                    <input type="text" id="steamPath" onkeyup="updatePreview()">
+                    <button onclick="pickSteam()">浏览</button>
+                </div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="sec"><b>命令预览</b><span class="r"><button onclick="copyFull()">复制命令</button></span></div>
+            <div id="pvWrap">
+                <div id="preview" onmousewheel="return sbWheel('pv')"></div>
+                <div class="sb off" id="pvSb" onclick="return sbPage('pv')"><div class="sbT" id="pvT" onmousedown="return sbDown('pv')"></div></div>
+            </div>
+            <div id="lenWarn"></div>
+
+            <div class="hr"></div>
+
+            <div class="sec"><b>本地资源扫描</b>
+                <span class="r">
+                    <button id="thumbBtn" onclick="toggleThumbs()">缩略图 0/0</button>
+                    <button onclick="restartScan(true)">重新扫描</button>
+                </span>
+            </div>
+            <div class="scan">
+                <span>游戏目录 <b id="infoGame">—</b></span>
+                <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b> · 预览图 <b id="infoShots">0</b></span>
+            </div>
+
+        </div>
+
+        <div class="aft">
+            <button class="ghost" onclick="resetAdv()">恢复默认</button>
+            <button class="pri" onclick="closeAdv()">完成</button>
+        </div>
     </div>
 
 </div>
@@ -516,9 +588,11 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.2.7";
+var VERSION = "1.3.0";
 var INSTA = false;
 var ALLMAPS = true;
+var FILTER = "mode";    // mode / all / fav
+var VIEW = "list";      // list / grid
 var APPID = "282440";
 var STEAM_DEFAULT = "C:\\Program Files (x86)\\Steam\\steam.exe";
 
@@ -617,6 +691,11 @@ var THUMBS = {};      // name -> file:// url
 var LOCAL = {};       // name -> 1
 var NO_THUMB = {};    // name -> 1（补图跑完仍没文件）
 var nameDirty = false;
+var FAV = {};           // name -> 1  收藏
+var STAR = {};          // name -> 星标节点
+var ADVOPEN = false;
+var WIN_TITLE = "quick-quake · launcher";
+var WPOS = { x: 0, y: 0 }, WMAX = false, WRECT = null, DRAG = null;
 
 var SCAN = {
     base: "", bq: "", zips: [], total: 0,
@@ -628,28 +707,144 @@ var TH = { busy: false, timer: 0, t0: 0, fellback: 0 };
 
 // ================================================================ 初始化
 
-function init() {
+// X-UA=edge 拿 documentMode 11（flex 要用），代价是 mshta 会忽略 caption="no"：
+// 开局借一次隐藏的 PowerShell 把 WS_CAPTION / WS_THICKFRAME 拆掉，顺手摆到目标位置。
+var WIN_PS_SRC = [
+    'param([string]$Title, [string]$Action = "frame", [int]$X = 0, [int]$Y = 0, [int]$W = 820, [int]$H = 548)' +
+    "",
+    'Add-Type -Name U -Namespace Q -MemberDefinition @"',
+    '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);',
+    '[DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);',
+    '[DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);',
+    '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);',
+    '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);',
+    '"@',
+    '$hwnd = [Q.U]::FindWindow([NullString]::Value, $Title)',
+    'if ($hwnd -eq [IntPtr]::Zero) { exit 1 }',
+    'if ($Action -eq "frame") {',
+    '  $s = [Q.U]::GetWindowLong($hwnd, -16)',
+    '  $s = $s -band (-bnot 0x00C00000)' +
+    ' -band (-bnot 0x00040000)' +
+    ' -band (-bnot 0x00080000)' +
+    ' -band (-bnot 0x00020000)' +
+    ' -band (-bnot 0x00010000)' +
+    ' -band (-bnot 0x00800000)',
+    '  [Q.U]::SetWindowLong($hwnd, -16, $s) | Out-Null',
+    '  [Q.U]::SetWindowPos($hwnd, [IntPtr]::Zero, $X, $Y, $W, $H, 0x74) | Out-Null',
+    '} elseif ($Action -eq "min") {',
+    '  [Q.U]::ShowWindow($hwnd, 6) | Out-Null',
+    '} elseif ($Action -eq "size") {',
+    '  [Q.U]::SetWindowPos($hwnd, [IntPtr]::Zero, $X, $Y, $W, $H, 0x74) | Out-Null',
+    '}'
+].join("\r\n");
+
+var WIN_PS = null;
+function helperPath() {
+    if (WIN_PS) return WIN_PS;
+    var ps1 = cacheDir() + "\\qqwin.ps1";
     try {
-        var hh = 900;
-        if (screen && screen.availHeight) hh = Math.min(900, screen.availHeight - 30);
-        if (hh < 620) hh = 620;
-        window.resizeTo(1240, hh);
+        var ts = oFSO.CreateTextFile(ps1, true, false);
+        ts.Write(WIN_PS_SRC);
+        ts.Close();
+        WIN_PS = ps1;
+    } catch (e) { WIN_PS = null; }
+    return WIN_PS;
+}
+
+function runHelper(args) {
+    var ps1 = helperPath();
+    if (!ps1) return;
+    try {
+        oShell.Run('powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ps1 + '" ' + args, 0, false);
     } catch (e) { }
+}
+
+var WIN_W = 820, WIN_H = 548;
+
+function bootFrame() {
+    var sw = 1280, sh = 800;
+    try { sw = screen.availWidth; sh = screen.availHeight; } catch (e) { }
+    if (sh - 40 < WIN_H) WIN_H = sh - 40;
+    WIN_W = 820;
+    WPOS.x = Math.round((sw - WIN_W) / 2);
+    WPOS.y = Math.round((sh - WIN_H) / 2);
+    runHelper('-Title "' + WIN_TITLE + '" -Action frame -X ' + WPOS.x + ' -Y ' + WPOS.y + ' -W ' + WIN_W + ' -H ' + WIN_H);
+}
+
+// 窗口自己管：位置和尺寸都记在 WPOS / WRECT 里，系统那圈边框已经在 bootFrame 里拆掉了
+function tbDown() {
+    var e = window.event;
+    if (!e) return true;
+    var t = e.srcElement;
+    if (t && t.tagName === "BUTTON") return true;
+    DRAG = { x: e.screenX, y: e.screenY, wx: WPOS.x, wy: WPOS.y };
+    document.onmousemove = tbMove;
+    document.onmouseup = tbUp;
+    e.cancelBubble = true;
+    return false;
+}
+
+function tbMove() {
+    var e = window.event;
+    if (!DRAG || !e) return true;
+    WPOS.x = DRAG.wx + (e.screenX - DRAG.x);
+    WPOS.y = DRAG.wy + (e.screenY - DRAG.y);
+    try { window.moveTo(WPOS.x, WPOS.y); } catch (x) { }
+    return false;
+}
+
+function tbUp() { DRAG = null; document.onmousemove = null; document.onmouseup = null; }
+
+function winMax() {
+    var sw = 1280, sh = 800;
+    try { sw = screen.availWidth; sh = screen.availHeight; } catch (e) { }
+    if (!WMAX) {
+        WRECT = { x: WPOS.x, y: WPOS.y, w: WIN_W, h: WIN_H };
+        try { window.resizeTo(WIN_W, sh); window.moveTo(WRECT.x, 0); } catch (e2) { }
+        WPOS = { x: WRECT.x, y: 0 };
+        WIN_H = sh;
+        WMAX = true;
+        $("wbMax").className = "max";
+    } else {
+        try { window.resizeTo(WRECT.w, WRECT.h); window.moveTo(WRECT.x, WRECT.y); } catch (e3) { }
+        WPOS = { x: WRECT.x, y: WRECT.y };
+        WIN_H = WRECT.h;
+        WMAX = false;
+        $("wbMax").className = "";
+    }
+    setTimeout(sbAll, 80);
+}
+
+// HTA 自己没有最小化接口，交给同一个助手发 ShowWindow(SW_MINIMIZE)
+function winMin() {
+    runHelper('-Title "' + WIN_TITLE + '" -Action min');
+}
+
+function winClose() { try { window.close(); } catch (e) { } }
+
+function init() {
+    document.title = WIN_TITLE;
+    bootFrame();
 
     buildModeList();
+    window.onresize = function () { sbAll(); };
     document.onclick = function () {
         var e = window.event ? window.event.srcElement : null;
         if (!e || !inDd(e)) ddClose();
+    };
+    document.onkeydown = function () {
+        var e = window.event;
+        if (e && e.keyCode === 27 && ADVOPEN) closeAdv();
     };
 
     $("ver").innerHTML = "v" + VERSION;
     $("steamPath").value = guessSteam();
 
+    loadFavs();
     buildChips();
     buildTags();
     onSkill();
-    renderList();
-    updatePreview();
+    onModeChange();     // 模式提示 / bot 数 / 名称 / 输出行一次对齐
 
     // 先让窗口把这一屏画出来，再开始干活：首屏永远是先有界面后有事
     setStatus("准备…", "busy");
@@ -786,7 +981,7 @@ function onModeChange() {
         if (parseInt(bn.value, 10) < 1) bn.value = "3";
     }
 
-    $("modeHint").innerHTML = "<em>" + m.ab + "</em> · " + modeHint(m);
+    $("teamHint").innerHTML = modeHint(m);
     if (needsEnt(m)) ensureEntData();
     // 换模式后原来选中的图如果不支持新模式，丢掉重挑；否则 +map 会直接退回主菜单
     if (SEL.map && !modeOk(SEL.map, m)) SEL.map = "";
@@ -797,11 +992,11 @@ function onModeChange() {
 }
 
 function modeHint(m) {
-    if (m.race) return "只列带 race_point 的图，≥2 人才开计时";
-    if (m.duel) return "1v1，bot 固定 1 个";
-    if (m.id === "ft") return "+set g_freeze 1 +set g_gametype 9";
-    if (m.team) return "bot 交替分入 R / B 两队";
-    return "全员混战，无阵营";
+    if (m.race) return "起点门 · ≥2 人才计时";
+    if (m.duel) return "1v1 · bot 固定 1 个";
+    if (m.id === "ft") return "g_freeze 1 / gametype 9";
+    if (m.team) return "R / B 分队";
+    return "无阵营 · 混战";
 }
 
 function stepBots(d) {
@@ -837,7 +1032,7 @@ function onSkill() {
         var el = $("chip_" + i);
         if (el) el.className = (i === v) ? "chip on" : "chip";
     }
-    $("skillHint").innerHTML = "<em>" + v + "</em> · " + SKILL_LABEL[v];
+    $("skillTxt").innerHTML = v + " · " + SKILL_LABEL[v];
     updatePreview();
 }
 
@@ -1406,13 +1601,15 @@ function updateInfo() {
 }
 
 function autoPick() {
-    if (SEL.map) return;
-    var names = allNames(), m = getMode();
+    if (SEL.map) return false;
+    var names = allNames(), m = getMode(), hit = false;
     for (var i = 0; i < names.length; i++) {
-        if (modeOk(names[i], m)) { SEL.map = names[i]; break; }
+        if (modeOk(names[i], m)) { SEL.map = names[i]; hit = true; break; }
     }
-    if (!SEL.map && names.length) SEL.map = names[0];
+    if (!SEL.map && names.length) { SEL.map = names[0]; hit = true; }
     if (!nameDirty) $("name").value = defaultName();
+    if (hit) updatePreview();
+    return hit;
 }
 
 function buildTags() {
@@ -1448,9 +1645,9 @@ function matchesQuery(name, q) {
 
 function renderList() {
     var m = getMode();
-    var um = ALLMAPS && !needsEnt(m);   // 靠实体判定的模式必须过滤：arena 标签不可信，混进来的图必退主菜单
     var q = trim($("mapq").value).toLowerCase();
     var box = $("maplist");
+    var grid = (VIEW === "grid");
 
     var html = [];
     var names = allNames();
@@ -1458,84 +1655,109 @@ function renderList() {
 
     for (var i = 0; i < names.length; i++) {
         var nm = names[i];
-        if (!um && !modeOk(nm, m)) continue;
+        if (!passFilter(nm, m)) continue;
         if (!matchesQuery(nm, q)) continue;
         shown++;
-        html.push(rowHtml(nm, shown));
+        html.push(grid ? tileHtml(nm) : rowHtml(nm));
     }
 
     if (q && !LOCAL[q]) {
         html.push('<div class="mrow nodata" id="row_direct" data-n="' + escAttr(q) + '">' +
                   '<div class="mthumb"><span class="ph">?</span></div>' +
-                  '<div class="mbody"><div class="mname">' + esc(q) + '</div>' +
-                  '<div class="mtags"><i>USE AS MAP</i></div></div></div>');
+                  '<div class="mname">' + esc(q) + '</div>' +
+                  '<span class="mtag">USE</span><span class="mstar"></span></div>');
         shown++;
     }
 
     if (!shown) {
+        var t1 = "no match / 无匹配", t2 = "换个词，或点上面的 全部";
         if (needsEnt(m) && !countKeys(ENT)) {
-            html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">' +
-                      (ENTJOB.err ? esc(ENTJOB.err) : "scanning entity table… / 扫实体表") + '</div>' +
-                      '<div class="mtags">' + (ENTJOB.err ? "换回其它模式即可" : "实体段在包的深处，几秒") + '</div></div></div>');
-            shown++;
+            t1 = ENTJOB.err ? ENTJOB.err : "scanning entity table…";
+            t2 = ENTJOB.err ? "换回其它模式即可" : "实体段在包深处，几秒";
         } else if (!SCAN.done) {
-            html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">scanning… / 扫描中</div>' +
-                      '<div class="mtags">正在读 pk3 目录，稍等一下</div></div></div>');
-        } else {
-            html.push('<div class="mrow nodata"><div class="mbody"><div class="mname">no match / 无匹配</div>' +
-                      '<div class="mtags">清空筛选，或在高级里打开 ALL</div></div></div>');
+            t1 = "scanning… / 扫描中"; t2 = "正在读 pk3 目录";
+        } else if (FILTER === "fav") {
+            t1 = "还没有收藏"; t2 = "点右侧的 ☆ 收进来";
         }
+        html.push('<div class="mrow nodata"><div class="mname">' + esc(t1) + '</div>' +
+                  '<span class="mtag">' + esc(t2) + '</span></div>');
     }
 
+    box.className = grid ? "grid" : "";
     box.innerHTML = html.join("");
     $("mapCount").innerHTML = shown + " / " + names.length;
 
     ROWS = [];
     CELLS = {};
+    STAR = {};
     var els = box.getElementsByTagName("DIV");
     for (var j = 0; j < els.length; j++) {
         var el = els[j];
-        if (!el.className || el.className.indexOf("mrow") !== 0) continue;
-        var dn = el.getAttribute("data-n");
+        var cn = el.className || "";
+        if (cn.indexOf("mrow") !== 0 && cn.indexOf("mtile") !== 0) continue;
         (function (node) {
             node.onclick = function () { pickMap(node.getAttribute("data-n")); };
         })(el);
-        if (el.id !== "row_direct") { ROWS.push(el); CELLS[dn] = el.firstChild; }
+        if (el.id !== "row_direct") { ROWS.push(el); CELLS[el.getAttribute("data-n")] = el.firstChild; }
+    }
+    var sts = box.getElementsByTagName("SPAN");
+    for (var s2 = 0; s2 < sts.length; s2++) {
+        if ((sts[s2].className || "").indexOf("mstar") === 0) STAR[sts[s2].getAttribute("data-n")] = sts[s2];
     }
 
     markSelected();
     paintCached();
-    mlUpdate();
+    sbSync("map");
 }
 
 // ---------------------------------------------------------------- 自绘滚动条
-// 文档模式 11 里原生滚动条只能是系统样式，所以列表用 overflow:hidden + 自己画的一条。
+// 文档模式 11 里原生滚动条只能是系统样式，所以凡是会滚的地方都用 overflow:hidden + 自己画一条。
 
 var SB = { drag: null };
+var SBS = [
+    { k: "map", host: "maplist", bar: "mlSb", thumb: "mlT" },
+    { k: "pv", host: "preview", bar: "pvSb", thumb: "pvT" }
+];
 
-function mlUpdate() {
-    var el = $("maplist"), bar = $("mlSb"), th = $("mlT");
-    if (!el || !bar) return;
+function sbGet(k) {
+    for (var i = 0; i < SBS.length; i++) if (SBS[i].k === k) return SBS[i];
+    return null;
+}
+
+// 按 host 的 scrollHeight/clientHeight 重算滑块高度与位置。返回配置，取不到元素返回 null
+function sbSync(k) {
+    var o = sbGet(k);
+    if (!o) return null;
+    var el = $(o.host), bar = $(o.bar), th = $(o.thumb);
+    if (!el || !bar || !th) return null;
     var vh = el.clientHeight, ch = el.scrollHeight;
-    if (!vh || ch <= vh + 2) { bar.className = "sb off"; return; }
+    if (!vh || ch <= vh + 2) { bar.className = "sb off"; return o; }
     bar.className = "sb";
     var h = Math.max(26, Math.round(vh * vh / ch));
     var max = ch - vh, top = Math.round((el.scrollTop / max) * (vh - h));
     if (top < 0) top = 0;
     th.style.height = h + "px";
     th.style.top = top + "px";
+    return o;
 }
 
-function listWheel() {
-    var e = window.event, el = $("maplist");
+function sbAll() { for (var i = 0; i < SBS.length; i++) sbSync(SBS[i].k); }
+
+function sbWheel(k) {
+    var e = window.event, o = sbGet(k);
+    if (!o) return true;
+    // 预览框在抽屉里，不清掉冒泡会连带把抽屉一起滚
+    if (e) e.cancelBubble = true;
+    var el = $(o.host);
     if (e && e.wheelDelta) el.scrollTop -= (e.wheelDelta > 0 ? 1 : -1) * 84;
-    mlUpdate();
+    sbSync(k);
     return false;
 }
 
-function sbDown() {
-    var e = window.event;
-    SB.drag = { y: e.clientY, top: $("maplist").scrollTop };
+function sbDown(k) {
+    var e = window.event, o = sbGet(k);
+    if (!o) return true;
+    SB.drag = { k: k, y: e.clientY, top: $(o.host).scrollTop };
     document.onmousemove = sbMove;
     document.onmouseup = sbUp;
     return false;
@@ -1543,19 +1765,21 @@ function sbDown() {
 
 function sbMove() {
     if (!SB.drag) return true;
-    var e = window.event, el = $("maplist");
+    var e = window.event, k = SB.drag.k, o = sbGet(k), el = $(o.host);
     var vh = el.clientHeight, ch = el.scrollHeight;
     var span = vh - Math.max(26, Math.round(vh * vh / ch));
     if (span <= 0) return true;
     el.scrollTop = SB.drag.top + (e.clientY - SB.drag.y) * ((ch - vh) / span);
-    mlUpdate();
+    sbSync(k);
     return false;
 }
 
 function sbUp() { SB.drag = null; document.onmousemove = null; document.onmouseup = null; }
 
-function sbPage() {
-    var e = window.event, el = $("maplist"), bar = $("mlSb");
+function sbPage(k) {
+    var e = window.event, o = sbGet(k);
+    if (!o) return true;
+    var el = $(o.host), bar = $(o.bar);
     var vh = el.clientHeight, ch = el.scrollHeight;
     if (ch <= vh) return true;
     var top = bar.offsetTop;
@@ -1564,15 +1788,34 @@ function sbPage() {
     var th = Math.max(26, Math.round(vh * vh / ch));
     var cur = Math.round((el.scrollTop / (ch - vh)) * (vh - th));
     el.scrollTop += (y < cur ? -1 : 1) * vh * 0.9;
-    mlUpdate();
+    sbSync(k);
     return false;
 }
 
-function rowHtml(name, idx) {
-    return '<div class="mrow" id="row_' + idx + '" data-n="' + escAttr(name) + '">' +
+function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
+
+// 一行只报一个模式：列表本来就是按当前模式筛的，标的是这张图的"母模式"
+function mapTag(name) {
+    var t = TAGS[name], keys = ["ffa", "duel", "tdm", "ca", "ctf", "oneflag", "ft", "dom", "har", "ad", "rr", "race"];
+    if (t) for (var i = 0; i < keys.length; i++) if (t[keys[i]]) return keys[i].toUpperCase();
+    return "*";
+}
+
+function rowHtml(name) {
+    var n = escAttr(name);
+    return '<div class="mrow" id="row_' + n + '" data-n="' + n + '">' +
            '<div class="mthumb"><span class="ph">' + esc(initials(name)) + '</span></div>' +
-           '<div class="mbody"><div class="mname">' + esc(name) + '</div>' +
-           '<div class="mtags">' + tagHtml(name) + '</div></div></div>';
+           '<div class="mname">' + esc(name) + '</div>' +
+           '<span class="mtag">' + esc(mapTag(name)) + '</span>' +
+           '<span class="' + (FAV[name] ? "mstar on" : "mstar") + '" data-n="' + n + '" onclick="starClick(event,' + "\u0027" + n + "\u0027" + ')">' + starStr(name) + '</span></div>';
+}
+
+function tileHtml(name) {
+    var n = escAttr(name);
+    return '<div class="mtile" id="row_' + n + '" data-n="' + n + '">' +
+           '<div class="mimg"><span class="ph">' + esc(initials(name)) + '</span></div>' +
+           '<div class="mtit"><b>' + esc(name) + '</b>' +
+           '<span class="' + (FAV[name] ? "mstar on" : "mstar") + '" data-n="' + n + '" onclick="starClick(event,' + "\u0027" + n + "\u0027" + ')">' + starStr(name) + '</span></div></div>';
 }
 
 function tagHtml(name) {
@@ -1634,10 +1877,16 @@ function pickMap(name) {
 function markSelected() {
     for (var i = 0; i < ROWS.length; i++) {
         var n = ROWS[i].getAttribute("data-n");
-        ROWS[i].className = (n === SEL.map) ? "mrow sel" : "mrow";
+        var base = String(ROWS[i].className || "").replace(/\s*sel/g, "");
+        ROWS[i].className = (n === SEL.map) ? (base + " sel") : base;
     }
     var d = $("row_direct");
     if (d) d.className = (d.getAttribute("data-n") === SEL.map) ? "mrow nodata sel" : "mrow nodata";
+    var fb = $("favBtn");
+    if (fb) {
+        fb.className = (SEL.map && FAV[SEL.map]) ? "on" : "";
+        fb.innerHTML = starStr(SEL.map);
+    }
 }
 
 function onFilter(ev) {
@@ -1645,11 +1894,84 @@ function onFilter(ev) {
     renderList();
 }
 
-function toggleAllMaps() {
-    ALLMAPS = !ALLMAPS;
-    $("allLbl").className = ALLMAPS ? "tg on" : "tg";
+// 三个筛选：当前模式 / 全部 / 收藏
+function passFilter(name, m) {
+    if (FILTER === "fav" && !FAV[name]) return false;
+    if (FILTER === "all" && !needsEnt(m)) {
+        var e = ENT[name];          // 连死斗出生点都没有的图，哪个模式都开不起来
+        return !(e && !e.m);
+    }
+    return modeOk(name, m);
+}
+
+function setFilter(f) {
+    FILTER = f;
+    $("f_mode").className = (f === "mode") ? "fch on" : "fch";
+    $("f_all").className = (f === "all") ? "fch on" : "fch";
+    $("f_fav").className = (f === "fav") ? "fch on" : "fch";
+    if (needsEnt(getMode())) ensureEntData();
     renderList();
 }
+
+function setView(v) {
+    VIEW = v;
+    $("vbList").className = (v === "list") ? "vb on" : "vb";
+    $("vbGrid").className = (v === "grid") ? "vb on" : "vb";
+    renderList();
+}
+
+// 收藏落盘在工具同目录，删了 HTA 也不会在 TEMP 里留孤儿
+function favPath() {
+    var d = outDir();
+    return d ? (d + "\\quick-quake.fav.txt") : (cacheDir() + "\\fav.txt");
+}
+
+function loadFavs() {
+    var t = "";
+    try {
+        var p = favPath();
+        if (oFSO && oFSO.FileExists(p)) {
+            var ts = oFSO.OpenTextFile(p, 1, false, -1);
+            t = ts.ReadAll();
+            ts.Close();
+        }
+    } catch (e) { t = ""; }
+    var a = String(t).split(/\r?\n/);
+    for (var i = 0; i < a.length; i++) {
+        var s = trim(a[i]);
+        if (s) FAV[s] = 1;
+    }
+}
+
+function saveFavs() {
+    try {
+        var ts = oFSO.CreateTextFile(favPath(), true, true);
+        for (var k in FAV) if (FAV[k]) ts.WriteLine(k);
+        ts.Close();
+    } catch (e) { }
+}
+
+function toggleFav(name) {
+    if (!name) return;
+    if (FAV[name]) { try { delete FAV[name]; } catch (e) { FAV[name] = 0; } }
+    else FAV[name] = 1;
+    saveFavs();
+}
+
+function starClick(ev, name) {
+    if (ev) ev.cancelBubble = true;
+    toggleFav(name);
+    var st = STAR[name];
+    if (st) {
+        st.className = FAV[name] ? "mstar on" : "mstar";
+        st.innerHTML = starStr(name);
+    }
+    if (FILTER === "fav") { renderList(); return; }
+    if (name === SEL.map) markSelected();
+    updateMapView();
+}
+
+function toggleFavSel() { starClick(null, SEL.map); }
 
 function onName() {
     nameDirty = true;
@@ -1767,13 +2089,8 @@ function updateThumbBtn() {
     var el = $("thumbBtn");
     if (!el) return;
     var have = countThumbs(), all = countKeys(SHOTS);
-    if (TH.busy) {
-        el.innerHTML = 'STOP <em style="font-style:normal;color:#46607a">' + have + "/" + all + "</em>";
-        el.className = "on";
-    } else {
-        el.innerHTML = 'THUMBS <em style="font-style:normal;color:#46607a">补图 ' + have + "/" + all + "</em>";
-        el.className = "";
-    }
+    if (TH.busy) { el.innerHTML = "停止 " + have + "/" + all; el.className = "on"; }
+    else { el.innerHTML = "缩略图 " + have + "/" + all; el.className = ""; }
 }
 
 function toggleThumbs() {
@@ -1871,14 +2188,37 @@ function markMissing() {
     for (var k in SHOTS) if (!THUMBS[k]) NO_THUMB[k] = 1;
 }
 
-// ================================================================ 高级抽屉
+// ================================================================ 高级设置（覆盖层）
 
-function toggleAdv() {
-    var el = $("adv");
-    var on = el.className !== "open";
-    el.className = on ? "open" : "";
-    $("advCar").innerHTML = on ? "&minus;" : "+";
-    if (on) setTimeout(function () { try { $("advBody").scrollTop = 0; } catch (e) { } }, 0);
+function openAdv() {
+    ADVOPEN = true;
+    $("advBg").className = "on";
+    $("adv").className = "on";
+    setTimeout(function () {
+        try { $("advScroll").scrollTop = 0; } catch (e) { }
+        sbAll();
+    }, 0);
+}
+
+function closeAdv() {
+    ADVOPEN = false;
+    $("advBg").className = "";
+    $("adv").className = "";
+}
+
+function bgClick(ev) {
+    var e = ev || window.event;
+    if (e && e.srcElement && e.srcElement.id !== "advBg") return;
+    closeAdv();
+}
+
+function resetAdv() {
+    nameDirty = false;
+    $("name").value = defaultName();
+    $("extra").value = "";
+    $("steamPath").value = guessSteam();
+    updatePreview();
+    setStatus("已恢复默认", "ok");
 }
 // ================================================================ 参数拼装
 
@@ -1988,13 +2328,22 @@ function updatePreview() {
     $("preview").innerHTML = '<span class="k">' + esc(steam) + '</span> ' + hl;
 
     var total = la.length + steam.length + 3;
-    $("lenWarn").innerHTML = (total > 900) ? "命令 " + total + " 字符，建议减少 bot 数量" : "";
+    $("lenWarn").innerHTML = (total > 900) ? "命令 " + total + " 字符，建议少带几个 bot" : "";
 
+    var fn = lnkFileName();
     var d = outDir();
-    $("outPath").innerHTML = d
-        ? "<b>&gt;</b> " + esc(d) + "\\" + esc(lnkFileName())
-        : "<b>&gt;</b> 取不到本工具所在目录";
+    $("outPath").innerHTML = ".<b>\\</b>" + esc(fn);
+    $("outPath").title = (d ? d + "\\" : "") + fn;
+    var no = $("nameOut");
+    if (no) no.innerHTML = "输出：.\\" + esc(fn);
 
+    // 高级行右侧只报"改了几项"，具体参数不摆到主界面
+    var n = 0;
+    if (trim($("extra").value)) n++;
+    if (nameDirty) n++;
+    $("advHint").innerHTML = n ? ("已改 " + n + " 项") : "默认";
+
+    sbSync("pv");
     updateMapView();
 }
 
@@ -2005,24 +2354,17 @@ function updateMapView() {
     var name = SEL.map;
     if (!name) {
         img.style.backgroundImage = "";
-        ph.innerHTML = "SELECT A MAP";
+        ph.innerHTML = "<em>16:9</em>地图预览图槽位";
         nm.innerHTML = "—";
         sub.innerHTML = "—";
         return;
     }
     var u = THUMBS[name] || thumbFile(name);
     if (u) { THUMBS[name] = u; img.style.backgroundImage = "url('" + u + "')"; ph.innerHTML = ""; }
-    else { img.style.backgroundImage = ""; ph.innerHTML = "NO PREVIEW / 无预览"; }
+    else { img.style.backgroundImage = ""; ph.innerHTML = "<em>16:9</em>NO PREVIEW / 无预览"; }
 
-    var m = getMode();
     nm.innerHTML = esc(name);
-    var bits = [m.ab];
-    var raw = parseInt($("bots").value, 10) || 0;
-    var n = m.duel ? 1 : (m.race ? Math.max(1, raw) : raw);
-    bits.push(n + (n === 1 ? " bot" : " bots"));
-    bits.push("skill " + (parseInt($("skill").value, 10) || 3));
-    if (INSTA) bits.push("instagib");
-    sub.innerHTML = bits.join(" · ");
+    sub.innerHTML = esc(mapTag(name) === "*" ? "通用" : mapTag(name));
 }
 
 function esc(s) {
@@ -2038,9 +2380,9 @@ function sanitizeName(s) {
 }
 
 function setStatus(msg, cls) {
-    var el = $("status");
-    el.className = cls || "";
-    el.innerHTML = esc(msg);
+    var el = $("status"), box = $("stat");
+    if (el) el.innerHTML = esc(msg);
+    if (box) box.className = cls || "";
 }
 
 // ================================================================ 生成 / 启动
