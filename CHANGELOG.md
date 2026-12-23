@@ -2,10 +2,11 @@
 
 ## 版本索引
 
-单日开发，`1.0.0` → `1.3.6` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
+单日开发，`1.0.0` → `1.3.7` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.3.7 | 修：玩法块写在 `+map` 之前，被模式工厂覆盖（TDM 里 instagib 的 bot 按选枪套件拿枪）；改为 `+map` 前后各写一遍 |
 | 1.3.6 | 项目与文档整理：README 重写成入口页、新增 `docs/00-索引`、本索引表、修掉文档里与实机不符的三处断言 |
 | 1.3.5 | 竞速不再锁 bot 数（0 个 = 准备阶段单人计时） |
 | 1.3.4 | 文案再统一 6 处（`SHORTCUT NAME` / `STEAM PATH` / `GAME PATH`）+ 右栏对齐基线 316→807 |
@@ -15,6 +16,29 @@
 | 1.3.0 | 按结构稿重做界面：820×548 两栏 + 40px 自绘标题栏 |
 
 骨架期：1.2.x 自绘下拉与滚动条、预览图抽取与缓存、渐进加载；1.1.x 扫描提速、无边框窗口；1.0.0 首个可用版本。
+
+## 1.3.7 — 2026-12-23
+
+**修一个参数顺序 bug：玩法 cvar 被模式工厂块覆盖**
+
+症状：TDM 勾 Instagib，bot 手里是机枪/火箭；FFA 正常。
+
+根因不在 insta 参数本身，而在顺序。`+map <图> <模式>` 会套用该模式的工厂块（`pak00.pk3` 的 `scripts/factories.txt`，22 条），id 自己的 `baseq3\server.cfg` 开头就写着「factories can override any cvar」。`tdm` 的工厂带 `g_loadout 1` / `fraglimit 150` / `g_dropCmds 4`，把我们写在 `+map` 前面的值原样盖掉；`g_loadout` 一回到 1，选枪套件就接管了出生装备，`g_startingWeapons 65` 失效。FFA 的工厂只写 `timelimit 15`，所以看不出来。
+
+`condump` 读回实测（同一个 10 条 insta 块，只改位置）：
+
+| cvar | 前（TDM） | 后（TDM） | 前（FFA） |
+| --- | --- | --- | --- |
+| `g_loadout` | **1** | 0 | 0 |
+| `fraglimit` | **150** | 50 | 50 |
+| `g_dropCmds` | **4** | 0 | 0 |
+| `g_startingWeapons` | 65 | 65 | 65 |
+
+改法：`buildArgs()` 里把玩法块拆成 `blk` 数组，`+map` 前后各展开一遍。前一遍给载入期（`dmflags`、`g_instagib`、`g_spawnArmor` 决定物品刷不刷出来），后一遍压住工厂。`g_freeze` / `g_gametype 9` 仍留在 `+map` 之前（写在后面等于换模式，会重开一局），用户附加参数移到最末，压过内置。
+
+`tools/test-args.js` 相应改断言：玩法块必须落在 `+map` 与第一条 `+addbot` 之间、`g_gametype` 必须在 `+map` 之前、同名 cvar 至多两次且两遍取值一致。
+
+顺手记两条探针经验：客户端 `writeconfig` 不落盘；`logfile 1` 会在载入地图时被关掉（`Not logging to disk.`）。能用的是 `condump <文件名>`，产物在 `baseq3\<文件名>.txt`。
 
 ## 1.3.6 — 2026-12-23
 

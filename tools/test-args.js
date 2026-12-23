@@ -40,14 +40,35 @@ for (const mode of MODES) {
     eq(+s.match(/\+set sv_maxclients (\d+)/)[1] === slots, `${tag} sv_maxclients 应为 ${slots}`);
     eq((s.match(/\+addbot/g) || []).length === count, `${tag} addbot 应为 ${count} 条`);
     eq(/\+map aerowalk \w+/.exec(s)[0].split(' ')[2] === mode.id, `${tag} +map 尾部模式 id`);
-    eq(s.indexOf('+set timelimit 10') > 0 && s.indexOf('+set timelimit 10') < iMap, `${tag} 追加参数在 +map 之前`);
+    // 追加参数排在玩法块之后、仍然在 +map 之后：工厂块会覆盖更早的 +set，人工覆盖必须最后写
+    eq(s.indexOf('+set timelimit 10') > iMap, `${tag} 追加参数在 +map 之后`);
     if (count > 0) eq(s.lastIndexOf('+addbot') > iMap, `${tag} addbot 在 +map 之后`);
     eq(/\+team [RBF]$/.test(s.trim()), `${tag} 结尾收在 +team`);
 
-    // 内置 cvar 不许重复（用户 extra 与内置重名是设计内行为：后写的赢）
-    const keys = [...s.slice(0, iMap).matchAll(/\+set (\w+)/g)].map(m => m[1]);
-    const dup = keys.filter((k, i) => keys.indexOf(k) !== i && k !== 'timelimit');
-    eq(dup.length === 0, `${tag} 内置 cvar 重复: ${dup.join(',')}`);
+    // 玩法块必须在 +map 与第一条 addbot 之间（1.3.7：写在 +map 前会被工厂块盖掉）
+    const iBot = s.indexOf('+addbot');
+    const block = s.slice(iMap, iBot < 0 ? s.length : iBot);
+    const need = insta ? ['g_instagib', 'g_loadout 0', 'g_startingWeapons 65', 'dmflags 28']
+                       : ['dmflags 0', 'timelimit 0', 'fraglimit 30', 'g_loadout 1'];
+    for (const k of need) {
+      eq(block.indexOf('+set ' + k) >= 0, `${tag} ${k} 应落在 +map 之后`);
+    }
+    if (mode.id === 'ft') {
+      eq(s.indexOf('+set g_gametype 9') < iMap, `${tag} g_gametype 必须在 +map 之前（否则引擎重开一局）`);
+    }
+
+    // 玩法块前后各写一遍（载入期 + 压住工厂），同名 cvar 至多两次且两次的值必须一样；
+    // 用户 extra 与内置重名是设计内行为：后写的赢，所以 timelimit 不参与这条检查
+    const pairs = [...s.matchAll(/\+set (\w+)(?: (\S+))?/g)].map(m => [m[1], m[2] || '']);
+    const byKey = {};
+    for (const [k, v] of pairs) (byKey[k] = byKey[k] || []).push(v);
+    const tooMany = Object.keys(byKey).filter(k => k !== 'timelimit' && byKey[k].length > 2);
+    eq(tooMany.length === 0, `${tag} 同名 cvar 出现超过两次: ${tooMany.join(',')}`);
+    const uneven = Object.keys(byKey).filter(k => k !== 'timelimit' &&
+      byKey[k].length === 2 && byKey[k][0] !== byKey[k][1]);
+    eq(uneven.length === 0, `${tag} 前后两遍取值不一致: ${uneven.join(',')}`);
+    const key = insta ? 'g_instagib' : 'g_loadout';
+    eq((byKey[key] || []).length === 2, `${tag} ${key} 应前后各一次，实际 ${(byKey[key] || []).length}`);
 
     if (insta) {
       eq(/\+set g_instagib 1/.test(s) && /\+set g_startingWeapons 65/.test(s), `${tag} insta 参数齐全`);
