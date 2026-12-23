@@ -20,7 +20,7 @@ try { window.resizeTo(1, 1); window.moveTo(-32000, -32000); } catch (eHide) { }
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.2"
+    version="1.3.3"
 />
 <style>
 * { box-sizing: border-box; }
@@ -164,6 +164,8 @@ body {
 .mstar:hover { color: #8fa9bf; }
 .mstar.on { color: #ff7a1a; }
 .mrow.nodata .mname { color: #7d8c9c; }
+/* 空态行尾那格是给人看的一句话，不是缩写标签，放回 meta 字号 */
+.mrow.nodata .mtag { font-size: 9.5px; letter-spacing: .2px; text-transform: none; color: #46586b; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 
 .mtile { width: 50%; padding: 0 4px 8px 0; cursor: pointer; }
 .mtile .mimg {
@@ -209,7 +211,7 @@ body {
     font-size: 15px; color: #8ee2ff; font-weight: 400; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
 }
-#mvSub { margin-left: 8px; font-size: 9.5px; color: #4e637a; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#mvSub { margin-left: 8px; font-size: 8px; color: #5f7d95; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 #favBtn {
     width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid #22303f;
     background: #0b1017; color: #3a5063; font-size: 13px; line-height: 24px; cursor: pointer;
@@ -224,10 +226,18 @@ body {
 .plab label { font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; }
 /* 英文小标全站只有这一套：8px / 400 / 不斜体 / 1px 字距 */
 i, em { font-style: normal; }
-.plab .en, .lb i, .sec b i, #advRow b i, #outRow label i, .fch i, #adv .ahd b i {
+.plab .en, .lb i, .sec b i, .sec button i, .inline button i, .scan span i,
+#advRow b i, #advRow .rt i, #outRow label i, .fch i, #adv .ahd b i {
     font-family: "Segoe UI", Tahoma, sans-serif; font-weight: 400;
     font-size: 8px; letter-spacing: 1px; color: #33475c;
 }
+.sec button i, .inline button i, .scan span i { margin-left: 6px; }
+/* 模式缩写：和列表行尾 .mtag 同一套字（8px / 1px / 大写 / #5f7d95），
+   下拉值、下拉项、预览副标三处都用它，永远指官方缩写，不是另一个名字 */
+.ab { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: #5f7d95; }
+.ddBox .ab { margin-left: 8px; }
+.ddi .ab { margin-left: 6px; }
+.ddi.on .ab { color: #a8835c; }
 /* 按钮里的英文副标跟着按钮文字取色，只压一半亮度 */
 .en2 { font-size: 8px; letter-spacing: 1px; color: inherit; opacity: .5; }
 .fch i.star { font-size: 10.5px; letter-spacing: 0; opacity: .7; }
@@ -250,16 +260,17 @@ i, em { font-style: normal; }
 .ddBox span { display: block; overflow: hidden; white-space: nowrap; }
 .ddBox:hover { border-color: #33526e; background: #0a1017; }
 .dd.open .ddBox { border-color: #2b8fc4; background: #0a1017; }
-.ddBox i {
+/* 只有直系的那个 <i> 是下拉箭头；值里的 .ab 也是 <i>，别一起被绝对定位 */
+.ddBox > i {
     position: absolute; right: 0; top: 0; width: 24px; height: 28px;
     border-left: 1px solid #1a2634; background: #0b131b;
 }
-.ddBox i:before {
+.ddBox > i:before {
     content: ""; display: block; width: 0; height: 0; margin: 12px auto 0 auto;
     border-left: 4px solid transparent; border-right: 4px solid transparent;
     border-top: 5px solid #6f93ad;
 }
-.dd.open .ddBox i:before { border-top-color: #ff9d5c; }
+.dd.open .ddBox > i:before { border-top-color: #ff9d5c; }
 .ddList {
     display: none; position: absolute; left: 0; right: 0; top: 31px; z-index: 60;
     background: #070b10; border: 1px solid #22303f; border-top: none;
@@ -267,6 +278,7 @@ i, em { font-style: normal; }
 }
 .dd.open .ddList { display: block; }
 .ddi {
+    position: relative;
     float: left; width: 50%; height: 26px; line-height: 26px; padding: 0 8px;
     font-size: 11.5px; color: #a8bccd; cursor: pointer;
     border-left: 2px solid transparent;
@@ -451,8 +463,8 @@ i, em { font-style: normal; }
         <div id="tbsub">QUAKE LIVE LAUNCHER</div>
         <div id="toast"></div>
         <div id="winbtns">
-            <button id="wbMin" onclick="winMin()" title="最小化 / Minimize"><i></i></button>
-            <button id="wbClose" onclick="winClose()" title="关闭 / Close"><i></i></button>
+            <button id="wbMin" onclick="winMin()" title="最小化 · Minimize"><i></i></button>
+            <button id="wbClose" onclick="winClose()" title="关闭 · Close"><i></i></button>
         </div>
     </div>
 
@@ -460,18 +472,18 @@ i, em { font-style: normal; }
 
         <div id="cL">
             <div id="find">
-                <input type="text" id="mapq" placeholder="筛选地图 · FILTER" onkeyup="onFilter(event)" oninput="renderList()">
+                <input type="text" id="mapq" placeholder="筛选地图 · FILTER MAPS" onkeyup="onFilter(event)" oninput="renderList()">
                 <span class="mag"></span>
             </div>
 
             <div id="chips">
-                <button class="fch on" id="f_mode" onclick="setFilter('mode')">模式<i>MODE</i></button>
-                <button class="fch" id="f_all" onclick="setFilter('all')">全部<i>ALL</i></button>
-                <button class="fch" id="f_fav" onclick="setFilter('fav')">收藏<i class="star">&#9734;</i></button>
+                <button class="fch on" id="f_mode" onclick="setFilter('mode')" title="本模式和实体表都放行的地图 · Playable in this mode">本模式</button>
+                <button class="fch" id="f_all" onclick="setFilter('all')" title="全部地图 · All maps">全部</button>
+                <button class="fch" id="f_fav" onclick="setFilter('fav')" title="收藏的地图 · Favourites">收藏<i class="star">&#9734;</i></button>
                 <span id="mapCount"></span>
                 <span id="viewbtns">
-                    <button id="vbList" class="vb on" onclick="setView('list')" title="列表 / List"><i></i></button>
-                    <button id="vbGrid" class="vb" onclick="setView('grid')" title="网格 / Grid"><i></i></button>
+                    <button id="vbList" class="vb on" onclick="setView('list')" title="列表视图 · List"><i></i></button>
+                    <button id="vbGrid" class="vb" onclick="setView('grid')" title="网格视图 · Grid"><i></i></button>
                 </span>
             </div>
 
@@ -486,12 +498,12 @@ i, em { font-style: normal; }
         <div id="cR">
 
             <div id="mview">
-                <div class="mv" id="mvImg"><span class="ph" id="mvPh"><em>16:9</em>地图预览图槽位</span></div>
+                <div class="mv" id="mvImg"><span class="ph" id="mvPh"><em>16:9</em>无预览图 · NO PREVIEW</span></div>
             </div>
 
             <div id="mvinfo">
                 <div id="mvn"><b id="mvName">—</b><span id="mvSub">—</span></div>
-                <button id="favBtn" onclick="toggleFavSel()" title="收藏本图">&#9734;</button>
+                <button id="favBtn" onclick="toggleFavSel()" title="收藏本图 · Favourite this map">&#9734;</button>
             </div>
 
             <div id="params">
@@ -503,7 +515,7 @@ i, em { font-style: normal; }
                             <div class="ddBox" id="ddBox" onclick="ddToggle()"><span id="ddText">-</span><i></i></div>
                             <div class="ddList" id="ddList"></div>
                         </div>
-                        <label class="tg" id="instaLbl" onclick="toggleInsta()" title="Instagib：只给轨道炮和电锯，一枪死"><i class="bx" id="instaBx"></i>INSTAGIB</label>
+                        <label class="tg" id="instaLbl" onclick="toggleInsta()" title="只留轨道炮与电锯，一击必杀 · Railgun and chainsaw only"><i class="bx" id="instaBx"></i>INSTAGIB</label>
                     </div>
                 </div>
                 <div class="prow2">
@@ -516,7 +528,7 @@ i, em { font-style: normal; }
                         </div>
                     </div>
                     <div class="half2">
-                        <div class="plab"><label>难度<i class="en">SKILL</i></label><span class="rt" id="skillTxt"></span></div>
+                        <div class="plab"><label>Bot 难度<i class="en">SKILL</i></label><span class="rt" id="skillTxt"></span></div>
                         <input type="hidden" id="skill" value="3">
                         <div class="chips" id="skillChips"></div>
                     </div>
@@ -525,11 +537,11 @@ i, em { font-style: normal; }
 
             <div id="advRow" onclick="openAdv()">
                 <span class="ic"></span><b>高级设置<i>ADVANCED</i></b>
-                <span class="rt" id="advHint">默认</span><span class="car">&#8250;</span>
+                <span class="rt" id="advHint">默认 · DEFAULT</span><span class="car">&#8250;</span>
             </div>
 
             <div id="outRow">
-                <label>输出<i>OUTPUT</i></label>
+                <label>快捷方式<i>SHORTCUT</i></label>
                 <span id="outPath"></span>
             </div>
 
@@ -554,28 +566,28 @@ i, em { font-style: normal; }
 
             <div class="g2">
                 <div class="c1">
-                    <label class="lb">快捷方式名称<i>NAME</i></label>
+                    <label class="lb">文件名<i>FILE NAME</i></label>
                     <input type="text" id="name" onkeyup="onName()">
                     <div class="sub" id="nameOut"></div>
                 </div>
                 <div class="c2">
-                    <label class="lb">附加参数<i>EXTRA</i></label>
+                    <label class="lb">附加参数<i>EXTRA CVARS</i></label>
                     <input type="text" id="extra" placeholder="+set g_…" onkeyup="updatePreview()">
-                    <div class="sub hint">追加在 +map 之前的自定义 cvar</div>
+                    <div class="sub hint">插在 +map 之前的自定义 cvar</div>
                 </div>
             </div>
 
             <div class="co">
-                <label class="lb">Steam 路径<i>STEAM</i></label>
+                <label class="lb">Steam 路径<i>PATH</i></label>
                 <div class="inline">
                     <input type="text" id="steamPath" onkeyup="onSteam()">
-                    <button onclick="pickSteam()">浏览</button>
+                    <button onclick="pickSteam()">浏览<i>BROWSE</i></button>
                 </div>
             </div>
 
             <div class="hr"></div>
 
-            <div class="sec"><b>命令预览<i>COMMAND</i></b><span class="r"><button onclick="copyFull()">复制命令</button></span></div>
+            <div class="sec"><b>命令行<i>COMMAND LINE</i></b><span class="r"><button onclick="copyFull()">复制<i>COPY</i></button></span></div>
             <div id="pvWrap">
                 <div id="preview" onmousewheel="return sbWheel('pv')"></div>
                 <div class="sb off" id="pvSb" onclick="return sbPage('pv')"><div class="sbT" id="pvT" onmousedown="return sbDown('pv')"></div></div>
@@ -584,14 +596,14 @@ i, em { font-style: normal; }
 
             <div class="hr"></div>
 
-            <div class="sec"><b>本地资源<i>LOCAL FILES</i></b>
+            <div class="sec"><b>游戏安装<i>INSTALL</i></b>
                 <span class="r">
-                    <button id="thumbBtn" onclick="toggleThumbs()">缩略图 0/0</button>
-                    <button onclick="restartScan(true)">重新扫描</button>
+                    <button id="thumbBtn" onclick="toggleThumbs()">预览图 0/0<i>PREVIEWS</i></button>
+                    <button onclick="restartScan(true)">重新扫描<i>RESCAN</i></button>
                 </span>
             </div>
             <div class="scan">
-                <span>游戏目录 <b id="infoGame">—</b></span>
+                <span>游戏目录<i>GAME DIR</i> <b id="infoGame">—</b></span>
                 <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b> · 预览图 <b id="infoShots">0</b></span>
             </div>
 
@@ -612,10 +624,10 @@ var MODES = [
     { id: "ffa",     ab: "FFA",  en: "DEATHMATCH",       zh: "死斗",     team: false, race: false, duel: false },
     { id: "duel",    ab: "DUEL", en: "DUEL",             zh: "决斗",     team: false, race: false, duel: true  },
     { id: "tdm",     ab: "TDM",  en: "TEAM DEATHMATCH",  zh: "团队死斗", team: true,  race: false, duel: false },
-    { id: "ca",      ab: "CA",   en: "CLAN ARENA",       zh: "团队竞技", team: true,  race: false, duel: false },
+    { id: "ca",      ab: "CA",   en: "CLAN ARENA",       zh: "竞技场", team: true,  race: false, duel: false },
     { id: "ctf",     ab: "CTF",  en: "CAPTURE THE FLAG", zh: "夺旗",     team: true,  race: false, duel: false },
     { id: "oneflag", ab: "1F",   en: "ONE FLAG CTF",     zh: "单旗夺旗", team: true,  race: false, duel: false },
-    { id: "ft",      ab: "FT",   en: "FREEZE TAG",       zh: "冰冻标记", team: true,  race: false, duel: false },
+    { id: "ft",      ab: "FT",   en: "FREEZE TAG",       zh: "冰冻", team: true,  race: false, duel: false },
     { id: "dom",     ab: "DOM",  en: "DOMINATION",       zh: "支配",     team: true,  race: false, duel: false },
     { id: "har",     ab: "HAR",  en: "HARVESTER",        zh: "收割",     team: true,  race: false, duel: false },
     { id: "ad",      ab: "A&D",  en: "ATTACK & DEFEND",  zh: "攻防",     team: true,  race: false, duel: false },
@@ -632,7 +644,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.2";
+var VERSION = "1.3.3";
 var INSTA = false;
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
@@ -975,10 +987,24 @@ function htaDir() {
 function getModeIndex() { return parseInt($("mode").value, 10) || 0; }
 function getMode() { return MODES[getModeIndex()]; }
 
+// 模式名的三种写法各有固定位置（见 docs/04-文案对照.md）：
+//   中文 + 官方缩写 → 下拉框的值、列表行尾、预览副标（缩写永远同一个）
+//   官方全名       → 下拉项右侧、下拉框 tooltip、文档
+function modeAb(id) {
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i].ab;
+    return String(id).toUpperCase();
+}
+
+function modeLabel(i) {
+    return esc(MODES[i].zh) + '<i class="ab">' + esc(MODES[i].ab) + "</i>";
+}
+
 function buildModeList() {
     var h = [];
     for (var i = 0; i < MODES.length; i++) {
-        h.push('<div class="ddi" onclick="ddPick(' + i + ')">' + MODES[i].en + " · " + MODES[i].zh + "</div>");
+        // 每一项只写中文 + 官方缩写；官方全名放 title，不在这里再起一个名字
+        h.push('<div class="ddi" onclick="ddPick(' + i + ')" title="' + escAttr(MODES[i].en) + '">' +
+               modeLabel(i) + "</div>");
     }
     $("ddList").innerHTML = h.join("");
     $("mode").value = "0";
@@ -988,7 +1014,8 @@ function buildModeList() {
 function syncModeText() {
     var i = getModeIndex(), m = MODES[i];
     if (!m) { m = MODES[0]; i = 0; }
-    $("ddText").innerHTML = m.en + " · " + m.zh;
+    $("ddText").innerHTML = modeLabel(i);
+    $("ddBox").title = m.en;
     var n = $("ddList").childNodes;
     for (var k = 0; k < n.length; k++) {
         if (n[k].className) n[k].className = (k === i) ? "ddi on" : "ddi";
@@ -1038,11 +1065,12 @@ function onModeChange() {
     updatePreview();
 }
 
+// 一行说清这个模式的机制要点，不解释玩家已知的操作
 function modeHint(m) {
-    if (m.race) return "起点门 · ≥2 人才计时";
+    if (m.race) return "起点门 · 单人不计时";
     if (m.duel) return "1v1 · bot 固定 1 个";
     if (m.id === "ft") return "g_freeze 1 / gametype 9";
-    if (m.team) return "R / B 分队";
+    if (m.team) return "自动补人少的一队";
     return "无阵营 · 混战";
 }
 
@@ -1358,7 +1386,7 @@ function entPoll() {
     renderList();
     updatePreview();
     var m = getMode(), n = modeCount(m);
-    setStatus(n ? (m.ab + " 可用图 " + n + " 张") : (m.ab + " 没有能跑的图"), n ? "quiet" : "err");
+    setStatus(n ? (m.ab + " 可玩 " + n + " 张") : (m.ab + " 没有能跑的图"), n ? "quiet" : "err");
 }
 
 function ensureEntData() {
@@ -1555,7 +1583,7 @@ function scanPoll() {
         var v = (i + frac) / n;
         if (v > 0.98) v = 0.98;
         progTo(v < 0.06 ? 0.06 : v);
-        setStatus("读取 pk3 " + (i < n ? i + 1 : n) + "/" + n + " · " + maps + " 张图", "busy");
+        setStatus("读取 pk3 " + (i < n ? i + 1 : n) + "/" + n + " · " + maps + " 张地图", "busy");
     }
 
     var done = false;
@@ -1708,19 +1736,19 @@ function renderList() {
         html.push('<div class="mrow nodata" id="row_direct" data-n="' + escAttr(q) + '">' +
                   '<div class="mthumb"><span class="ph">?</span></div>' +
                   '<div class="mname">' + esc(q) + '</div>' +
-                  '<span class="mtag">USE</span><span class="mstar"></span></div>');
+                  '<span class="mtag" title="原样写进 +map · Use this name as-is">AS-IS</span><span class="mstar"></span></div>');
         shown++;
     }
 
     if (!shown) {
-        var t1 = "no match / 无匹配", t2 = "换个词，或点上面的 全部";
+        var t1 = "无匹配 · NO MATCH", t2 = "换个词，或点上面的「全部」";
         if (needsEnt(m) && !countKeys(ENT)) {
-            t1 = ENTJOB.err ? ENTJOB.err : "scanning entity table…";
-            t2 = ENTJOB.err ? "换回其它模式即可" : "实体段在包深处，几秒";
+            if (ENTJOB.err) { t1 = ENTJOB.err; t2 = "换回其它模式即可"; }
+            else { t1 = "读实体表 · ENTITIES"; t2 = "实体段在包深处，几秒"; }
         } else if (!SCAN.done) {
-            t1 = "scanning… / 扫描中"; t2 = "正在读 pk3 目录";
+            t1 = "扫描中 · SCANNING"; t2 = "正在读 pk3 目录";
         } else if (FILTER === "fav") {
-            t1 = "还没有收藏"; t2 = "点右侧的 ☆ 收进来";
+            t1 = "没有收藏 · NO FAVS"; t2 = "点右侧的 ☆ 收进来";
         }
         html.push('<div class="mrow nodata"><div class="mname">' + esc(t1) + '</div>' +
                   '<span class="mtag">' + esc(t2) + '</span></div>');
@@ -1837,11 +1865,13 @@ function sbPage(k) {
 
 function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
 
-// 一行只报一个模式：列表本来就是按当前模式筛的，标的是这张图的"母模式"
+// 一行只报一个模式：列表本来就是按当前模式筛的，标的是这张图的"母模式"。
+// 缩写从 MODES 取，别拿 arena 键名硬拼 —— 那样会拼出 ONEFLAG / AD，
+// 而官方写的是 1F / A&D，同一个东西两种写法正是 1.3.3 要收掉的毛病。
 function mapTag(name) {
     var t = TAGS[name], keys = ["ffa", "duel", "tdm", "ca", "ctf", "oneflag", "ft", "dom", "har", "ad", "rr", "race"];
-    if (t) for (var i = 0; i < keys.length; i++) if (t[keys[i]]) return keys[i].toUpperCase();
-    return "*";
+    if (t) for (var i = 0; i < keys.length; i++) if (t[keys[i]]) return modeAb(keys[i]);
+    return "";   // 没 arena 标签就留空：不拿 ANY 冒充"什么模式都能开"，也不让整列都是 N/A
 }
 
 function rowHtml(name) {
@@ -1859,22 +1889,6 @@ function tileHtml(name) {
            '<div class="mimg"><span class="ph">' + esc(initials(name)) + '</span></div>' +
            '<div class="mtit"><b>' + esc(name) + '</b>' +
            '<span class="' + (FAV[name] ? "mstar on" : "mstar") + '" data-n="' + n + '" onclick="starClick(event,' + "\u0027" + n + "\u0027" + ')">' + starStr(name) + '</span></div></div>';
-}
-
-function tagHtml(name) {
-    var t = TAGS[name];
-    var m = getMode();
-    var keys = ["ffa", "duel", "tdm", "ca", "ctf", "ft", "race", "oneflag", "dom", "har", "ad", "rr"];
-    var order = [];
-    if (t) {
-        for (var i = 0; i < keys.length; i++) if (t[keys[i]]) order.push(keys[i]);
-    }
-    if (!order.length) return '<i>*</i>';
-    var out = [];
-    for (var j = 0; j < order.length && j < 6; j++) {
-        out.push('<i class="' + (order[j] === m.id ? "on" : "") + '">' + order[j] + '</i>');
-    }
-    return out.join("");
 }
 
 function initials(name) {
@@ -2146,8 +2160,8 @@ function updateThumbBtn() {
     var el = $("thumbBtn");
     if (!el) return;
     var have = countThumbs(), all = countKeys(SHOTS);
-    if (TH.busy) { el.innerHTML = "停止 " + have + "/" + all; el.className = "on"; }
-    else { el.innerHTML = "缩略图 " + have + "/" + all; el.className = ""; }
+    if (TH.busy) { el.innerHTML = "停止 " + have + "/" + all + '<i>STOP</i>'; el.className = "on"; }
+    else { el.innerHTML = "预览图 " + have + "/" + all + '<i>PREVIEWS</i>'; el.className = ""; }
 }
 
 function toggleThumbs() {
@@ -2165,7 +2179,7 @@ function startThumbs() {
     if (!oFSO || !oShell) { setStatus("缺少系统组件", "err"); return; }
 
     var total = countKeys(SHOTS);
-    if (!total) { setStatus("这个安装里没有 levelshots", "warn"); return; }
+    if (!total) { setStatus("包内没有 levelshots · 无预览图可抽", "warn"); return; }
 
     if (countThumbs() >= total) {
         setStatus("预览图都在", "quiet");
@@ -2206,7 +2220,7 @@ function startThumbs() {
     TH.busy = true;
     TH.t0 = now();
     updateThumbBtn();
-    setStatus("后台补图…", "busy");
+    setStatus("后台补预览图…", "busy");
     TH.timer = setTimeout(thumbPoll, 600);
 }
 
@@ -2226,17 +2240,17 @@ function thumbPoll() {
         markMissing();
         updateThumbBtn();
         var n = countThumbs();
-        setStatus(n ? "预览就绪" : "这个安装里没有 jpg/png levelshot", n ? "quiet" : "warn");
+        setStatus(n ? "预览图就绪" : "levelshot 都不是 jpg/png · 抽不出预览图", n ? "quiet" : "warn");
         return;
     }
 
     if (now() - TH.t0 > 120000) {
         TH.busy = false;
         updateThumbBtn();
-        setStatus("补图超时 · 已有 " + countThumbs() + " 张", "warn");
+        setStatus("补图超时 · 已有 " + countThumbs() + " 张预览图", "warn");
         return;
     }
-    setStatus("后台补图 " + countThumbs() + " / " + countKeys(SHOTS), "busy");
+    setStatus("后台补预览图 " + countThumbs() + " / " + countKeys(SHOTS), "busy");
     TH.timer = setTimeout(thumbPoll, 600);
 }
 
@@ -2402,7 +2416,7 @@ function updatePreview() {
     var n = 0;
     if (trim($("extra").value)) n++;
     if (nameDirty) n++;
-    $("advHint").innerHTML = n ? ("已改 " + n + " 项") : "默认";
+    $("advHint").innerHTML = n ? ("已改 " + n + ' 项 · <i>CHANGED</i>') : "默认 · DEFAULT";
 
     sbSync("pv");
     updateMapView();
@@ -2415,17 +2429,17 @@ function updateMapView() {
     var name = SEL.map;
     if (!name) {
         img.style.backgroundImage = "";
-        ph.innerHTML = "<em>16:9</em>地图预览图槽位";
+        ph.innerHTML = "<em>16:9</em>未选地图 · NO MAP";
         nm.innerHTML = "—";
-        sub.innerHTML = "—";
+        sub.innerHTML = "";
         return;
     }
     var u = THUMBS[name] || thumbFile(name);
     if (u) { THUMBS[name] = u; img.style.backgroundImage = "url('" + u + "')"; ph.innerHTML = ""; }
-    else { img.style.backgroundImage = ""; ph.innerHTML = "<em>16:9</em>NO PREVIEW / 无预览"; }
+    else { img.style.backgroundImage = ""; ph.innerHTML = "<em>16:9</em>无预览图 · NO PREVIEW"; }
 
     nm.innerHTML = esc(name);
-    sub.innerHTML = esc(mapTag(name) === "*" ? "通用" : mapTag(name));
+    sub.innerHTML = esc(mapTag(name));
 }
 
 function esc(s) {
