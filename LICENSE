@@ -1,0 +1,27 @@
+# 授权
+
+Copyright (c) 2026 samuelhou. All rights reserved.
+
+quick-quake（含 `quick-quake.hta`、`tools/` 与全部文档）的著作权归作者所有。本仓库公开可读，但**未授予**再分发、修改后再分发或商业使用的许可。
+
+简单说：
+
+- 可以：下载、在自己的机器上使用、把它推荐给别人（给人本仓库的原始地址）
+- 需要作者书面同意：把 `quick-quake.hta` 或它的修改版再发布、放进自己的安装包或网站、用于商业目的
+- 不允许：去掉作者署名后再分发
+
+第三方商标与资源的归属见 `THIRD-PARTY-NOTICES.md`；本授权不覆盖任何第三方内容。
+
+想要更宽松的条款（例如 MIT、Apache-2.0），直接找作者谈。
+
+---
+
+Copyright (c) 2026 samuelhou. All rights reserved.
+
+quick-quake (including `quick-quake.hta`, `tools/` and all documentation) is the copyrighted work of the author. This repository is publicly readable, but **no license is granted** to redistribute, redistribute modified versions, or use commercially.
+
+- Allowed: download, run on your own machine, point others to this repository
+- Requires written permission: republishing `quick-quake.hta` or a modified build, bundling it into your own package or site, commercial use
+- Not allowed: redistributing with the author's attribution removed
+
+Third-party trademarks and assets are covered by `THIRD-PARTY-NOTICES.md`, not by this license. For a more permissive license (MIT, Apache-2.0, …), ask the author.
