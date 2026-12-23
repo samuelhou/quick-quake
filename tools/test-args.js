@@ -33,7 +33,7 @@ for (const mode of MODES) {
   for (const insta of [false, true]) {
     const tag = mode.id + (insta ? '/insta' : '');
     const s = buildArgs({ mode, map: 'aerowalk', bots: 7, skill: 3, insta, extra: '+set timelimit 10' });
-    const count = mode.duel ? 1 : 7;   // 竞速也带 bot（≥1 才开计时）
+    const count = mode.duel ? 1 : 7;   // 竞速不再强制 ≥1：0 个 = 准备阶段单人计时
     const slots = Math.min(16, Math.max(4, count + 1));
     const iMap = s.indexOf('+map');
 
@@ -72,6 +72,12 @@ for (const mode of MODES) {
       const want = mode.team ? 'B' : 'F';   // 7 个 bot：R×4 / B×3，玩家补 B
       eq(tail.every(t => t[2] === want), `${tag} 玩家应进 ${want}，实际 ${tail.map(t => t[2]).join('')}`);
       eq(s.trim().endsWith('+team ' + want), `${tag} 尾巴收在 +team`);
+    if (mode.id === 'race') {
+      const r0 = buildArgs({ mode, map: 'arkinholm', bots: 0, skill: 3, insta: false });
+      eq(!/\+addbot/.test(r0), 'race 0 bot 不带 addbot');
+      eq(/\+set sv_maxclients 4/.test(r0), 'race 0 bot 槽位夹到 4');
+      eq(/\+map arkinholm race/.test(r0), 'race 0 bot 仍带 +map');
+    }
       eq(s.indexOf('+wait') > s.lastIndexOf('+addbot'), `${tag} team 尾巴在所有 addbot 之后`);
     }
   }

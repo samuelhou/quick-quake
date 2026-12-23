@@ -1,5 +1,29 @@
 # 变更记录
 
+## 1.3.5 — 2026-12-23
+
+**竞速不再锁 bot 数：0 个就是准备阶段单人计时**
+
+旧版在 `onModeChange()` 里给竞速写了「至少 1 个 bot」，理由是「单人开不了计时」。实测不成立：计时器不看准备状态，孤身在准备阶段跑，分段与总时间照常走，只是这局永远不进正式赛、没有名次结算。所以限制拿掉，0–15 任意。
+
+| 位置 | 旧 | 新 |
+| --- | --- | --- |
+| `onModeChange()` | 竞速 `bots < 1` 时强写 `1` | 只解禁步进器，不动数值 |
+| `buildArgs()` | `race ? Math.max(1, bots) : bots` | `bots`（决斗仍锁 1） |
+| `modeHint()` | `起点门 · 单人不计时` | `0 bot 只计时不开赛` |
+
+实测（`qq_probe.hta` 直接 `ddPick(11)` + 取 `buildArgs(getOpts())`）：
+
+```
+bots0 hasAddbot=false maxclients=4
+cmd0=+set bot_enable 1 … +set sv_maxclients 4 +set g_doWarmup 1 +set sv_warmupReadyPercentage 1
+     +set g_warmup 10 … +map arkinholm race +wait 120 +team F +wait 180 +team F
+bots2 hasAddbot=true maxclients=4 tail=+map arkinholm race +addbot keel 3 F +addbot wrack 3 F …
+TDM(5 bot) → 竞速：bots 保持 5，disabled=false
+```
+
+`tools/test-args.js` 补了三条竞速 0 bot 断言（不带 `+addbot`、槽位夹到 4、仍带 `+map`），并把旧注释「竞速也带 bot（≥1 才开计时）」改掉。文档同批修订：README 特性表与「0 个 bot 也照跑」、`docs/01` 两处、`docs/03` 补「计时器不看准备状态」、`docs/04` 的竞速 hint 行。
+
 ## 1.3.4 — 2026-12-23
 
 **文案再核一遍（6 处）+ 右栏对齐基线**
@@ -24,7 +48,8 @@
 - `.step` 补 4px 上边距 —— 旧版数字步进器比难度 chip 高 4px（`383` vs `387`），现在两者都是 `383…412`
 - `#advRow .car` 与 `#outPath` 的右边缘从 805 收到 807，跟 `#teamHint` / `#skillTxt` 齐平
 
-验证：`getBoundingClientRect` 探针写入 `%TEMP%ects2.txt`，左边缘全部 316、右边缘全部 807；像素扫描 x=330/580/700 三列，控件上下边界都在 `383/412`。`tools/test-dom.js`（id 71 / 引用 44 / onclick 24 / 函数 138）、`tools/test-args.js` 全 PASS。
+验证：`getBoundingClientRect` 探针写入 `%TEMP%
+ects2.txt`，左边缘全部 316、右边缘全部 807；像素扫描 x=330/580/700 三列，控件上下边界都在 `383/412`。`tools/test-dom.js`（id 71 / 引用 44 / onclick 24 / 函数 138）、`tools/test-args.js` 全 PASS。
 
 删掉 `#infoShots`：它只被 `updateInfo()` 写、没人读第二遍，计数在 `updateThumbBtn()` 里已经算过。
 
