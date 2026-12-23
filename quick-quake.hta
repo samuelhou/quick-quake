@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.10"
+    version="1.4.11"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -173,11 +173,13 @@ body {
     flex: 1; min-width: 0; font-size: 11.5px; color: #b9cbdb; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* 行尾标记：FFA 是全集不标，只标「有旗」和「有 race_point」，两者可并存。定宽是为了星标竖着对齐 */
-.mtag { flex: none; width: 27px; margin-left: 6px; text-align: right; white-space: nowrap; font-size: 11px; line-height: 1; }
+/* 行尾标记：FFA 是全集不标。⇄ 攻防 / ⚐ 夺旗族 / ◎ 支配 / ⏱ 竞速，最多四个同时出现，
+   固定顺序拼接。定宽是为了星标竖着对齐——四个标记 37px + 间距，实测占 45px。 */
+.mtag { flex: none; width: 46px; margin-left: 6px; text-align: right; white-space: nowrap; font-size: 11px; line-height: 1; }
 .mtag .mk, #mvSub .mk { font-family: "Segoe UI Symbol", "Segoe UI Emoji", "Segoe UI", sans-serif; }
 .mtag .mk { display: inline-block; margin-left: 2px; }
-.mtag .mk.flag, #mvSub .mk.flag { color: #6d87a0; }
+/* 三个目标类标记同一个色，靠字形区分；竞速单独橙色，因为它是唯一一个整体换玩法的模式 */
+.mtag .mk.obj, #mvSub .mk.obj { color: #6d87a0; }
 .mtag .mk.race, #mvSub .mk.race { color: #ff9d5c; }
 .mstar {
     flex: none; width: 18px; text-align: center; margin-left: 2px;
@@ -751,7 +753,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.10";
+var VERSION = "1.4.11";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2096,13 +2098,17 @@ function sbPage(k) {
 
 function starStr(name) { return FAV[name] ? "\u2605" : "\u2606"; }
 
-// 行尾标记只两种：有旗 = 能开夺旗族（ctf / 1F / A&D），有秒表 = BSP 里有 race_point。
-// FFA 是所有图的最大集合，不标；两个标记可以同时出现。
+// 行尾标记：一个标记就对应一组「这图里真有哪些实体」，没有实体的模式一律不给标记。
+// FFA 是所有图的最大集合，不标。四种标记按固定顺序拼，可以同时出现（15 张图四个全有）：
+//   ⇄ 攻防 = 红蓝两侧出生点   ⚐ 夺旗族 = 红蓝双旗（har 的 46 张与它完全重合，共用这个标记）
+//   ◎ 支配 = 控制点          ⏱ 竞速 = race_point
 // 判据一律取实体表，不看 arena 声明——声明写了支持、图里没实体照样开不起来（见 needsEnt 上方那段）。
 function mapMarks(name) {
     var f = ENT[name], h = "";
-    if (f && f.c) h += '<span class="mk flag">&#x1F6A9;</span>';
-    if (RACEMAP[name]) h += '<span class="mk race">&#x23F1;</span>';
+    if (f && f.p) h += '<span class="mk obj" title="A&amp;D · 攻防">&#x21C4;</span>';
+    if (f && f.c) h += '<span class="mk obj" title="CTF · 夺旗">&#x2690;</span>';
+    if (f && f.d) h += '<span class="mk obj" title="DOM · 支配">&#x25CE;</span>';
+    if (f && f.r) h += '<span class="mk race" title="RACE · 竞速">&#x23F1;</span>';
     return h;
 }
 
