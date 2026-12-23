@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.4"
+    version="1.4.5"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -493,7 +493,7 @@ i, em { font-style: normal; }
 .bchip:hover { border-color: #33526e; color: #cfe0ee; }
 .bchip.drag { border-color: #ff7a1a; background: #170f06; color: #ffb070; }
 
-#pvWrap { display: flex; height: 104px; background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a; }
+#pvWrap { display: flex; height: 122px; background: #060a0e; border: 1px solid #16202c; border-left: 2px solid #ff7a1a; }
 #preview {
     flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 7px 9px;
     font-family: Consolas, "Courier New", monospace; font-size: 10.5px; line-height: 1.6;
@@ -502,7 +502,9 @@ i, em { font-style: normal; }
 #preview .k { color: #4e637a; }
 #preview .m { color: #ff9d5c; }
 #preview .b { color: #5fc98d; }
-#lenWarn { margin-top: 6px; font-size: 9.5px; color: #d9a13e; height: 12px; }
+/* 命令超长才有的提示：没字就整行塌掉，别在框和分隔线之间留一条空档 */
+#lenWarn { margin-top: 6px; font-size: 9.5px; color: #d9a13e; }
+#lenWarn:empty { display: none; }
 
 .scan { display: flex; align-items: center; height: 24px; border: 1px solid #16202c; background: #090d12; padding: 0 9px; }
 .scan span { font-size: 9.5px; color: #3e556c; letter-spacing: .5px; white-space: nowrap; overflow: hidden; }
@@ -745,7 +747,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.4";
+var VERSION = "1.4.5";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
