@@ -2,10 +2,11 @@
 
 ## 版本索引
 
-单日开发，`1.0.0` → `1.3.15` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
+单日开发，`1.0.0` → `1.3.16` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.3.16 | 文档校正：`g_vampiricDamage` 经实机确认生效（不在公开 cvar 表里，但客户端认），去掉三处「待确认」措辞 |
 | 1.3.15 | `LG DUEL` 补全地图物品总闸：`g_spawnItemWeapons` 之外还有甲/血/弹药/Quad/可持/符文六个独立开关，一并关 0；只写 `+map` 之前那遍，最坏 Arguments 983 |
 | 1.3.14 | 第三个变体 `LG DUEL`：`INSTAGIB` 开关改成 `DEFAULT / LG DUEL / INSTAGIB` 三段 chip，玩法块按变体各写全套；`+map` 前只写载图相关的五条，把最坏 `Arguments` 从 1167 压回 968 |
 | 1.3.13 | 显形改成「分层窗口 alpha=1 隐身显示 → `GetUpdateRect` 等 IE 画完 → 拉满 255」，1.3.12 的「屏幕外逼绘制」被证伪；无白帧、无渐显 |
@@ -24,6 +25,14 @@
 | 1.3.0 | 按结构稿重做界面：820×548 两栏 + 40px 自绘标题栏 |
 
 骨架期：1.2.x 自绘下拉与滚动条、预览图抽取与缓存、渐进加载；1.1.x 扫描提速、无边框窗口；1.0.0 首个可用版本。
+
+## 1.3.16 — 2026-12-23
+
+**文档校正：`g_vampiricDamage` 确认生效**
+
+- 1.3.14 / 1.3.15 里挂了「待实机确认」的尾巴：该 cvar 不在公开 cvar 表内（euere 那 1079 条只有按时间回血的 `g_regenHealth`），当时不知道这版客户端认不认。实机确认：生效。
+- 代码只是补了注释，参数一个没动。`docs/01` 的默认值列从「未知」改为「未标注」（表里查不到默认≠不存在），`docs/02` 的「打人不回血」从「先确认有没有这个 cvar」改成「先看是不是被额外参数覆盖」。
+- 因为 LG DUEL 显式写 `1`，行为不依赖它的默认值，所以这轮没有任何参数取舍变化。
 
 ## 1.3.15 — 2026-12-23
 
@@ -48,7 +57,7 @@
 - **`Arguments` 长度撞线**：整块写两遍再加 15 个 bot，`ft/insta` 实测 1167 字符，超过 `.lnk` 的 1023 上限。改成 `+map` 之前只写「载图那一刻就要生效」的五条（`g_instagib` / `g_spawnItemWeapons` / `g_spawnArmor` / `g_startingWeapons` / `g_loadout`，靠 `PRE_KEEP` 白名单从同一份 `blk` 里筛，不另抄一遍值），其余交给 `+map` 之后那一遍；最坏情况 968。
 - `.lnk` 默认名插入变体段：`QL LG FFA aerowalk.lnk`、`QL INSTA FFA …`，`DEFAULT` 不插。
 - 测试改写：`tools/test-args.js` 从「12 模式 × insta 开关」扩到「12 模式 × 3 变体」，新增四条 —— `+map` 之前不许出现非载图项、`DEFAULT` 不许出现 `g_startingWeapons`/`g_allWeapons`、未知变体退回 `DEFAULT`、最坏 `Arguments` ≤ 1023。`test-dom` 与 `test-args` 均 ALL PASS。三种变体的实机截图见 `docs/images/ui.png`、`docs/images/ui-lg.png`；高级设置与关于面板同步换成 1.3.14 的帧。
-- 待实机确认：`g_vampiricDamage` 不在 [euere.eu/ql](https://www.euere.eu/ql/) 那 1079 条 cvar 表里（表内只有时间回血的 `g_regenHealth`），默认值与是否 archived 未知。若该 cvar 在这版客户端不存在，`LG DUEL` 会退化成"只有闪电枪、不吸血"，`condump` 一眼可见；`g_dropCmds` / `g_allowKill` / `g_overtime` / `g_spawnArmor` 在 `DEFAULT` 分支同样没有复原，属已知取舍。
+- `g_vampiricDamage` 不在 [euere.eu/ql](https://www.euere.eu/ql/) 那 1079 条 cvar 表里（表内只有时间回血的 `g_regenHealth`），但 2026-12-23 实机确认客户端认它、吸血生效（1.3.16 补记）；`g_dropCmds` / `g_allowKill` / `g_overtime` / `g_spawnArmor` 在 `DEFAULT` 分支同样没有复原，属已知取舍。
 
 ## 1.3.13 — 2026-12-23
 
