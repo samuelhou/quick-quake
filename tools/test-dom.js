@@ -79,14 +79,14 @@ if (!/<span id="abtVer">v-<\/span><span class="by">by samuelhou<\/span>/.test(ht
 }
 
 
-// 9) 显形流程（1.3.12）：屏幕外定尺寸 + RedrawWindow(UPDATENOW) 逼绘制，搬进视野那一帧就是成品。
-//    分层透明度那套已经废弃：alpha 渐显看着像卡顿的淡入，而且 layered 下 IE 画得更慢。
-if (/SetLayeredWindowAttributes/.test(src)) fail.push('又用回 WS_EX_LAYERED 透明显形了');
-if (!/RedrawWindow\(\$hwnd, \[IntPtr\]::Zero, \[IntPtr\]::Zero, 0x0185\)/.test(src)) {
-  fail.push('助手不再用 RedrawWindow(UPDATENOW) 逼绘制');
-}
-if (!/qqpaint\.tmp/.test(src)) fail.push('没有 qqpaint.tmp 这个"DOM 搭完了"的标记');
-if (!/-Paint "/.test(src)) fail.push('bootFrame 没把 -Paint 传给助手');
+// 9) 显形流程（1.3.13）：分层窗口 alpha=1 先隐身显示 → GetUpdateRect 等 IE 画完 → 拉满 255。
+//    1.3.12 的"屏幕外逼绘制"已证伪（IE 根本不在屏幕外窗口上画），别再回退到 RedrawWindow。
+if (!/0x00080000/.test(src)) fail.push('助手没把窗口加成 WS_EX_LAYERED');
+if (!/SetLayeredWindowAttributes\(\$hwnd, 0, 1, 2\)/.test(src)) fail.push('助手没先把 alpha 压到 1');
+if (!/SetLayeredWindowAttributes\(\$hwnd, 0, 255, 2\)/.test(src)) fail.push('助手没把 alpha 拉回 255');
+if (!/GetUpdateRect\(\$hwnd, \[IntPtr\]::Zero, \$false\)/.test(src)) fail.push('没有用 GetUpdateRect 等 WM_PAINT 画完');
+if (/RedrawWindow\(\$hwnd/.test(src)) fail.push('又用回 RedrawWindow 逼绘制（对屏幕外窗口无效）');
+if (/qqpaint\.tmp/.test(src)) fail.push('还留着 qqpaint.tmp 那套标记');
 
 console.log(`元素 id: ${ids.size} 个，JS 引用 ${used.size} 个，onclick 处理函数 ${handlers.size} 个，函数定义 ${defined.size} 个`);
 
