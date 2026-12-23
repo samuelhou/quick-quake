@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.8"
+    version="1.4.9"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -751,7 +751,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.8";
+var VERSION = "1.4.9";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -1517,7 +1517,7 @@ function applyLines(lines, from) {
 
 // ---- 实体表：BSP 的实体段在文件后段（中位 4MB、最深 21MB），首屏扫描不碰它。
 //      只有竞速 / 夺旗 / 单旗 / 支配要靠实体判定，切到这些模式时才后台跑一遍，按 pak 签名缓存。
-//      标记 r=race_point  c=team_CTF_redflag  d=team_dom_point  m=info_player_deathmatch
+//      位：r=race_point  c=红蓝两面旗  n=中立旗  d=控制点  o=方尖碑  p=红蓝两侧出生点  m=死斗出生点
 function entCacheFile() { return cacheDir() + "\\ent.cache.txt"; }
 function entDoneFile() { return cacheDir() + "\\ent.done"; }
 
@@ -1525,7 +1525,7 @@ function loadEntCache() {
     var t = readUnicode(entCacheFile());
     if (!t) return false;
     var lines = t.split(/\r?\n/);
-    if (lines[0] !== "#ent2") return false;
+    if (lines[0] !== "#ent3") return false;
     var closed = false;
     for (var i = 0; i < lines.length; i++) if (lines[i] === "#done") closed = true;
     if (!closed) return false;
@@ -1608,7 +1608,7 @@ var ENT_PS = [
     '$fs = New-Object System.IO.FileStream($OutFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)',
     '$sw = New-Object System.IO.StreamWriter($fs, [System.Text.Encoding]::Unicode)',
     '$sw.AutoFlush = $true',
-    '$sw.WriteLine("#ent2")',
+    '$sw.WriteLine("#ent3")',
     'foreach ($p in $paths) {',
     '  $size = 0; $sec = 0',
     '  try { $fi = Get-Item -LiteralPath $p; $size = $fi.Length; $sec = [int64]($fi.LastWriteTimeUtc - [datetime]"1970-01-01").TotalSeconds } catch { }',
@@ -1631,13 +1631,18 @@ var ENT_PS = [
     '          $eb = New-Object byte[] $len; $g2 = 0',
     '          while ($g2 -lt $len) { $r = $st.Read($eb, $g2, $len - $g2); if ($r -le 0) { break }; $g2 += $r }',
     '          $txt = [System.Text.Encoding]::ASCII.GetString($eb, 0, $g2)',
+    '          $q2 = [string][char]34',
+    '          $cls = @{}',
+    '          foreach ($mm in [regex]::Matches($txt, ($q2 + "classname" + $q2 + "\\s*" + $q2 + "([^" + $q2 + "]+)" + $q2))) { $cls[$mm.Groups[1].Value.ToLower()] = 1 }',
     '          $f = ""',
-    '          if ($txt.IndexOf("race_point") -ge 0) { $f += "r" }',
-    '          if ($txt.IndexOf("team_CTF_redflag") -ge 0) { $f += "c" }',
-    '          if ($txt.IndexOf("team_dom_point") -ge 0) { $f += "d" }',
-    '          if ($txt.IndexOf("obelisk") -ge 0) { $f += "o" }',
-    '          if ($txt.IndexOf("info_player_deathmatch") -ge 0) { $f += "m" }',
-    '          if ($f.Length -gt 0) { $sw.WriteLine("ENT\t$m\t$f") }',
+    '          if ($cls.ContainsKey("race_point")) { $f += "r" }',
+    '          if ($cls.ContainsKey("team_ctf_redflag") -and $cls.ContainsKey("team_ctf_blueflag")) { $f += "c" }',
+    '          if ($cls.ContainsKey("team_ctf_neutralflag")) { $f += "n" }',
+    '          if ($cls.ContainsKey("team_dom_point")) { $f += "d" }',
+    '          if ($cls.ContainsKey("team_redobelisk") -or $cls.ContainsKey("team_blueobelisk") -or $cls.ContainsKey("team_neutralobelisk")) { $f += "o" }',
+    '          if ($cls.ContainsKey("team_ctf_redplayer") -and $cls.ContainsKey("team_ctf_blueplayer")) { $f += "p" }',
+    '          if ($cls.ContainsKey("info_player_deathmatch")) { $f += "m" }',
+    '          $sw.WriteLine("ENT\t$m\t$f")',
     '        }',
     '        $st.Close()',
     '      } catch { }',
@@ -2143,11 +2148,14 @@ function hasTag(name, id) {
 
 // arena 标签不可信：标着 race 的图里可能一个 race_point 都没有，没标签的图又标签缺失。
 function needsEnt(m) { return m.race || m.id === "ctf" || m.id === "oneflag" || m.id === "dom" || m.id === "har" || m.id === "ad"; }
-// 竞速=起点门，支配=控制点，收割=方尖碑，夺旗/单旗/攻防=旗子
+// 每个模式认它自己那个实体：竞速=race_point，支配=控制点，收割=方尖碑，
+// 夺旗=红蓝两面旗，单旗=中立旗，攻防=攻守两侧的出生点（A&D 图大多根本没有旗）
 function entBit(m) {
     if (m.race) return "r";
     if (m.id === "dom") return "d";
     if (m.id === "har") return "o";
+    if (m.id === "oneflag") return "n";
+    if (m.id === "ad") return "p";
     return "c";
 }
 

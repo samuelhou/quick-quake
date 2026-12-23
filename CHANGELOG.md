@@ -1,5 +1,33 @@
 # 变更记录
 
+## 1.4.9 — 按实体重定各模式的筛选判据
+
+上一版只是把行尾标签换成了图标，筛选本身沿用了一套近似判据：夺旗、单旗、攻防共用一个「有旗」位，收割用整段实体文本里的子串 `obelisk`。把 149 张 bsp 的实体段按 `"classname"` 精确统计一遍后，这三处都对不上：
+
+| 模式 | 旧判据 | 旧结果 | 实际前置实体 | 现在 |
+| --- | --- | --- | --- | --- |
+| 攻防 A&D | 有旗 | 46 | `team_CTF_redplayer` + `blueplayer` | 76 |
+| 单旗 1F | 有旗 | 46 | `team_CTF_neutralflag` | 43 |
+| 收割 HAR | 子串 `obelisk` | 47 | `team_*obelisk` 三个类名 | 46 |
+
+A&D 那条最要紧：76 张 A&D 图里有 31 张一面旗都没有（`longestyard`、`campgrounds`、`intervention`、`trinity`、`brimstoneabbey`、`theedge`…），它们靠红蓝两侧出生点分攻守，杀光对方也算赢，触旗只是加分。反过来 `eyetoeye` 有旗却没有两侧出生点，只能进 ctf。
+
+- 实体位扩到七个：`m` 死斗出生点、`r` `race_point`、`c` 红蓝双旗、`n` 中立旗、`p` 红蓝两侧出生点、`d` 控制点、`o` 方尖碑；`entBit()` 逐模式返回自己那位。
+- 扫描器改成先抓 `"classname" "…"` 的取值再查键，`elder` 的误标消失。
+- 每张 bsp 都写一行（位可以为空），`satanic` 因此被认成「连死斗出生点都没有」，不再出现在基座模式里。
+- 缓存头 `#ent2` → `#ent3`，旧缓存自动失效重扫（约 7 秒）。
+
+**实测**（注入探针，逐个模式跑 `modeCount()`，149 张图）：
+
+```
+ffa 148  duel 148  tdm 148  ca 148  ft 148  rr 148
+ctf 46   oneflag 43   dom 55   har 46   ad 76   race 62
+ENT=149  RACEMAP=62
+leftbehind=[d,m]      longestyard=[d,p,m]   satanic=[]   elder=[m]
+```
+
+`leftbehind` 只有蓝队出生点、没有红队，所以不进 A&D；`elder` 只剩死斗出生点，收割列表里少了一张进不去的图。
+
 ## 1.4.8 — 行尾标签改成图标
 
 原来行尾写的是 arena 文件声明的「母模式」缩写（`FFA` / `TDM` / `CA`…），只取优先级最高的一个。这套标记有两个问题：一是它按 `type` 行来，而 149 张图里只有 19 张带 `.arena`，其余一片空白；二是它跟筛选对不上——`cure` 标着 `DUEL`，FFA 列表里照样有它，因为筛选只看实体。
@@ -112,6 +140,7 @@ map:          vh=406 ch=5960              sbTake(map,down)=true
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.4.9 | 各模式改认自己的实体：`ad` 用红蓝两侧出生点（46→76 张）、`oneflag` 用中立旗（46→43）、收割改 classname 精确匹配（47→46），缓存头升 `#ent3` |
 | 1.4.8 | 行尾「母模式」文字标签换成两个图标：`🚩`＝有旗实体、`⏱`＝有 `race_point`，FFA 不标、可并存；arena 声明降级为悬停 `title` |
 | 1.4.7 | 修滚动条拖完松手跳位：`mouseup` 后补发的 `click` 被当成点轨道翻页，加 `SB.thumbHit` 吞掉；拖动位移改 `dragScroll()` 并夹在 `[0, ch-vh]` |
 | 1.4.6 | 修命令行框吞滚轮：`sbTake()` 判「没得滚 / 已到边」就把 `mousewheel` 让给外层，不再无条件 `cancelBubble` |

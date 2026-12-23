@@ -48,7 +48,9 @@
 - 输入框按「自动值 / 手填值」分两档色：判据是内容与自动算出的值是否一致，不是有没有敲过键
 - 滚轮谁吃由 `sbTake(k, up)` 判：本容器没得滚（`scrollHeight <= clientHeight+2`）或已经顶到边还要往外滚，就 `return true` 不 `cancelBubble`，让 `mousewheel` 冒泡给外层（命令行框 → 高级设置整页）；只有真能滚才吃下这一下
 - 拖滑块：`sbDown()` 置 `SB.thumbHit`，松手后 IE 还会往轨道补一个 `click`，`sbPage()` 见到这个标记直接吞掉（否则松手就跳 0.9 屏）；位移换算走 `dragScroll(base, dy, vh, ch)`，先把位移夹在 `[0, ch-vh]` 里，指针甩出轨道再拖回来不会落后一截
-- 地图行尾标记只由实体表决定：旗看 `ENT[n].c`，秒表看 `RACEMAP[n]`，FFA 不标。`.arena` 的 `type` 只用来拼行尾的 `title`，不参与筛选、也不参与显示
+- 地图行尾标记只由实体表决定：旗看 `ENT[n].c`（红蓝双旗），秒表看 `RACEMAP[n]`，FFA 不标。`.arena` 的 `type` 只用来拼行尾的 `title`，不参与筛选、也不参与显示
+- 实体位与模式一一对应，别再用「一族模式共用旗」的近似：`m`=死斗出生点、`r`=`race_point`、`c`=红蓝双旗、`n`=中立旗、`p`=红蓝两侧出生点、`d`=控制点、`o`=方尖碑。`ad` 认 `p`（31 张 A&D 图根本没有旗），`oneflag` 认 `n`。位只在 `"classname"` 的取值里查，不拿整段实体文本做子串匹配（`elder` 曾被 `obelisk` 误命中）
+- 实体缓存头是 `#ent3`，位集合改了就把它升一版，旧缓存会自然失效重扫
 - `ENT`/`RACEMAP` 必须在**首次 `renderList()` 之前**就绪（`finishScan()` 里 `ensureEntData()` 放在 `autoPick()` 前）。走缓存时 `entPoll()` 不会再跑来重渲染，晚一步就是整列没有标记
 - 窗口尺寸只有一个常量 `WIN_W/WIN_H`（820×548），从头到尾不变。高级设置不借窗口高度：`#adv` 用 `top:40px; bottom:8px` 夹在当前视口里（上让出 40px 标题栏，下留 8），装不下的部分走 `#advScroll` 自绘滑块。`#advBg`/`#adv` 在 `#frame` 外面按视口定位，塞回 `#frame` 里会跟着主界面的固定高度走
 
