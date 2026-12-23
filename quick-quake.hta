@@ -20,7 +20,7 @@ try { window.resizeTo(1, 1); window.moveTo(-32000, -32000); } catch (eHide) { }
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.8"
+    version="1.3.9"
 />
 <style>
 * { box-sizing: border-box; }
@@ -343,18 +343,20 @@ i, em { font-style: normal; }
 
 /* ---------------------------------------------------------------- 右：高级入口 / 输出 / 操作 */
 /* 右栏所有行共用一条左边缘：padding 0，图标一律不占位（1.3.4 去掉 ≡ 图标与 2px 内边距） */
+/* 高级设置行与快捷方式行同属 label 级：同字号、同色、同左右边缘。
+   组外用 #16202c 分界，组内用 #10171f 细线；箭头跟在状态值后面同基线，不做独立列 */
 #advRow {
-    height: 30px; flex: none; margin-top: 8px; display: flex; align-items: center;
+    height: 26px; flex: none; margin-top: 10px; display: flex; align-items: center;
     border-top: 1px solid #16202c; cursor: pointer; padding: 0;
 }
-#advRow b { font-size: 11.5px; font-weight: 400; color: #8fa9bf; letter-spacing: .5px; }
+#advRow b { font-size: 10.5px; font-weight: 400; color: #6d87a0; letter-spacing: .5px; }
 #advRow b i { margin-left: 6px; }
 #advRow:hover b { color: #cfe0ee; }
-#advRow .rt { margin-left: auto; font-size: 9.5px; color: #3e556c; letter-spacing: .5px; }
-#advRow .car { margin-left: 6px; color: #4b6d88; font-size: 13px; }
+#advRow .rt { margin-left: auto; font-size: 9.5px; color: #4e637a; letter-spacing: .5px; }
+#advRow .car { margin-left: 5px; font-size: 11px; line-height: 1; color: #4b6d88; }
 
-#outRow { height: 22px; flex: none; margin-top: 6px; display: flex; align-items: center; padding: 0; }
-#outRow label { font-size: 10.5px; color: #3e556c; letter-spacing: .5px; flex: none; }
+#outRow { height: 24px; flex: none; margin-top: 0; display: flex; align-items: center; padding: 0; border-top: 1px solid #16202c; }
+#outRow label { font-size: 10.5px; color: #6d87a0; letter-spacing: .5px; flex: none; }
 #outRow label i { margin-left: 6px; }
 #outPath {
     margin-left: auto; font-size: 9.5px; color: #6f93ad; font-family: Consolas, monospace;
@@ -369,7 +371,7 @@ i, em { font-style: normal; }
 .btn-primary b { color: #150a02; }
 .btn-primary:hover { background: #ff9038; }
 .btn-primary:active { background: #e8690d; }
-.btn-ghost { width: 132px; margin-left: 8px; background: #0c1a24; border: 1px solid #2b8fc4; color: #4fd1ff; }
+.btn-ghost { width: 168px; margin-left: 8px; background: #0c1a24; border: 1px solid #2b8fc4; color: #4fd1ff; }
 .btn-ghost b { color: #7de0ff; }
 .btn-ghost:hover { background: #102b39; border-color: #4fd1ff; }
 .btn-ghost:active { background: #091620; }
@@ -411,7 +413,7 @@ i, em { font-style: normal; }
 #abtBg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #04070a; opacity: 0; display: none; z-index: 88; }
 #abtBg.on { display: block; opacity: .7; }
 #abt {
-    position: absolute; left: 50%; top: 50%; width: 384px; margin-left: -192px; margin-top: -142px;
+    position: absolute; left: 50%; top: 50%; width: 384px; margin-left: -192px; margin-top: 0;
     background: #0b1117; border: 1px solid #2b3f52; display: none; z-index: 92;
     box-shadow: 0 10px 40px rgba(0,0,0,.6);
 }
@@ -431,7 +433,10 @@ i, em { font-style: normal; }
 .abtRow .k i { margin-left: 5px; }
 .abtRow .v { margin-left: auto; font-size: 11.5px; color: #cfe0ee; }
 .abtNote { margin-top: 11px; font-size: 9.5px; line-height: 1.8; color: #55708a; }
-.abtNote.dim { margin-top: 8px; color: #3a4f64; }
+.abtNote.dim { margin-top: 10px; color: #3a4f64; }
+/* 英文正文：句子不做全大写，也不是 8px 小标；同一 meta 级，比中文压一档亮度 */
+.abtNote.en { margin-top: 3px; color: #41566b; font-family: "Segoe UI", Tahoma, sans-serif; letter-spacing: 0; line-height: 1.7; }
+.abtNote.dim.en { color: #34475a; }
 
 .lb { display: block; height: 12px; font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; margin-bottom: 6px; }
 .lb i { margin-left: 5px; }
@@ -574,7 +579,7 @@ i, em { font-style: normal; }
 
             <div id="advRow" onclick="openAdv()">
                 <b>高级设置<i>ADVANCED</i></b>
-                <span class="rt" id="advHint">默认 · DEFAULT</span><span class="car">&#8250;</span>
+                <span class="rt" id="advHint">默认 · DEFAULT<em class="car">&#8250;</em></span>
             </div>
 
             <div id="outRow">
@@ -670,9 +675,10 @@ i, em { font-style: normal; }
                 </div>
             </div>
             <div class="abtRow"><span class="k">作者<i>AUTHOR</i></span><span class="v">samuelhou</span></div>
-            <div class="abtRow"><span class="k">类型<i>KIND</i></span><span class="v">Quake Live 本地启动器</span></div>
-            <div class="abtNote">单文件 HTA，双击即用：不安装、不联网、不改动游戏文件。地图清单与预览图都从本机 pak00.pk3 现读，不随工具分发。</div>
+            <div class="abtNote">Quake Live 本地启动器：单文件 HTA，双击即用，不安装、不联网、不改动游戏文件。地图与预览图从本机 pak00.pk3 现读，不随工具分发。</div>
+            <div class="abtNote en">A local Quake Live launcher: one HTA file, double-click to run. Nothing to install, no network, no game files touched. Maps and levelshots are read from your own pak00.pk3, never bundled.</div>
             <div class="abtNote dim">非官方工具，与 id Software、Valve 无关；Quake Live 及相关名称归各自所有者。</div>
+            <div class="abtNote dim en">Unofficial, not affiliated with id Software or Valve. Quake Live and related names belong to their owners.</div>
         </div>
         <div class="aft">
             <button class="pri" onclick="closeAbout()">关闭<span class="en2">CLOSE</span></button>
@@ -708,7 +714,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.8";
+var VERSION = "1.3.9";
 var INSTA = false;
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
@@ -2352,6 +2358,8 @@ function openAbout() {
     if (ADVOPEN) closeAdv();
     $("abtBg").className = "on";
     $("abt").className = "on";
+    var h = $("abt").offsetHeight;
+    $("abt").style.marginTop = (-Math.round(h / 2)) + "px";
 }
 
 function closeAbout() {
@@ -2515,7 +2523,7 @@ function updatePreview() {
     var n = 0;
     if (trim($("extra").value)) n++;
     if (nameDirty) n++;
-    $("advHint").innerHTML = n ? ("已改 " + n + ' 项 · <i>CHANGED</i>') : "默认 · DEFAULT";
+    $("advHint").innerHTML = (n ? ("已改 " + n + ' 项 · <i>CHANGED</i>') : "默认 · DEFAULT") + '<em class="car">&#8250;</em>';
 
     sbSync("pv");
     updateMapView();
