@@ -11,7 +11,10 @@ const path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'quick-quake.hta');
 const src = fs.readFileSync(file, 'utf8');
 
-const jsStart = src.indexOf('<script language="JScript">');
+// <head> 里还有一个同样写法的 JScript 小脚本（启动时藏窗口用），
+// 所以脚本起点要从 <body> 之后找，否则 markers 之前的界面全被当成 JS 切掉。
+const bodyAt = src.indexOf('<body');
+const jsStart = src.indexOf('<script language="JScript">', bodyAt < 0 ? 0 : bodyAt);
 const jsEnd = src.lastIndexOf('</script>');
 const js = src.slice(jsStart, jsEnd);
 const html = src.slice(0, jsStart);
