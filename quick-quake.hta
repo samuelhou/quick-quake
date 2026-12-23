@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.0"
+    version="1.4.1"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -400,10 +400,11 @@ i, em { font-style: normal; }
     color: #5d7d99; font-size: 13px; cursor: pointer; line-height: 34px; text-align: center;
 }
 #adv .ahd .x:hover, #abt .ahd .x:hover { background: #7b2418; color: #ffd8cf; }
-/* 高级设置现在装着 28 个 bot 名牌，内容比面板高，所以这块跟地图列表、命令行预览一样
-   走 overflow:hidden + 自绘滑块（SBS 里的 adv 那条），右边留出滑块的地儿 */
-#advScroll { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 14px 26px 14px 14px; }
-#advSb { position: absolute; top: 14px; bottom: 14px; right: 8px; }
+/* 高级设置装着 28 个 bot 名牌，比面板高，所以跟地图列表、命令行预览一样走
+   overflow:hidden + 自绘滑块。滑块必须是滚动容器的兄弟列，不能绝对定位塞在滚动容器里：
+   那样滑块会跟着内容一起滚，拖动时手指往下、滑块反而往上，方向是反的 */
+#advWrap { display: flex; flex: 1; min-height: 0; }
+#advScroll { flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 14px; }
 #adv .aft, #abt .aft {
     height: 46px; flex: none; border-top: 1px solid #1b2635; background: #0d1319;
     display: flex; align-items: center; padding: 0 14px;
@@ -627,59 +628,60 @@ i, em { font-style: normal; }
             <button class="x" onclick="closeAdv()">&#215;</button>
         </div>
 
-        <div id="advScroll" onmousewheel="return sbWheel('adv')">
+        <div id="advWrap">
+            <div id="advScroll" onmousewheel="return sbWheel('adv')">
 
-            <div class="g2">
-                <div class="c1">
-                    <label class="lb">快捷方式名<i>SHORTCUT NAME</i></label>
-                    <input type="text" id="name" onkeyup="onName()">
-                    <div class="sub" id="nameOut"></div>
+                <div class="g2">
+                    <div class="c1">
+                        <label class="lb">快捷方式名<i>SHORTCUT NAME</i></label>
+                        <input type="text" id="name" onkeyup="onName()">
+                        <div class="sub" id="nameOut"></div>
+                    </div>
+                    <div class="c2">
+                        <label class="lb">附加参数<i>EXTRA CVARS</i></label>
+                        <input type="text" id="extra" placeholder="+set g_…" onkeyup="updatePreview()">
+                        <div class="sub hint">排在 +map 之后、bot 之前，可压过内置玩法参数</div>
+                    </div>
                 </div>
-                <div class="c2">
-                    <label class="lb">附加参数<i>EXTRA CVARS</i></label>
-                    <input type="text" id="extra" placeholder="+set g_…" onkeyup="updatePreview()">
-                    <div class="sub hint">排在 +map 之后、bot 之前，可压过内置玩法参数</div>
+
+                <div class="co">
+                    <label class="lb">Steam 路径<i>STEAM PATH</i></label>
+                    <div class="inline">
+                        <input type="text" id="steamPath" onkeyup="onSteam()">
+                        <button onclick="pickSteam()">浏览<i>BROWSE</i></button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="co">
-                <label class="lb">Steam 路径<i>STEAM PATH</i></label>
-                <div class="inline">
-                    <input type="text" id="steamPath" onkeyup="onSteam()">
-                    <button onclick="pickSteam()">浏览<i>BROWSE</i></button>
+                <div class="hr"></div>
+
+                <div class="sec"><b>命令行<i>COMMAND LINE</i></b><span class="r"><button onclick="copyFull()">复制<i>COPY</i></button></span></div>
+                <div id="pvWrap">
+                    <div id="preview" onmousewheel="return sbWheel('pv')"></div>
+                    <div class="sb off" id="pvSb" onclick="return sbPage('pv')"><div class="sbT" id="pvT" onmousedown="return sbDown('pv')"></div></div>
                 </div>
+                <div id="lenWarn"></div>
+
+                <div class="hr"></div>
+
+                <div class="sec"><b>游戏路径<i>GAME PATH</i></b>
+                    <span class="r">
+                        <button id="thumbBtn" onclick="toggleThumbs()">预览图 0/0<i>PREVIEWS</i></button>
+                        <button onclick="restartScan(true)">重新扫描<i>RESCAN</i></button>
+                    </span>
+                </div>
+                <div class="scan">
+                    <span><b id="infoGame">—</b></span>
+                    <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b></span>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="sec"><b>bot 加入顺序<i>BOT ORDER</i></b>
+                    <span class="r"><button onclick="resetBots()">默认顺序<i>DEFAULT</i></button></span>
+                </div>
+                <div id="botChips"></div>
+
             </div>
-
-            <div class="hr"></div>
-
-            <div class="sec"><b>命令行<i>COMMAND LINE</i></b><span class="r"><button onclick="copyFull()">复制<i>COPY</i></button></span></div>
-            <div id="pvWrap">
-                <div id="preview" onmousewheel="return sbWheel('pv')"></div>
-                <div class="sb off" id="pvSb" onclick="return sbPage('pv')"><div class="sbT" id="pvT" onmousedown="return sbDown('pv')"></div></div>
-            </div>
-            <div id="lenWarn"></div>
-
-            <div class="hr"></div>
-
-            <div class="sec"><b>游戏路径<i>GAME PATH</i></b>
-                <span class="r">
-                    <button id="thumbBtn" onclick="toggleThumbs()">预览图 0/0<i>PREVIEWS</i></button>
-                    <button onclick="restartScan(true)">重新扫描<i>RESCAN</i></button>
-                </span>
-            </div>
-            <div class="scan">
-                <span><b id="infoGame">—</b></span>
-                <span class="rt">PK3 <b id="infoPk3">0</b> · 地图 <b id="infoMaps">0</b></span>
-            </div>
-
-            <div class="hr"></div>
-
-            <div class="sec"><b>bot 加入顺序<i>BOT ORDER</i></b>
-                <span class="r"><button onclick="resetBots()">默认顺序<i>DEFAULT</i></button></span>
-            </div>
-            <div id="botChips"></div>
-            <div class="sub hint">拖动名牌排序；本局按这个顺序依次进场，bot 少时只取前面的</div>
-
             <div class="sb off" id="advSb" onclick="return sbPage('adv')"><div class="sbT" id="advT" onmousedown="return sbDown('adv')"></div></div>
         </div>
 
@@ -742,7 +744,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.0";
+var VERSION = "1.4.1";
 var VARIANT = "def";            // def | lg | insta
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
@@ -2268,10 +2270,16 @@ function renderBots() {
     $("botChips").innerHTML = h.join("");
 }
 
-function resetBots() {
+// 顺序回官方名单 + 落盘 + 重算命令行。页脚「恢复默认」和区块里的「默认顺序」都走这里
+function applyDefaultOrder() {
     BOT_ORDER = BOT_NAMES.slice(0);
     renderBots();
     saveBots();
+    updatePreview();
+}
+
+function resetBots() {
+    applyDefaultOrder();
     setStatus("bot 已按官方名单重排", "ok");
 }
 
@@ -2321,6 +2329,7 @@ function bdTo(x, y) {
     BDRAG.i = t;
     BDRAG.moved = true;
     renderBots();
+    updatePreview();   // 名字变了，待生成的那条命令行得跟着变
     return true;
 }
 
@@ -2336,7 +2345,7 @@ function bdUp() {
     var moved = BDRAG && BDRAG.moved;
     BDRAG = null;
     renderBots();
-    if (moved) saveBots();
+    if (moved) { saveBots(); updatePreview(); }
 }
 
 function toggleFavSel() { starClick(null, SEL.map); }
@@ -2625,7 +2634,9 @@ function resetAdv() {
     $("name").value = defaultName();
     $("extra").value = "";
     steamAuto = guessSteam(); $("steamPath").value = steamAuto;
+    applyDefaultOrder();          // bot 顺序也算「默认」的一部分，一起回官方名单
     updatePreview();
+    sbSync("adv");
     setStatus("已恢复默认", "ok");
 }
 // ================================================================ 参数拼装
