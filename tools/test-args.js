@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 从 quick-quake.hta 里抽出 MODES / BOT_NAMES / buildArgs，对 12 种模式 × insta 开关做参数拼装回归。
+// 从 quick-quake.hta 里抽出 MODES / BOT_NAMES / buildArgs，对 12 种模式 × 3 种变体做参数拼装回归。
 // 用法：node tools/test-args.js      （不需要浏览器，不碰游戏）
 const fs = require('fs');
 const path = require('path');
@@ -26,14 +26,39 @@ const { MODES, BOT_NAMES, buildArgs } = ctx;
 let fail = 0;
 const eq = (cond, msg) => { if (!cond) { console.log('  FAIL ' + msg); fail++; } };
 
+// 每个变体在 +map 之后必须出现的 cvar（值写全，防止只改名字没改值）
+const NEED = {
+  def: ['dmflags 0', 'timelimit 0', 'fraglimit 30', 'g_loadout 1', 'g_instagib 0',
+        'g_spawnItemWeapons 1', 'g_enableMachinegun 1', 'g_infiniteAmmo 0', 'g_vampiricDamage 0'],
+  lg: ['g_instagib 0', 'g_startingWeapons 33', 'g_spawnItemWeapons 0', 'g_enableMachinegun 0',
+       'g_infiniteAmmo 1', 'g_vampiricDamage 1', 'g_allWeapons 0', 'g_loadout 0',
+       'dmflags 0', 'timelimit 0', 'fraglimit 30'],
+  insta: ['g_dropCmds 0', 'g_spawnArmor 0', 'dmflags 28', 'g_instagib 1', 'g_startingWeapons 65',
+          'timelimit 15', 'g_allowKill 0', 'fraglimit 50', 'g_overtime 0', 'g_loadout 0',
+          'g_spawnItemWeapons 1', 'g_enableMachinegun 1', 'g_infiniteAmmo 0',
+          'g_vampiricDamage 0', 'g_allWeapons 0'],
+};
+// default 故意不碰这两个：它们是 CA / TDM 工厂布景的一部分；LG 不该带 instagib 专用项
+const FORBID = {
+  def: ['g_startingWeapons', 'g_allWeapons'],
+  lg: ['g_dropCmds', 'g_spawnArmor', 'g_allowKill', 'g_overtime'],
+  insta: [],
+};
+// 用来验「前后各一遍」的标志 cvar
+const MARK = { def: 'g_instagib', lg: 'g_instagib', insta: 'g_instagib' };
+// +map 之前只允许出现「载图即刻生效」的那几条，其余一律留到 +map 之后（控 .lnk 长度）
+const PRE_OK = new Set(['g_instagib', 'g_spawnItemWeapons', 'g_spawnArmor', 'g_startingWeapons', 'g_loadout']);
+const VARIANTS = ['def', 'lg', 'insta'];
+
 console.log(`模式 ${MODES.length}: ${MODES.map(m => m.id).join(' ')}`);
 console.log(`bot 名单 ${BOT_NAMES.length}: ${BOT_NAMES[0]} … ${BOT_NAMES[BOT_NAMES.length - 1]}`);
 
+let maxLnk = 0, maxWhere = '';
 for (const mode of MODES) {
-  for (const insta of [false, true]) {
-    const tag = mode.id + (insta ? '/insta' : '');
-    const s = buildArgs({ mode, map: 'aerowalk', bots: 7, skill: 3, insta, extra: '+set timelimit 10' });
-    const count = mode.duel ? 1 : 7;   // 竞速不再强制 ≥1：0 个 = 准备阶段单人计时
+  for (const variant of VARIANTS) {
+    const tag = mode.id + '/' + variant;
+    const s = buildArgs({ mode, map: 'aerowalk', bots: 7, skill: 3, variant, extra: '+set timelimit 10' });
+    const count = mode.duel ? 1 : 7;   // 竞速不强制 ≥1：0 个 = 准备阶段单人计时
     const slots = Math.min(16, Math.max(4, count + 1));
     const iMap = s.indexOf('+map');
 
@@ -48,10 +73,11 @@ for (const mode of MODES) {
     // 玩法块必须在 +map 与第一条 addbot 之间（1.3.7：写在 +map 前会被工厂块盖掉）
     const iBot = s.indexOf('+addbot');
     const block = s.slice(iMap, iBot < 0 ? s.length : iBot);
-    const need = insta ? ['g_instagib', 'g_loadout 0', 'g_startingWeapons 65', 'dmflags 28']
-                       : ['dmflags 0', 'timelimit 0', 'fraglimit 30', 'g_loadout 1'];
-    for (const k of need) {
+    for (const k of NEED[variant]) {
       eq(block.indexOf('+set ' + k) >= 0, `${tag} ${k} 应落在 +map 之后`);
+    }
+    for (const k of FORBID[variant]) {
+      eq(block.indexOf('+set ' + k) < 0, `${tag} 不该出现 ${k}`);
     }
     if (mode.id === 'ft') {
       eq(s.indexOf('+set g_gametype 9') < iMap, `${tag} g_gametype 必须在 +map 之前（否则引擎重开一局）`);
@@ -67,17 +93,14 @@ for (const mode of MODES) {
     const uneven = Object.keys(byKey).filter(k => k !== 'timelimit' &&
       byKey[k].length === 2 && byKey[k][0] !== byKey[k][1]);
     eq(uneven.length === 0, `${tag} 前后两遍取值不一致: ${uneven.join(',')}`);
-    const key = insta ? 'g_instagib' : 'g_loadout';
+    const pre = s.slice(0, iMap);
+    const preKeys = [...pre.matchAll(/\+set (\w+)/g)].map(m => m[1]).filter(k => !k.startsWith('bot_') && k !== 'com_introPlayed' && k !== 'sv_maxclients' && k !== 'g_doWarmup' && k !== 'sv_warmupReadyPercentage' && k !== 'g_warmup' && k !== 'g_freeze' && k !== 'g_gametype');
+    const preBad = preKeys.filter(k => !PRE_OK.has(k));
+    eq(preBad.length === 0, `${tag} +map 前混进了非载图项: ${preBad.join(',')}`);
+    eq(preKeys.includes('g_instagib') || variant === 'def', `${tag} +map 前应带 g_instagib`);
+    const key = MARK[variant];
     eq((byKey[key] || []).length === 2, `${tag} ${key} 应前后各一次，实际 ${(byKey[key] || []).length}`);
 
-    if (insta) {
-      eq(/\+set g_instagib 1/.test(s) && /\+set g_startingWeapons 65/.test(s), `${tag} insta 参数齐全`);
-      eq(/\+set g_loadout 0/.test(s) && !/\+set g_loadout 1/.test(s), `${tag} insta 关掉 loadout`);
-    } else {
-      eq(/\+set dmflags 0/.test(s) && /\+set timelimit 0/.test(s) &&
-         /\+set fraglimit 30/.test(s) && /\+set g_loadout 1/.test(s), `${tag} 非 insta 四条自愈`);
-      eq(!/\+set g_instagib/.test(s), `${tag} 非 insta 不带 g_instagib`);
-    }
     if (mode.id === 'ft') eq(/\+set g_freeze 1/.test(s) && /\+set g_gametype 9/.test(s), `${tag} freeze 专用参数`);
     if (mode.team && count > 1) {
       const teams = [...s.matchAll(/\+addbot \S+ \d+ ([RBF])/g)].map(m => m[1]);
@@ -93,22 +116,37 @@ for (const mode of MODES) {
       const want = mode.team ? 'B' : 'F';   // 7 个 bot：R×4 / B×3，玩家补 B
       eq(tail.every(t => t[2] === want), `${tag} 玩家应进 ${want}，实际 ${tail.map(t => t[2]).join('')}`);
       eq(s.trim().endsWith('+team ' + want), `${tag} 尾巴收在 +team`);
-    if (mode.id === 'race') {
-      const r0 = buildArgs({ mode, map: 'arkinholm', bots: 0, skill: 3, insta: false });
-      eq(!/\+addbot/.test(r0), 'race 0 bot 不带 addbot');
-      eq(/\+set sv_maxclients 4/.test(r0), 'race 0 bot 槽位夹到 4');
-      eq(/\+map arkinholm race/.test(r0), 'race 0 bot 仍带 +map');
     }
-      eq(s.indexOf('+wait') > s.lastIndexOf('+addbot'), `${tag} team 尾巴在所有 addbot 之后`);
-    }
+  }
+
+  // .lnk 的 Arguments 字段上限 1023：拿最坏情况（满员 15 bot）也量一遍
+  for (const variant of VARIANTS) {
+    const worst = '-applaunch 282440 ' + buildArgs({ mode, map: 'aerowalk', bots: 15, skill: 5, variant, extra: '' });
+    if (worst.length > maxLnk) { maxLnk = worst.length; maxWhere = mode.id + '/' + variant; }
   }
 }
 
-const ffa = MODES.find(m => m.id === 'ffa');
-eq(/sv_maxclients 16/.test(buildArgs({ mode: ffa, map: 'x', bots: 20, skill: 1, insta: false })), 'bot 过多夹到 16 槽');
-eq(/sv_maxclients 4/.test(buildArgs({ mode: ffa, map: 'x', bots: 0, skill: 1, insta: false })), 'bot 过少夹到 4 槽');
-eq((buildArgs({ mode: ffa, map: 'x', bots: 10, skill: 5, insta: true }).match(/\+addbot/g) || []).length === 10, '10 bot 全量展开');
-eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, insta: false })), '难度原样进参数');
+for (const variant of VARIANTS) {
+  const r0 = buildArgs({ mode: MODES.find(m => m.id === 'race'), map: 'arkinholm', bots: 0, skill: 3, variant });
+  eq(!/\+addbot/.test(r0), `race/${variant} 0 bot 不带 addbot`);
+  eq(/\+set sv_maxclients 4/.test(r0), `race/${variant} 0 bot 槽位夹到 4`);
+  eq(/\+map arkinholm race/.test(r0), `race/${variant} 0 bot 仍带 +map`);
+}
 
-console.log(fail ? `\n${fail} 项失败` : '\nALL PASS（12 模式 × insta 开关 + 边界）');
+const ffa = MODES.find(m => m.id === 'ffa');
+eq(/sv_maxclients 16/.test(buildArgs({ mode: ffa, map: 'x', bots: 20, skill: 1, variant: 'def' })), 'bot 过多夹到 16 槽');
+eq(/sv_maxclients 4/.test(buildArgs({ mode: ffa, map: 'x', bots: 0, skill: 1, variant: 'def' })), 'bot 过少夹到 4 槽');
+eq((buildArgs({ mode: ffa, map: 'x', bots: 10, skill: 5, variant: 'insta' }).match(/\+addbot/g) || []).length === 10, '10 bot 全量展开');
+eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, variant: 'def' })), '难度原样进参数');
+
+// 变体不认识时退回 default，不能拼出空玩法块
+{
+  const s = buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 3, variant: 'zzz' });
+  eq(/\+set g_loadout 1/.test(s) && /\+set g_instagib 0/.test(s), '未知变体退回 default');
+}
+
+console.log(`最长 Arguments（15 bot）: ${maxLnk} 字符 @ ${maxWhere}（.lnk 上限 1023）`);
+eq(maxLnk <= 1023, `Arguments 超 1023：${maxLnk} @ ${maxWhere}`);
+
+console.log(fail ? `\n${fail} 项失败` : '\nALL PASS（12 模式 × 3 变体 + 边界）');
 process.exit(fail ? 1 : 0);

@@ -2,10 +2,11 @@
 
 ## 版本索引
 
-单日开发，`1.0.0` → `1.3.13` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
+单日开发，`1.0.0` → `1.3.14` 全部完成于 2026-12-23。下表只列 1.3.x 线（当前形态），骨架期见后文。
 
 | 版本 | 一句话 |
 | --- | --- |
+| 1.3.14 | 第三个变体 `LG DUEL`：`INSTAGIB` 开关改成 `DEFAULT / LG DUEL / INSTAGIB` 三段 chip，玩法块按变体各写全套；`+map` 前只写载图相关的五条，把最坏 `Arguments` 从 1167 压回 968 |
 | 1.3.13 | 显形改成「分层窗口 alpha=1 隐身显示 → `GetUpdateRect` 等 IE 画完 → 拉满 255」，1.3.12 的「屏幕外逼绘制」被证伪；无白帧、无渐显 |
 | 1.3.12 | 显形改成「屏幕外定尺寸 + RedrawWindow 逼绘制后搬进视野」，去掉 1.3.11 那套分层淡入；关于第二段去掉「工具」少一次换行 |
 | 1.3.11 | 作者并入版本号（`v1.3.11 by samuelhou`）；分层窗口遮住打开时的白帧；确认 `.hta` 本体图标不可改 |
@@ -22,6 +23,21 @@
 | 1.3.0 | 按结构稿重做界面：820×548 两栏 + 40px 自绘标题栏 |
 
 骨架期：1.2.x 自绘下拉与滚动条、预览图抽取与缓存、渐进加载；1.1.x 扫描提速、无边框窗口；1.0.0 首个可用版本。
+
+## 1.3.14 — 2026-12-23
+
+**第三个变体 `LG DUEL`：`INSTAGIB` 开关改成三段变体 chip**
+
+- 模式行右侧原来是一个 `INSTAGIB` 开关，只有开关两态。现在这一格是三个 chip：`DEFAULT` / `LG DUEL` / `INSTAGIB`，上方挂小标题 `变体 VARIANT`，右上角一行注释随选择切换（`一切如旧` / `吸血百分百` / `一击必杀`）。选中态直接复用 Bot 难度的 `.chip.on`（实心橙），两处操作逻辑一样，样式就一样。
+- 几何：三段各 77px、总 243px，与右栏其它控件共用 `807` 这条右基线；模式下拉从 375 收到 228（最长文本 `团队死斗 TDM` 实测 76px，加内边距够用）。`无阵营 · 混战` 这类提示靠 `.plabL`（`flex:1`）/ `.plabR`（固定 243px）两格布局落到下拉框右边缘；两格间距 20px——8px 时两组不同层级的小字会读成一句话。
+- 玩法块按变体**各写自己完整的一套**，不再"开关 + 补条"：
+  - `LG DUEL`：`g_instagib 0` / `g_startingWeapons 33`（电锯 + 闪电枪）/ `g_spawnItemWeapons 0` / `g_enableMachinegun 0` / `g_infiniteAmmo 1` / `g_vampiricDamage 1` / `g_allWeapons 0` / `g_loadout 0` / `dmflags 0` / `timelimit 0` / `fraglimit 30`。地图不做限制。
+  - `INSTAGIB`：原 10 条照旧，另补 5 条复原项（`g_spawnItemWeapons 1` / `g_enableMachinegun 1` / `g_infiniteAmmo 0` / `g_vampiricDamage 0` / `g_allWeapons 0`），否则从 LG 切回来会残留"地图一把枪都不刷"。
+  - `DEFAULT`：`dmflags 0` / `timelimit 0` / `fraglimit 30` / `g_loadout 1` + `g_instagib 0` / `g_spawnItemWeapons 1` / `g_enableMachinegun 1` / `g_infiniteAmmo 0` / `g_vampiricDamage 0`；**故意不写** `g_startingWeapons`、`g_allWeapons`——它们是 CA 与 TDM 工厂布景的一部分，写死会把工厂块顶掉。
+- **`Arguments` 长度撞线**：整块写两遍再加 15 个 bot，`ft/insta` 实测 1167 字符，超过 `.lnk` 的 1023 上限。改成 `+map` 之前只写「载图那一刻就要生效」的五条（`g_instagib` / `g_spawnItemWeapons` / `g_spawnArmor` / `g_startingWeapons` / `g_loadout`，靠 `PRE_KEEP` 白名单从同一份 `blk` 里筛，不另抄一遍值），其余交给 `+map` 之后那一遍；最坏情况 968。
+- `.lnk` 默认名插入变体段：`QL LG FFA aerowalk.lnk`、`QL INSTA FFA …`，`DEFAULT` 不插。
+- 测试改写：`tools/test-args.js` 从「12 模式 × insta 开关」扩到「12 模式 × 3 变体」，新增四条 —— `+map` 之前不许出现非载图项、`DEFAULT` 不许出现 `g_startingWeapons`/`g_allWeapons`、未知变体退回 `DEFAULT`、最坏 `Arguments` ≤ 1023。`test-dom` 与 `test-args` 均 ALL PASS。三种变体的实机截图见 `docs/images/ui.png`、`docs/images/ui-lg.png`；高级设置与关于面板同步换成 1.3.14 的帧。
+- 待实机确认：`g_vampiricDamage` 不在 [euere.eu/ql](https://www.euere.eu/ql/) 那 1079 条 cvar 表里（表内只有时间回血的 `g_regenHealth`），默认值与是否 archived 未知。若该 cvar 在这版客户端不存在，`LG DUEL` 会退化成"只有闪电枪、不吸血"，`condump` 一眼可见；`g_dropCmds` / `g_allowKill` / `g_overtime` / `g_spawnArmor` 在 `DEFAULT` 分支同样没有复原，属已知取舍。
 
 ## 1.3.13 — 2026-12-23
 

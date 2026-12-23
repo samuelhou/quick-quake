@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.13"
+    version="1.3.14"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -300,22 +300,15 @@ i, em { font-style: normal; }
 .ddi:hover { background: #101923; color: #dfeaf4; }
 .ddi.on { background: #10222e; border-left-color: #ff7a1a; color: #ffb070; }
 
-/* 开关 */
-.tg {
-    flex: none; margin-left: 8px; width: 108px; height: 30px; line-height: 28px; padding: 0 9px;
-    border: 1px solid #22303f; background: #0b1017; color: #6f8ba3;
-    font-size: 10.5px; letter-spacing: .8px; cursor: pointer; white-space: nowrap; overflow: hidden;
-}
-.tg .bx {
-    display: inline-block; width: 11px; height: 11px; margin-right: 6px;
-    border: 1px solid #2b3f52; background: #0a1017; vertical-align: -1px;
-    font-size: 9.5px; line-height: 10px; text-align: center; color: #0b1017;
-    font-style: normal;
-}
-.tg.on { border-color: #ff7a1a; color: #ffb070; background: #1a1005; }
-.tg.on .bx { background: #ff7a1a; border-color: #ff7a1a; color: #150a02; font-weight: 700; }
-.tg.on .bx:before { content: "\2713"; }
-.tg:hover { border-color: #33526e; }
+/* 变体：三个单选 chip。样式直接复用上面的 .chip（实心橙选中），只固定宽度和间距，
+   保证和难度 1-5 是同一套选中语言——同样的操作逻辑不能有两种长相。 */
+.vchips { display: flex; flex: none; margin-left: 20px; height: 30px; }
+.vchips .chip { flex: none; width: 77px; margin-right: 6px; }
+.vchips .chip:last-child { margin-right: 0; }
+
+/* 标签行拆两格：左格右边缘压在模式下拉框右边缘上，右格正好压在 chip 组上 */
+.plabL { flex: 1; min-width: 0; display: flex; align-items: baseline; }
+.plabR { flex: none; width: 243px; margin-left: 20px; display: flex; align-items: baseline; }
 
 /* 数量 */
 .step { display: flex; height: 30px; margin-top: 4px; }
@@ -431,7 +424,7 @@ i, em { font-style: normal; }
 .abtTop .nm b .q1 { color: #e8f2fa; }
 .abtTop .nm b .q2 { color: #ff7a1a; }
 .abtTop .nm > span { display: block; margin-top: 5px; font-size: 9.5px; letter-spacing: .5px; color: #3f556b; font-family: Consolas, monospace; }
-/* 版本号与作者同处一行：v1.3.13 by samuelhou */
+/* 版本号与作者同处一行：v1.3.14 by samuelhou */
 .abtTop .nm > span#abtVer { display: inline-block; }
 .abtTop .nm > span.by { display: inline-block; margin-left: 7px; margin-top: 0; color: #5c7691; letter-spacing: .3px; font-family: "Segoe UI", Tahoma, sans-serif; }
 /* 一段 = 中文 + 紧随其后的英文译文。英文只压一档明度、不换字号，
@@ -552,14 +545,21 @@ i, em { font-style: normal; }
 
             <div id="params">
                 <div class="prow">
-                    <div class="plab"><label>游戏模式<i class="en">MODE</i></label><span class="rt" id="teamHint"></span></div>
+                    <div class="plab">
+                        <div class="plabL"><label>游戏模式<i class="en">MODE</i></label><span class="rt" id="teamHint"></span></div>
+                        <div class="plabR"><label>变体<i class="en">VARIANT</i></label><span class="rt" id="varHint">一切如旧</span></div>
+                    </div>
                     <div class="pctl">
                         <div class="dd" id="dd">
                             <input type="hidden" id="mode" value="0">
                             <div class="ddBox" id="ddBox" onclick="ddToggle()"><span id="ddText">-</span><i></i></div>
                             <div class="ddList" id="ddList"></div>
                         </div>
-                        <label class="tg" id="instaLbl" onclick="toggleInsta()" title="只留轨道炮与电锯，一击必杀 · Railgun and chainsaw only"><i class="bx" id="instaBx"></i>INSTAGIB</label>
+                        <div class="vchips" id="vchips">
+                            <button class="chip on" id="vDef" onclick="setVar('def')" title="按该模式工厂的默认规则，不叠加任何变体 · The mode's factory defaults, nothing added">DEFAULT</button>
+                            <button class="chip" id="vLg" onclick="setVar('lg')" title="只有闪电枪，地图不刷别的武器；无限弹药；伤害百分百回血 · Lightning gun only, no weapon spawns, infinite ammo, 100% damage lifesteal">LG DUEL</button>
+                            <button class="chip" id="vInsta" onclick="setVar('insta')" title="只留轨道炮与电锯，一击必杀 · Railgun and chainsaw only, one-shot kills">INSTAGIB</button>
+                        </div>
                     </div>
                 </div>
                 <div class="prow2">
@@ -713,8 +713,10 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.13";
-var INSTA = false;
+var VERSION = "1.3.14";
+var VARIANT = "def";            // def | lg | insta
+var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
+var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
 var VIEW = "list";      // list / grid
@@ -1218,9 +1220,15 @@ function onSkill() {
     updatePreview();
 }
 
-function toggleInsta() {
-    INSTA = !INSTA;
-    $("instaLbl").className = INSTA ? "tg on" : "tg";
+function setVar(v) {
+    if (!VAR_ID[v]) return;
+    VARIANT = v;
+    for (var k in VAR_ID) {
+        var el = $(VAR_ID[k]);
+        if (el) el.className = (k === v) ? "chip on" : "chip";
+    }
+    $("varHint").innerHTML = VAR_HINT[v];
+    if (!nameDirty) $("name").value = defaultName();
     updatePreview();
 }
 
@@ -2184,7 +2192,8 @@ function markAuto(el, isAuto) {
 
 function defaultName() {
     var m = getMode();
-    return "QL " + m.ab + " " + (SEL.map || "map");
+    var seg = (VARIANT === "insta") ? "INSTA " : (VARIANT === "lg") ? "LG " : "";
+    return "QL " + seg + m.ab + " " + (SEL.map || "map");
 }
 
 function outDir() { return htaDir(); }
@@ -2457,7 +2466,7 @@ function getOpts() {
         map: SEL.map || "",
         bots: n,
         skill: parseInt($("skill").value, 10) || 3,
-        insta: INSTA,
+        variant: VARIANT,
         extra: trim($("extra").value)
     };
 }
@@ -2492,8 +2501,13 @@ function buildArgs(o) {
     //         选枪套件起手而不是 Rail。
     // 1.3.7 实测（condump 读回）：写在前面 g_loadout=1 fraglimit=150 g_dropCmds=4；
     // 挪到 +map 之后 g_loadout=0 fraglimit=50 g_dropCmds=0。
+    // 三个变体各写自己完整的一套：凡是别的变体写过的 cvar，这里都要再写一遍，
+    // 否则 archived 的会从上一次启动残留下来（g_spawnItemWeapons 这类残留最致命：
+    // 地图一张枪都不刷）。反过来，g_startingWeapons / g_allWeapons 在 default 分支
+    // 故意不写——它们是工厂布景的一部分（CA 发全套、TDM 带 loadout），写成定值会把
+    // CA/TDM 的工厂块顶掉。
     var blk = [];
-    if (o.insta) {
+    if (o.variant === "insta") {
         blk.push("+set g_dropCmds 0");
         blk.push("+set g_spawnArmor 0");
         blk.push("+set dmflags 28");
@@ -2504,15 +2518,46 @@ function buildArgs(o) {
         blk.push("+set fraglimit 50");
         blk.push("+set g_overtime 0");
         blk.push("+set g_loadout 0");
+        // 从 LG DUEL 切回来的复原项
+        blk.push("+set g_spawnItemWeapons 1");
+        blk.push("+set g_enableMachinegun 1");
+        blk.push("+set g_infiniteAmmo 0");
+        blk.push("+set g_vampiricDamage 0");
+        blk.push("+set g_allWeapons 0");
+    } else if (o.variant === "lg") {
+        // 只剩一把闪电枪：不给别的枪（出生武器 1 电锯 + 32 LG）、地图不刷武器实体、
+        // 出生不发机枪（g_enableMachinegun 默认就是 1，漏了它前面全白做）
+        blk.push("+set g_instagib 0");
+        blk.push("+set g_startingWeapons 33");
+        blk.push("+set g_spawnItemWeapons 0");
+        blk.push("+set g_enableMachinegun 0");
+        blk.push("+set g_infiniteAmmo 1");
+        blk.push("+set g_vampiricDamage 1");
+        blk.push("+set g_allWeapons 0");
+        blk.push("+set g_loadout 0");
+        blk.push("+set dmflags 0");
+        blk.push("+set timelimit 0");
+        blk.push("+set fraglimit 30");
     } else {
-        // archived cvar 会写回配置，不勾 insta 时必须显式恢复默认
+        // archived cvar 会写回配置，切回默认必须显式恢复
         blk.push("+set dmflags 0");
         blk.push("+set timelimit 0");
         blk.push("+set fraglimit 30");
         blk.push("+set g_loadout 1");
+        blk.push("+set g_instagib 0");
+        blk.push("+set g_spawnItemWeapons 1");
+        blk.push("+set g_enableMachinegun 1");
+        blk.push("+set g_infiniteAmmo 0");
+        blk.push("+set g_vampiricDamage 0");
     }
 
-    for (var b0 = 0; b0 < blk.length; b0++) a.push(blk[b0]);
+    // 前置只写「载图那一刻就要生效」的那几条：物品刷不刷、发不发枪、带不带 loadout。
+    // 吸血、无限弹药、机枪开关这些晚一步不产生影响，交给 +map 之后那一遍即可——
+    // 整块写两遍会让 .lnk 的 Arguments 在满员 bot 下撞 1023 上限。
+    var PRE_KEEP = { g_instagib: 1, g_spawnItemWeapons: 1, g_spawnArmor: 1, g_startingWeapons: 1, g_loadout: 1 };
+    for (var b0 = 0; b0 < blk.length; b0++) {
+        if (PRE_KEEP[blk[b0].split(" ")[1]]) a.push(blk[b0]);
+    }
 
     // 这两条必须留在 +map 前面：g_gametype 是「换模式」，放在 +map 之后会让引擎重开一局
     if (o.mode.id === "ft") {
