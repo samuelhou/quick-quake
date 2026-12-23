@@ -70,10 +70,18 @@ const cb = (css.match(/\{/g) || []).length;
 const ce = (css.match(/\}/g) || []).length;
 if (cb !== ce) fail.push(`CSS 括号不平衡：{ ${cb} 个，} ${ce} 个`);
 
+
+// 8) 关于面板：作者不单列（1.3.11）。原来是一整行「作者 AUTHOR = samuelhou」，
+//    现在署名接在版本号后面同一行，改回去等于把「字段区清零」这件事又撤了。
+if (/abtRow/.test(src)) fail.push('关于面板又出现了 .abtRow（作者独立行）');
+if (!/<span id="abtVer">v-<\/span><span class="by">by samuelhou<\/span>/.test(html)) {
+  fail.push('关于面板的版本号后面没接 by samuelhou');
+}
+
 console.log(`元素 id: ${ids.size} 个，JS 引用 ${used.size} 个，onclick 处理函数 ${handlers.size} 个，函数定义 ${defined.size} 个`);
 
 if (fail.length) {
   for (const f of fail) console.log('FAIL ' + f);
   process.exit(1);
 }
-console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡）');
+console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡 / 关于面板作者不单列）');
