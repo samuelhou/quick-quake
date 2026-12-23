@@ -2,7 +2,7 @@
 
 单文件 Windows 工具（`.hta`，双击即开、无需安装）：选模式、选地图、定 bot 数量与难度，然后**生成快捷方式**或**立即启动**。以后双击那个快捷方式，Steam 直接把游戏拉进预设地图和模式，bot 已经在里面等着。
 
-当前版本 **1.3.11** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
+当前版本 **1.3.12** · 2026-12-23 · 820×548 无系统标题栏 · 界面中英双语
 
 ![界面](docs/images/ui.png)
 
@@ -209,10 +209,10 @@ node tools/test-dom.js
 发版：
 
 ```bash
-tools/bump.sh 1.3.11                       # 改 version 与 var VERSION 两处
+tools/bump.sh 1.3.12                       # 改 version 与 var VERSION 两处
 # 手写 CHANGELOG 一节 + 索引一行，然后
-git add -A && git commit -m '1.3.11: …' && git tag v1.3.11
-git archive --format=zip --prefix=quick-quake/ v1.3.11 -o quick-quake-1.3.11.zip
+git add -A && git commit -m '1.3.12: …' && git tag v1.3.12
+git archive --format=zip --prefix=quick-quake/ v1.3.12 -o quick-quake-1.3.12.zip
 ```
 
 标题栏里的版本号读的是 `var VERSION`，`bump.sh` 一次改完两处，别手写第二份。

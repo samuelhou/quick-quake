@@ -78,10 +78,20 @@ if (!/<span id="abtVer">v-<\/span><span class="by">by samuelhou<\/span>/.test(ht
   fail.push('关于面板的版本号后面没接 by samuelhou');
 }
 
+
+// 9) 显形流程（1.3.12）：屏幕外定尺寸 + RedrawWindow(UPDATENOW) 逼绘制，搬进视野那一帧就是成品。
+//    分层透明度那套已经废弃：alpha 渐显看着像卡顿的淡入，而且 layered 下 IE 画得更慢。
+if (/SetLayeredWindowAttributes/.test(src)) fail.push('又用回 WS_EX_LAYERED 透明显形了');
+if (!/RedrawWindow\(\$hwnd, \[IntPtr\]::Zero, \[IntPtr\]::Zero, 0x0185\)/.test(src)) {
+  fail.push('助手不再用 RedrawWindow(UPDATENOW) 逼绘制');
+}
+if (!/qqpaint\.tmp/.test(src)) fail.push('没有 qqpaint.tmp 这个"DOM 搭完了"的标记');
+if (!/-Paint "/.test(src)) fail.push('bootFrame 没把 -Paint 传给助手');
+
 console.log(`元素 id: ${ids.size} 个，JS 引用 ${used.size} 个，onclick 处理函数 ${handlers.size} 个，函数定义 ${defined.size} 个`);
 
 if (fail.length) {
   for (const f of fail) console.log('FAIL ' + f);
   process.exit(1);
 }
-console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡 / 关于面板作者不单列）');
+console.log('ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡 / 关于面板作者不单列 / 显形流程）');

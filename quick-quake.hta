@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.3.11"
+    version="1.3.12"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -431,7 +431,7 @@ i, em { font-style: normal; }
 .abtTop .nm b .q1 { color: #e8f2fa; }
 .abtTop .nm b .q2 { color: #ff7a1a; }
 .abtTop .nm > span { display: block; margin-top: 5px; font-size: 9.5px; letter-spacing: .5px; color: #3f556b; font-family: Consolas, monospace; }
-/* 版本号与作者同处一行：v1.3.11 by samuelhou */
+/* 版本号与作者同处一行：v1.3.12 by samuelhou */
 .abtTop .nm > span#abtVer { display: inline-block; }
 .abtTop .nm > span.by { display: inline-block; margin-left: 7px; margin-top: 0; color: #5c7691; letter-spacing: .3px; font-family: "Segoe UI", Tahoma, sans-serif; }
 /* 一段 = 中文 + 紧随其后的英文译文。英文只压一档明度、不换字号，
@@ -677,7 +677,7 @@ i, em { font-style: normal; }
                 </div>
             </div>
             <div class="abtNote">Quake Live 本地启动器：单文件 HTA，双击即用，不安装、不联网、不改动游戏文件。地图与预览图从本机 pak00.pk3 现读，不随工具分发。<span class="en">A local Quake Live launcher: one HTA file, double-click to run. Nothing to install, no network, no game files touched. Maps and levelshots are read from your own pak00.pk3, never bundled.</span></div>
-            <div class="abtNote">非官方工具，与 id Software、Valve 无关；Quake Live 及相关名称归各自所有者。<span class="en">Unofficial, not affiliated with id Software or Valve. Quake Live and related names belong to their owners.</span></div>
+            <div class="abtNote">非官方，与 id Software、Valve 无关；Quake Live 及相关名称归各自所有者。<span class="en">Unofficial, not affiliated with id Software or Valve. Quake Live and related names belong to their owners.</span></div>
         </div>
         <div class="aft">
             <button class="pri" onclick="closeAbout()">关闭<span class="en2">CLOSE</span></button>
@@ -713,7 +713,7 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.3.11";
+var VERSION = "1.3.12";
 var INSTA = false;
 var ALLMAPS = true;
 var FILTER = "mode";    // mode / all / fav
@@ -838,7 +838,7 @@ var TH = { busy: false, timer: 0, t0: 0, fellback: 0 };
 // X-UA=edge 拿 documentMode 11（flex 要用），代价是 mshta 会忽略 caption="no"：
 // 开局借一次隐藏的 PowerShell 把 WS_CAPTION / WS_THICKFRAME 拆掉，顺手摆到目标位置。
 var WIN_PS_SRC = [
-    'param([string]$Title, [string]$Action = "frame", [int]$X = 0, [int]$Y = 0, [int]$W = 820, [int]$H = 548, [string]$Done = "", [string]$Icon = "@ICO@")' +
+    'param([string]$Title, [string]$Action = "frame", [int]$X = 0, [int]$Y = 0, [int]$W = 820, [int]$H = 548, [string]$Done = "", [string]$Icon = "@ICO@", [string]$Paint = "")' +
     "",
     'Add-Type -Name U -Namespace Q -MemberDefinition @"',
     '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);',
@@ -849,7 +849,7 @@ var WIN_PS_SRC = [
     '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr LoadImageW(IntPtr h, string n, uint t, int cx, int cy, uint f);',
     '[DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);',
     '[DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);',
-    '[DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint k, byte a, uint f);',
+    '[DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr g, uint f);',
     '"@',
     '$hwnd = [Q.U]::FindWindow([NullString]::Value, $Title)',
     'if ($hwnd -eq [IntPtr]::Zero) { exit 1 }',
@@ -862,19 +862,17 @@ var WIN_PS_SRC = [
     ' -band (-bnot 0x00010000)' +
     ' -band (-bnot 0x00800000)',
     '  [Q.U]::SetWindowLong($hwnd, -16, $s) | Out-Null',
-    '  # 打开时那一帧白:窗口刚显形,IE 还没把文档画进去,露出的是空白表面。',
-    '  # 做法:先以 alpha=0 就位显示(肉眼不可见),再提到 alpha=4 逼 IE 真正开始绘制,',
-    '  # 等到画完才拉到 255,最后撤掉 WS_EX_LAYERED。',
-    '  $ex = [Q.U]::GetWindowLong($hwnd, -20)',
-    '  [Q.U]::SetWindowLong($hwnd, -20, ($ex -bor 0x00080000)) | Out-Null',
-    '  [Q.U]::SetLayeredWindowAttributes($hwnd, 0, 0, 2) | Out-Null',
-    '  [Q.U]::SetWindowPos($hwnd, [IntPtr]::Zero, $X, $Y, $W, $H, 0x74) | Out-Null',
-    '  Start-Sleep -Milliseconds 70',
-    '  [Q.U]::SetLayeredWindowAttributes($hwnd, 0, 4, 2) | Out-Null',
-    '  Start-Sleep -Milliseconds 220',
-    '  [Q.U]::SetLayeredWindowAttributes($hwnd, 0, 255, 2) | Out-Null',
-    '  Start-Sleep -Milliseconds 50',
-    '  [Q.U]::SetWindowLong($hwnd, -20, $ex) | Out-Null',
+    '  # 打开时那一帧白:窗口刚显形,IE 还没把文档画进去,露出的是一块没画过的表面。',
+    '  # 做法:先在屏幕外定到终尺寸,等 IE 自己排完版,再用 RedrawWindow(UPDATENOW)',
+    '  # 同步逼它把这一屏画完,最后搬进视野——搬进来第一帧就是成品。',
+    '  # 不用分层透明度去盖:alpha 渐显看着像卡顿的淡入,而且 layered 下 IE 画得更慢。',
+    '  [Q.U]::SetWindowPos($hwnd, [IntPtr]::Zero, -32000, -32000, $W, $H, 0x0014) | Out-Null',
+    '  if ($Paint) { $n = 0; while ($n -lt 120 -and -not (Test-Path -LiteralPath $Paint)) { Start-Sleep -Milliseconds 10; $n++ } }',
+    '  Start-Sleep -Milliseconds 60',
+    '  [Q.U]::RedrawWindow($hwnd, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null',
+    '  Start-Sleep -Milliseconds 40',
+    '  [Q.U]::RedrawWindow($hwnd, [IntPtr]::Zero, [IntPtr]::Zero, 0x0185) | Out-Null',
+    '  [Q.U]::SetWindowPos($hwnd, [IntPtr]::Zero, $X, $Y, $W, $H, 0x0074) | Out-Null',
     '  if ($Icon -and (Test-Path -LiteralPath $Icon)) {',
     '    $b = [Q.U]::LoadImageW([IntPtr]::Zero, $Icon, 1, 32, 32, 0x10)',
     '    $m = [Q.U]::LoadImageW([IntPtr]::Zero, $Icon, 1, 16, 16, 0x10)',
@@ -924,10 +922,12 @@ function bootFrame() {
     WPOS.y = Math.round((sh - WIN_H) / 2);
 
     var done = cacheDir() + "\\qqwin.done";
+    var flag = cacheDir() + "\\qqpaint.tmp";
     try { oFSO.DeleteFile(done, true); } catch (e0) { }
+    try { oFSO.DeleteFile(flag, true); } catch (e0) { }
 
     runHelper('-Title "' + WIN_TITLE + '" -Action frame -X ' + WPOS.x + ' -Y ' + WPOS.y +
-              ' -W ' + WIN_W + ' -H ' + WIN_H + ' -Done "' + done + '"');
+              ' -W ' + WIN_W + ' -H ' + WIN_H + ' -Done "' + done + '" -Paint "' + flag + '"');
 
     var n = 0;
     var iv = setInterval(function () {
@@ -998,6 +998,9 @@ function init() {
     buildTags();
     onSkill();
     onModeChange();     // 模式提示 / bot 数 / 名称 / 输出行一次对齐
+
+    // 这一屏 DOM 已经搭完：给助手落个标记，让它把窗口在屏幕外画完再搬进来（见 WIN_PS_SRC）
+    try { var pf = oFSO.CreateTextFile(cacheDir() + "\\qqpaint.tmp", true, false); pf.Write("1"); pf.Close(); } catch (ep) { }
 
     // 先让窗口把这一屏画出来，再开始干活：首屏永远是先有界面后有事
     setStatus("准备…", "busy");
