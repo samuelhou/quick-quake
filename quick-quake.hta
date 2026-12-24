@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.17"
+    version="1.4.18"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -786,11 +786,15 @@ var MODES = [
     { id: "race",    ab: "RACE", en: "RACE",             zh: "竞速",     team: false, race: true,  duel: false }
 ];
 
+// 名单来自 pak00.pk3 的 scripts/bots.txt（引擎加载角色的那张表），顺序照它原样排。
+// Trainer 不在里面：它是练习关那个假人，名字显示成 ^1Crash，列出来等于多一个 Crash。
+// cadaver 也不在：Q3 有，QL 的 bots.txt 里没有，写进去 addbot 认不出。
 var BOT_NAMES = [
-    "keel", "wrack", "visor", "klesk", "ranger", "sarge", "anarki", "orbb",
-    "major", "mynx", "crash", "bitterman", "biker", "bones", "cadaver", "doom",
-    "gorre", "grunt", "hunter", "lucy", "phobos", "razor", "slash", "sorlag",
-    "tankjr", "uriel", "xaero", "angel"
+    "anarki", "angel", "biker", "bitterman", "bones", "crash", "daemia", "demona",
+    "doom", "gorre", "grunt", "hossman", "hunter", "james", "keel", "klesk",
+    "lucy", "major", "mynx", "orbb", "patriot", "phobos", "ranger", "razor",
+    "sarge", "slash", "sorlag", "stripe", "tankjr", "uriel", "visor", "wrack",
+    "xaero"
 ];
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
@@ -804,7 +808,7 @@ function aimSkill(sk) {
     return AIM_INSTA[v - 1];
 }
 
-var VERSION = "1.4.17";
+var VERSION = "1.4.18";
 var VARIANT = "def";            // def | lg | insta
 var CHAL = 1;                   // bot_challenge：1 = 瞄得更准，默认开
 var THINK = 100;                // bot_thinktime：两个 AI 帧之间的毫秒数，100 是引擎默认
@@ -2830,9 +2834,9 @@ function buildArgs(o) {
     // 挪到 +map 之后 g_loadout=0 fraglimit=50 g_dropCmds=0。
     // 三个变体各写自己完整的一套：凡是别的变体写过的 cvar，这里都要再写一遍，
     // 否则 archived 的会从上一次启动残留下来（g_spawnItemWeapons 这类残留最致命：
-    // 地图一张枪都不刷）。反过来，g_startingWeapons / g_allWeapons 在 default 分支
-    // 故意不写——它们是工厂布景的一部分（CA 发全套、TDM 带 loadout），写成定值会把
-    // CA/TDM 的工厂块顶掉。
+    // 地图一张枪都不刷）。反过来，g_startingWeapons 在 default 分支故意不写——
+    // 它是工厂布景的一部分（CA 发全套、TDM 带 loadout），写成定值会把 CA/TDM 的
+    // 工厂块顶掉。
     var blk = [];
     if (o.variant === "insta") {
         blk.push("+set g_dropCmds 0");
@@ -2847,21 +2851,17 @@ function buildArgs(o) {
         blk.push("+set g_loadout 0");
         // 从 LG DUEL 切回来的复原项
         blk.push("+set g_spawnItemWeapons 1");
-        blk.push("+set g_enableMachinegun 1");
         blk.push("+set g_infiniteAmmo 0");
         blk.push("+set g_vampiricDamage 0");
-        blk.push("+set g_allWeapons 0");
     } else if (o.variant === "lg") {
-        // 只剩一把闪电枪：不给别的枪（出生武器 1 电锯 + 32 LG）、地图不刷任何物品、
-        // 出生不发机枪（g_enableMachinegun 默认就是 1，漏了它前面全白做）
+        // 只剩一把闪电枪：不给别的枪（出生武器 1 电锯 + 32 LG，这一个数就决定了手上
+        // 只有 LG）、地图不刷任何物品。
         blk.push("+set g_startingWeapons 33");
         blk.push("+set g_spawnItemWeapons 0");
-        blk.push("+set g_enableMachinegun 0");
         blk.push("+set g_infiniteAmmo 1");
         // 100% 吸血。这 cvar 不在公开的 cvar 表里（euere 只有按时间回血的
         // g_regenHealth），但 2026-12-23 实机确认它生效。
         blk.push("+set g_vampiricDamage 1");
-        blk.push("+set g_allWeapons 0");
         blk.push("+set g_loadout 0");
         blk.push("+set dmflags 0");
         blk.push("+set timelimit 0");
@@ -2874,13 +2874,12 @@ function buildArgs(o) {
         blk.push("+set g_loadout 1");
         blk.push("+set g_instagib 0");
         blk.push("+set g_spawnItemWeapons 1");
-        blk.push("+set g_enableMachinegun 1");
         blk.push("+set g_infiniteAmmo 0");
         blk.push("+set g_vampiricDamage 0");
     }
 
     // 前置只写「载图那一刻就要生效」的那几条：物品刷不刷、发不发枪、带不带 loadout。
-    // 吸血、无限弹药、机枪开关这些晚一步不产生影响，交给 +map 之后那一遍即可——
+    // 吸血、无限弹药这些晚一步不产生影响，交给 +map 之后那一遍即可——
     // 整块写两遍会让 .lnk 的 Arguments 在满员 bot 下撞 1023 上限。
     var PRE_KEEP = { g_instagib: 1, g_spawnItemWeapons: 1, g_spawnArmor: 1, g_startingWeapons: 1, g_loadout: 1 };
     for (var b0 = 0; b0 < blk.length; b0++) {
@@ -2889,8 +2888,8 @@ function buildArgs(o) {
 
     // 地图物品总闸：引擎把它拆成七个独立开关，默认全是 1——只关 g_spawnItemWeapons
     // 的话，甲、血包、弹药、Quad、可持道具、符文还在地上。LG DUEL 要求全清。
-    // 这几条只在载图那一刻被读，所以只写 +map 之前这一遍：再写一遍会把 LG 的
-    // Arguments 顶过 1023（15 bot 时 1159）。它们都不带 archived，重开游戏自己回 1，
+    // 这几条只在载图那一刻被读，所以只写 +map 之前这一遍：再写一遍要多带 118 个字符，
+    // 满员 bot 的 LG 组合依旧会撞 1023。它们都不带 archived，重开游戏自己回 1，
     // 别的变体因此不需要写复原值。
     if (o.variant === "lg") {
         var PRE_ITEM = ["g_spawnItemArmor", "g_spawnItemHealth", "g_spawnItemAmmo",
@@ -2906,26 +2905,26 @@ function buildArgs(o) {
 
     a.push("+map " + o.map + " " + o.mode.id);
 
-    // 这一遍的写法按变体分两种，不是风格问题，是字符预算和引擎时序两件事：
-    //   insta —— 裸 cvar 命令（`+g_instagib 1`），15 条各省 4 个字符，共 60；
-    //            裸写成立的前提是 cvar 已经存在，+map 之后 game 模块已注册完，
-    //            控制台回退路径会把它当赋值执行（2026-12-24 实机 condump 读过回显）。
-    //   其它 —— 保持 +set。它们不需要这 60 个字符，少改一处少一分风险。
-    // 不管哪种写法，+map 之前那一遍（PRE_KEEP）必须是 +set：那时 cvar 还不存在。
+    // 这一遍整块走裸 cvar 命令（`+g_instagib 1`），三个变体一样，每条比 `+set`
+    // 省 4 个字符，这是满员 bot 下唯一还剩下的余量。
+    // 裸写成立的前提是 cvar 已经存在——`+map` 之后 game 模块已把这一套注册完，
+    // 引擎在控制台路径上把「第一个词是 cvar」当赋值执行（2026-12-24 实机读过回显）。
+    // `+map` 之前那一遍（PRE_KEEP）必须还是 `+set`：那时 cvar 还不存在，裸写会被当
+    // 未知命令整条丢掉。
     for (var p = 0; p < blk.length; p++) {
-        a.push(o.variant === "insta" ? "+" + blk[p].substring(5) : blk[p]);
+        a.push("+" + blk[p].substring(5));
     }
 
     // bot 属性：两条走裸 cvar 命令（`+bot_challenge 1` 与 `+set bot_challenge 1` 等价，
-    // 控制台本来就是这么敲的），比 +set 写法省 8 个字符——15 bot 的 LG 组合只剩个位数余量。
+    // 控制台本来就是这么敲的），比 +set 写法省 8 个字符。
     // 必须落在 +addbot 之前：bot 出生那一刻就按这两条走，晚一帧第一条命已经打完了。
     a.push("+bot_challenge " + (o.chal === 0 ? 0 : 1));   // 缺省也是开：o.chal 没给就当 1
     a.push("+bot_thinktime " + (isNaN(o.think) ? 100 : o.think));
 
     // instagib 的 bot 准度：默认 0.4 是「按难度原样打折」，一击必杀下这个折扣太狠，
     // 按难度做一条线性刻度，1..5 档 -> 0.2 / 0.4 / 0.6 / 0.8 / 1（斜率 0.2，
-    // 2 档正好压在默认值上）。只在 insta 写：LG DUEL 不受这个 cvar 影响，
-    // 而它的 Arguments 只剩 4 个字符，写不进去也不需要写。
+    // 2 档正好压在默认值上）。只在 insta 写：LG DUEL 不读这个 cvar，
+    // 写了只是白花 26 个字符。
     if (o.variant === "insta") a.push("+bot_instaGibAimSkill " + aimSkill(o.skill));
 
     // 人工覆盖排最后，用户手填的 cvar 要压过上面这一套

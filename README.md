@@ -4,7 +4,7 @@
 
 单文件 Windows 工具（`.hta`），双击即开，不装、不联网、不改动游戏文件。
 
-当前版本 **1.4.17** · 2026-12-24 · [English](README.en.md)
+当前版本 **1.4.18** · 2026-12-24 · [English](README.en.md)
 
 ![界面](docs/images/ui.png)
 

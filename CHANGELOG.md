@@ -1,5 +1,57 @@
 # 变更记录
 
+## 1.4.18 — bot 名单补齐 33 个，玩法块统一改裸写
+
+有人反馈他常遇到的那个 bot 不在工具的名单里。查下去发现名单少了 6 个人、多了一个不存在的人；补齐名单又挤爆了字符预算，于是把三个变体的玩法块都改成裸 cvar 写法，顺手删掉两条根本没有对应 cvar 的死参数。
+
+### 名单
+
+- 名单的真身是 `pak00.pk3` 里的 `scripts/bots.txt`——引擎加载角色就读它，34 条。对照下来，工具少了 `Daemia`、`Demona`、`Hossman`、`James`、`Patriot`、`Stripe` 六个。反馈里说的「deamona」大概率是 `Demona`：它复用 `major/red` 的皮肤和 Major 的 AI 文件，在游戏里看着像 Major 换了身红衣服，但确实是独立的一条。
+- 反过来，`cadaver` 从 1.4.0 就在名单里，QL 根本没有这个人：`bots.txt` 没有它，`botfiles/bots/` 也没有 `cadaver_c.c`。它是 Q3 的角色，删掉。
+- `Trainer` 仍然不进名单：练习关的假人，`funname` 写的是 `^1Crash`，列出来等于第二个 Crash。
+- 顺序也照 `bots.txt` 的原顺序重排，`anarki` 开头、`xaero` 结尾。原先那份顺序是无序的 28 个，跟代码注释里「按官方名单顺序」的说法对不上；顺带让缺的名字能落在原位，而不是全被甩到队尾。
+- 老用户磁盘上的 `quick-quake.bots.txt` 不会被改写：读取时按文件顺序保留已有名字，缺的按新名单补在末尾。点「默认顺序」才会回到 33 个的官方排法。
+
+### 玩法块改裸写
+
+名字从 28 涨到 33，满员 15 bot 的名字部分多出 3 个字符，`.lnk` 的 1023 上限一下就贴脸了：
+
+| 组合（15 bot，`ft/lg`） | 1.4.17 | 1.4.18 名单刚补完时 |
+| --- | --- | --- |
+| `aerowalk` | 1019 | 1022 |
+| `campgrounds` | 1022 | **1025** |
+| 最长名字全排队首 + `campgrounds` | 1024 | **1034** |
+
+1.4.17 只在 `INSTAGIB` 上用过的那招（`+map` 之后把 `+set X Y` 写成 `+X Y`，每条省 4 个字符）现在三个变体都用了，`DEFAULT` / `LG DUEL` 也一并省下。
+
+### 删掉两条死参数
+
+`g_enableMachinegun` 和 `g_allWeapons` 在裸写之后，控制台直接回 `Unknown command`——三份游戏库里都没有这两个名字，QL 根本没有这两个 cvar。此前它们用 `+set` 写，`set` 会把名字建成一个空壳 cvar，所以既不报错也不生效，等于白摆两条参数。
+
+现在直接删干净：`LG DUEL` 与 `INSTAGIB` 各去掉 2 条、`DEFAULT` 去掉 1 条，`buildArgs` 里那个为它们开的口子（`KEEP_SET` 白名单）也跟着收拾掉了，三个变体在 `+map` 之后一律裸写、没有例外。省出 47 个字符。LG DUEL 出生只带 LG 靠的是 `g_startingWeapons 33`（1 电锯 + 32 闪电枪），从来跟 `g_enableMachinegun` 无关。
+
+改完的最坏值：默认排法 949（`Arguments` 全长，`ft/lg`，`shiningforces`），最坏排法 958（长图名 + 最长名字全在队首），离 1023 还有 65 个字符。
+
+### 实测
+
+`ffa` / `aerowalk` 两局，把 `+set logfile 1 +set logfile_flush 1` 放在参数最前面，裸读回显全落进 `baseq3\<steamid>\baseq3\qconsole.log`：
+
+```
+LG DUEL：g_startingWeapons 33 (默认3)   g_spawnItemWeapons 0 (1)   g_infiniteAmmo 1 (0)
+         g_vampiricDamage 1 (0)        g_loadout 0                dmflags 0
+         timelimit 0                   fraglimit 30 (50)
+
+INSTAGIB：g_dropCmds 0 (7)              g_spawnArmor 0             dmflags 28 (0)
+          g_instagib 1 (0)              g_startingWeapons 65 (3)   timelimit 15 (0)
+          g_allowKill 0 (1000)          fraglimit 50               g_overtime 0 (120)
+          g_loadout 0                   g_spawnItemWeapons 1       g_infiniteAmmo 0
+          g_vampiricDamage 0            bot_challenge 1 (0)        bot_instaGibAimSkill 0.6 (0.4)
+```
+
+`g_dropCmds` 7→0、`g_allowKill` 1000→0、`g_overtime` 120→0 这几条最能说明值是真写进去了。顺带确认 `Not logging to disk.` 那个老坑不是 `logfile` 不通，是设晚了：它必须排在 `+map` 之前。
+
+`node tools/test-args.js` 全过：名单六条断言（33 个、无重名、全小写、含 Demona/Daemia、含另四个、不含 cadaver 与 trainer）、三个变体 `+map` 之后一律裸写（无例外）、`+map` 之前仍 `+set`、三个变体都不许再出现 `g_enableMachinegun` / `g_allWeapons`、15 bot 最坏不超 1023。`node tools/test-dom.js` 全过。界面无改动。
+
 ## 1.4.17 — Instagib 的 bot 准度按难度走
 
 `INSTAGIB` 下一枪死，但 bot 的瞄准还按原样打折（`bot_instaGibAimSkill` 默认 `0.4`），结果是难度标的越高越像慢靶子。这一版把准度接上难度。

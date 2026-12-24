@@ -31,18 +31,17 @@ const eq = (cond, msg) => { if (!cond) { console.log('  FAIL ' + msg); fail++; }
 // 每个变体在 +map 之后必须出现的 cvar（值写全，防止只改名字没改值）
 const NEED = {
   def: ['dmflags 0', 'timelimit 0', 'fraglimit 30', 'g_loadout 1', 'g_instagib 0',
-        'g_spawnItemWeapons 1', 'g_enableMachinegun 1', 'g_infiniteAmmo 0', 'g_vampiricDamage 0'],
-  lg: ['g_startingWeapons 33', 'g_spawnItemWeapons 0', 'g_enableMachinegun 0',
-       'g_infiniteAmmo 1', 'g_vampiricDamage 1', 'g_allWeapons 0', 'g_loadout 0',
+        'g_spawnItemWeapons 1', 'g_infiniteAmmo 0', 'g_vampiricDamage 0'],
+  lg: ['g_startingWeapons 33', 'g_spawnItemWeapons 0',
+       'g_infiniteAmmo 1', 'g_vampiricDamage 1', 'g_loadout 0',
        'dmflags 0', 'timelimit 0', 'fraglimit 30'],
   insta: ['g_dropCmds 0', 'g_spawnArmor 0', 'dmflags 28', 'g_instagib 1', 'g_startingWeapons 65',
           'timelimit 15', 'g_allowKill 0', 'fraglimit 50', 'g_overtime 0', 'g_loadout 0',
-          'g_spawnItemWeapons 1', 'g_enableMachinegun 1', 'g_infiniteAmmo 0',
-          'g_vampiricDamage 0', 'g_allWeapons 0'],
+          'g_spawnItemWeapons 1', 'g_infiniteAmmo 0', 'g_vampiricDamage 0'],
 };
-// default 故意不碰这两个：它们是 CA / TDM 工厂布景的一部分；LG 不该带 instagib 专用项
+// default 故意不碰 g_startingWeapons：它是 CA / TDM 工厂布景的一部分；LG 不该带 instagib 专用项
 const FORBID = {
-  def: ['g_startingWeapons', 'g_allWeapons'],
+  def: ['g_startingWeapons'],
   lg: ['g_dropCmds', 'g_spawnArmor', 'g_allowKill', 'g_overtime', 'g_instagib'],
   insta: [],
 };
@@ -59,6 +58,17 @@ const VARIANTS = ['def', 'lg', 'insta'];
 console.log(`模式 ${MODES.length}: ${MODES.map(m => m.id).join(' ')}`);
 console.log(`bot 名单 ${BOT_NAMES.length}: ${BOT_NAMES[0]} … ${BOT_NAMES[BOT_NAMES.length - 1]}`);
 
+// 1.4.18：名单照 pak00.pk3 的 scripts/bots.txt 补齐
+{
+  eq(BOT_NAMES.length === 33, `名单应为 33 个，实际 ${BOT_NAMES.length}`);
+  eq(new Set(BOT_NAMES).size === BOT_NAMES.length, '名单有重名');
+  eq(BOT_NAMES.every(n => /^[a-z0-9]+$/.test(n)), '名字只该是小写字母数字');
+  eq(BOT_NAMES.includes('demona') && BOT_NAMES.includes('daemia'), '缺 Demona / Daemia');
+  eq(BOT_NAMES.includes('hossman') && BOT_NAMES.includes('patriot') && BOT_NAMES.includes('stripe') && BOT_NAMES.includes('james'), '缺 Hossman / Patriot / Stripe / James');
+  eq(!BOT_NAMES.includes('cadaver'), 'cadaver 在 QL 的 bots.txt 里没有，不该留在名单');
+  eq(!BOT_NAMES.includes('trainer'), 'Trainer 是练习假人，不该进名单');
+}
+
 let maxLnk = 0, maxWhere = '';
 for (const mode of MODES) {
   for (const variant of VARIANTS) {
@@ -67,7 +77,7 @@ for (const mode of MODES) {
     const count = mode.duel ? 1 : 7;   // 竞速不强制 ≥1：0 个 = 准备阶段单人计时
     const slots = Math.min(16, Math.max(4, count + 1));
     const iMap = s.indexOf('+map');
-    // 1.4.17 起 insta 的玩法块走裸写（`+g_instagib 1`），把 +set 折成 + 之后
+    // 1.4.18 起三个变体的玩法块都走裸写（`+g_instagib 1`），把 +set 折成 + 之后
     // 两种写法在结构检查里等价；只用于检查，原始串仍留着核对写法本身
     const n = s.replace(/\+set /g, '+');
 
@@ -186,14 +196,28 @@ for (const variant of VARIANTS) {
   eq(post.indexOf('+bot_instaGibAimSkill') < post.indexOf('+addbot'), 'aim skill 必须早于 +addbot');
 
   const lg = buildArgs({ mode: MODES.find(m => m.id === 'ffa'), map: 'aerowalk', bots: 2, skill: 3, variant: 'lg', extra: '' });
-  eq(/\+set g_vampiricDamage 1/.test(lg.split(' +map ')[1]), 'lg 保持 +set 写法不变');
+  const lgPost = lg.split(' +map ')[1];
+  eq(/\+g_vampiricDamage 1/.test(lgPost) && !/\+set g_vampiricDamage/.test(lgPost), 'lg +map 之后也裸写');
+  eq(/\+g_infiniteAmmo 1/.test(lgPost) && !/\+set g_infiniteAmmo/.test(lgPost), 'lg 无限弹药也裸写');
+  const dflt = buildArgs({ mode: MODES.find(m => m.id === 'ffa'), map: 'aerowalk', bots: 2, skill: 3, variant: 'def', extra: '' });
+  const defPost = dflt.split(' +map ')[1];
+  eq(/\+dmflags 0/.test(defPost) && !/\+set dmflags/.test(defPost), 'def +map 之后也裸写');
+  eq(/\+g_loadout 1/.test(defPost) && !/\+set g_loadout/.test(defPost), 'def 的 g_loadout 也裸写');
+  eq(/\+set g_loadout 1/.test(dflt.split(' +map ')[0]), 'def +map 之前仍是 +set');
+  // 1.4.18：这两个名字在 QL 的 game 库里根本不存在（三份游戏库搜不到字符串，实机裸写回
+  // Unknown command），三个变体一条都不许再出现——别顺手加回去
+  for (const variant of VARIANTS) {
+    const v = buildArgs({ mode: MODES.find(m => m.id === 'ffa'), map: 'aerowalk', bots: 2, skill: 3, variant, extra: '' });
+    eq(!/g_enableMachinegun/.test(v), `${variant} 不该再带 g_enableMachinegun`);
+    eq(!/g_allWeapons/.test(v), `${variant} 不该再带 g_allWeapons`);
+  }
 }
 
 const ffa = MODES.find(m => m.id === 'ffa');
 eq(/sv_maxclients 16/.test(buildArgs({ mode: ffa, map: 'x', bots: 20, skill: 1, variant: 'def' })), 'bot 过多夹到 16 槽');
 eq(/sv_maxclients 4/.test(buildArgs({ mode: ffa, map: 'x', bots: 0, skill: 1, variant: 'def' })), 'bot 过少夹到 4 槽');
 eq((buildArgs({ mode: ffa, map: 'x', bots: 10, skill: 5, variant: 'insta' }).match(/\+addbot/g) || []).length === 10, '10 bot 全量展开');
-eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, variant: 'def' })), '难度原样进参数');
+eq(new RegExp('\\+addbot ' + BOT_NAMES[0] + ' 5 F').test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, variant: 'def' })), '难度原样进参数');
 
 // 变体不认识时退回 default，不能拼出空玩法块
 {
@@ -210,10 +234,11 @@ eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, 
   const s2 = buildArgs({ mode: ffa, map: 'x', bots: 3, skill: 3, variant: 'def', order: [] });
   eq([...s2.matchAll(/\+addbot (\w+) /g)].map(m => m[1]).join(',') === BOT_NAMES.slice(0, 3).join(','),
      'o.order 为空回落官方名单');
-  const s3 = buildArgs({ mode: ffa, map: 'x', bots: 30, skill: 3, variant: 'def', order: rev });
-  eq((s3.match(/\+addbot/g) || []).length === 30, 'order 短于 bot 数时循环取，不报错');
+  const s3 = buildArgs({ mode: ffa, map: 'x', bots: BOT_NAMES.length + 7, skill: 3, variant: 'def', order: rev });
+  eq((s3.match(/\+addbot/g) || []).length === BOT_NAMES.length + 7, 'order 短于 bot 数时循环取，不报错');
   const names = [...s3.matchAll(/\+addbot (\w+) /g)].map(m => m[1]);
-  eq(names.slice(0, 28).join(',') === rev.join(','), 'order 循环一轮应走完整份顺序');
+  eq(names.slice(0, BOT_NAMES.length).join(',') === rev.join(','), 'order 循环一轮应走完整份顺序');
+  eq(names.slice(BOT_NAMES.length).join(',') === rev.slice(0, 7).join(','), '循环第二轮从头接着来');
 }
 
 // 1.4.16：挑战模式关掉、思考时间拉到两头，参数要跟着走

@@ -4,7 +4,7 @@
 
 A single Windows file (`.hta`): double-click to run. Nothing to install, no network, no game files touched.
 
-Version **1.4.17** · 2026-12-24 · [中文](README.md)
+Version **1.4.18** · 2026-12-24 · [中文](README.md)
 
 ![Interface](docs/images/ui.png)
 
