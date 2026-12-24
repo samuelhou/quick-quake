@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.15"
+    version="1.4.16"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -405,7 +405,11 @@ i, em { font-style: normal; }
    overflow:hidden + 自绘滑块。滑块必须是滚动容器的兄弟列，不能绝对定位塞在滚动容器里：
    那样滑块会跟着内容一起滚，拖动时手指往下、滑块反而往上，方向是反的 */
 #advWrap { display: flex; flex: 1; min-height: 0; }
-#advScroll { flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 14px; }
+/* 底部留白不能交给 #advScroll 的 padding-bottom：MSHTML 把下内边距算进 scrollHeight，
+   却不给它可滚动范围，滚到头那一段永远滚不出来。这里 padding-bottom 归零，
+   空间全由内容末尾的 .advTail 实块提供 */
+#advScroll { flex: 1; min-width: 0; height: 100%; overflow: hidden; padding: 14px 14px 0; }
+.advTail { height: 14px; }   /* 与 .hr 的 14px 上边距同高：底部净空跟栏间/分隔线间距一致 */
 #adv .aft, #abt .aft {
     height: 46px; flex: none; border-top: 1px solid #1b2635; background: #0d1319;
     display: flex; align-items: center; padding: 0 14px;
@@ -482,7 +486,9 @@ i, em { font-style: normal; }
 .inline button:hover { background: #1d2a38; border-color: #33526e; color: #d6e8f6; }
 .hr { height: 1px; background: #16202c; margin: 14px -14px; }
 .sec { display: flex; align-items: center; height: 22px; margin-bottom: 8px; }
-.sec b { font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; font-weight: 600; }
+/* 栏目标题、行标签、子标题全是同一套字：10.5px / .5 字距 / #6d87a0 / 400。
+   层级靠分隔线与位置表达，不靠字重 */
+.sec b { font-size: 10.5px; letter-spacing: .5px; color: #6d87a0; font-weight: 400; }
 .sec b i { margin-left: 6px; }
 .sec .r { margin-left: auto; display: flex; }
 .sec button {
@@ -492,8 +498,20 @@ i, em { font-style: normal; }
 .sec button:hover { border-color: #33526e; color: #cfe0ee; }
 .sec button.on { border-color: #ff7a1a; color: #ffb070; background: #170f06; }
 
+/* Bot 行为：跟 Bot 加入顺序同属一个栏目，靠一条分割线隔开。
+   子标题直接用 .lb，跟「Steam 路径」那组同一套字，不再另起层级 */
+#botAttr { display: flex; margin-top: 0; }
+#botAttr .ba { flex: 1; min-width: 0; }
+#botAttr .ba + .ba { margin-left: 14px; }
+#botAttr .chips { height: 22px; margin-top: 0; }
+#botAttr .chip { flex: none; width: 40px; height: 22px; margin-right: 5px; font-size: 10.5px; }
+#botAttr .bn { display: flex; align-items: center; height: 22px; margin-top: 0; }
+#botAttr .bn input { width: 72px; height: 22px; text-align: center; letter-spacing: 1px; }
+#botAttr .bn em { margin-left: 8px; font-style: normal; font-size: 9.5px; letter-spacing: .5px; color: #41566b; }
+
 /* bot 加入顺序：可拖的名牌。一行排不下就折行，28 个名字大约三行 */
-#botChips { display: flex; flex-wrap: wrap; }
+/* 名牌每行带 6px 下边距，最后一行也带着：往上抵掉，名牌到分割线才是 14px */
+#botChips { display: flex; flex-wrap: wrap; margin-bottom: -6px; }
 .bchip {
     height: 22px; line-height: 20px; padding: 0 8px; margin: 0 6px 6px 0;
     border: 1px solid #26384a; background: #101820; color: #8fa9bf;
@@ -715,11 +733,31 @@ i, em { font-style: normal; }
 
                 <div class="hr"></div>
 
-                <div class="sec"><b>bot 加入顺序<i>BOT ORDER</i></b>
+                <div class="sec"><b>Bot 加入顺序<i>BOT ORDER</i></b>
                     <span class="r"><button onclick="resetBots()">默认顺序<i>DEFAULT</i></button></span>
                 </div>
                 <div id="botChips"></div>
+                <div class="hr"></div>
 
+                <!-- 同一个栏目里的两组 bot 属性。cvar 名直接摆在子标题后面，
+                     走英文小标那一套；引擎的 cvar 名不分大小写，界面写大写不影响命令行 -->
+                <div id="botAttr">
+                    <div class="ba">
+                        <label class="lb">挑战模式<i>BOT_CHALLENGE</i></label>
+                        <div class="chips">
+                            <button class="chip" id="chal_0" onclick="setChal(0)">0</button>
+                            <button class="chip on" id="chal_1" onclick="setChal(1)">1</button>
+                        </div>
+                    </div>
+                    <div class="ba">
+                        <label class="lb">思考时间<i>BOT_THINKTIME</i></label>
+                        <div class="bn">
+                            <input type="text" id="think" value="100" onkeyup="onThink()" onchange="onThink()">
+                            <em>ms</em>
+                        </div>
+                    </div>
+                </div>
+                <div class="advTail"></div>
             </div>
             <div class="sb off" id="advSb" onclick="return sbPage('adv')"><div class="sbT" id="advT" onmousedown="return sbDown('adv')"></div></div>
         </div>
@@ -757,8 +795,10 @@ var BOT_NAMES = [
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
 
-var VERSION = "1.4.15";
+var VERSION = "1.4.16";
 var VARIANT = "def";            // def | lg | insta
+var CHAL = 1;                   // bot_challenge：1 = 瞄得更准，默认开
+var THINK = 100;                // bot_thinktime：两个 AI 帧之间的毫秒数，100 是引擎默认
 var VAR_ID = { def: "vDef", lg: "vLg", insta: "vInsta" };
 var VAR_HINT = { def: "一切如旧", lg: "吸血百分百", insta: "一击必杀" };
 var ALLMAPS = true;
@@ -1073,6 +1113,7 @@ function init() {
     loadBots();
     renderBots();
     buildChips();
+    paintChal();
     buildTags();
     onSkill();
     onModeChange();     // 模式提示 / bot 数 / 名称 / 输出行一次对齐
@@ -1265,6 +1306,27 @@ function onBots() {
         if (n < 0) bn.value = "0";
         if (n > 15) bn.value = "15";
     }
+    updatePreview();
+}
+
+// 挑战模式：0 / 1 两段 chip，选中态跟难度、变体同一套实心橙
+function paintChal() {
+    var on = CHAL ? "chal_1" : "chal_0", off = CHAL ? "chal_0" : "chal_1";
+    if ($(on)) $(on).className = "chip on";
+    if ($(off)) $(off).className = "chip";
+}
+function setChal(v) {
+    CHAL = v ? 1 : 0;
+    paintChal();
+    updatePreview();
+}
+
+// 思考时间：边打边钳，但不回写正在编辑的框——回写会把「1」改成「10」这种输入过程吃掉
+function onThink() {
+    var v = parseInt($("think").value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > 1000) v = 1000;
+    THINK = v;
     updatePreview();
 }
 
@@ -2334,7 +2396,7 @@ function applyDefaultOrder() {
 
 function resetBots() {
     applyDefaultOrder();
-    setStatus("bot 已按官方名单重排", "ok");
+    setStatus("Bot 已按官方名单重排", "ok");
 }
 
 // 拖拽不走 HTML5 拖放：IE 的 ghost 是半透明截图，落点还要处理 dragover、dropEffect 一堆，
@@ -2694,6 +2756,7 @@ function resetAdv() {
     $("extra").value = "";
     steamAuto = guessSteam(); $("steamPath").value = steamAuto;
     applyDefaultOrder();          // bot 顺序也算「默认」的一部分，一起回官方名单
+    CHAL = 1; THINK = 100; $("think").value = "100"; paintChal();   // bot 属性一并回默认
     updatePreview();
     sbSync("adv");
     setStatus("已恢复默认", "ok");
@@ -2710,6 +2773,8 @@ function getOpts() {
         bots: n,
         skill: parseInt($("skill").value, 10) || 3,
         variant: VARIANT,
+        chal: CHAL,
+        think: THINK,
         extra: trim($("extra").value),
         order: BOT_ORDER
     };
@@ -2824,6 +2889,12 @@ function buildArgs(o) {
     a.push("+map " + o.map + " " + o.mode.id);
 
     for (var p = 0; p < blk.length; p++) a.push(blk[p]);
+
+    // bot 属性：两条走裸 cvar 命令（`+bot_challenge 1` 与 `+set bot_challenge 1` 等价，
+    // 控制台本来就是这么敲的），比 +set 写法省 8 个字符——15 bot 的 LG 组合只剩个位数余量。
+    // 必须落在 +addbot 之前：bot 出生那一刻就按这两条走，晚一帧第一条命已经打完了。
+    a.push("+bot_challenge " + (o.chal === 0 ? 0 : 1));   // 缺省也是开：o.chal 没给就当 1
+    a.push("+bot_thinktime " + (isNaN(o.think) ? 100 : o.think));
 
     // 人工覆盖排最后，用户手填的 cvar 要压过上面这一套
     if (o.extra) a.push(o.extra);

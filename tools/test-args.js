@@ -109,6 +109,16 @@ for (const mode of MODES) {
     const key = MARK[variant];
     eq((byKey[key] || []).length === 2, `${tag} ${key} 应前后各一次，实际 ${(byKey[key] || []).length}`);
 
+    // 1.4.16：bot 属性两条走裸 cvar 命令（省 8 字符），必须落在 +map 与第一条 addbot 之间
+    // ——bot 出生那一刻就按这两条走，晚一帧就是另一场游戏
+    const iChal = s.indexOf('+bot_challenge ');
+    const iThink = s.indexOf('+bot_thinktime ');
+    eq(iChal > iMap && iChal < iBot, `${tag} bot_challenge 应在 +map 与 addbot 之间`);
+    eq(iThink > iMap && iThink < iBot, `${tag} bot_thinktime 应在 +map 与 addbot 之间`);
+    eq(/\+bot_challenge 1 /.test(s), `${tag} 默认应为 bot_challenge 1`);
+    eq(/\+bot_thinktime 100 /.test(s), `${tag} 默认应为 bot_thinktime 100`);
+    eq(!/\+set bot_challenge|\+set bot_thinktime/.test(s), `${tag} 不该再用 +set 写 bot 属性`);
+
     if (mode.id === 'ft') eq(/\+set g_freeze 1/.test(s) && /\+set g_gametype 9/.test(s), `${tag} freeze 专用参数`);
     if (mode.team && count > 1) {
       const teams = [...s.matchAll(/\+addbot \S+ \d+ ([RBF])/g)].map(m => m[1]);
@@ -168,8 +178,22 @@ eq(/\+addbot keel 5 F/.test(buildArgs({ mode: ffa, map: 'x', bots: 1, skill: 5, 
   eq(names.slice(0, 28).join(',') === rev.join(','), 'order 循环一轮应走完整份顺序');
 }
 
+// 1.4.16：挑战模式关掉、思考时间拉到两头，参数要跟着走
+{
+  const s0 = buildArgs({ mode: ffa, map: 'x', bots: 2, skill: 3, variant: 'def', chal: 0, think: 0, extra: '' });
+  eq(/\+bot_challenge 0 /.test(s0), '挑战模式关：bot_challenge 0');
+  eq(/\+bot_thinktime 0 /.test(s0), '思考时间 0：bot_thinktime 0');
+  const s1 = buildArgs({ mode: ffa, map: 'x', bots: 2, skill: 3, variant: 'def', chal: 1, think: 1000, extra: '' });
+  eq(/\+bot_thinktime 1000 /.test(s1), '思考时间上限：bot_thinktime 1000');
+  const s2 = buildArgs({ mode: ffa, map: 'x', bots: 2, skill: 3, variant: 'def' });
+  eq(/\+bot_challenge 1 /.test(s2) && /\+bot_thinktime 100 /.test(s2), '缺省参数回落 1 / 100');
+  // 空字符串走 isNaN 分支，别拼出 +bot_thinktime NaN
+  const s3 = buildArgs({ mode: ffa, map: 'x', bots: 2, skill: 3, variant: 'def', think: 'NaN' });
+  eq(!/NaN/.test(s3), '思考时间非法值不能漏进命令行');
+}
+
 console.log(`最长 Arguments（15 bot）: ${maxLnk} 字符 @ ${maxWhere}（.lnk 上限 1023）`);
 eq(maxLnk <= 1023, `Arguments 超 1023：${maxLnk} @ ${maxWhere}`);
 
-console.log(fail ? `\n${fail} 项失败` : '\nALL PASS（12 模式 × 3 变体 + 边界）');
+console.log(fail ? `\n${fail} 项失败` : '\nALL PASS（12 模式 × 3 变体 + bot 属性 + 边界）');
 process.exit(fail ? 1 : 0);

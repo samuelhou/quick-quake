@@ -4,7 +4,7 @@
 
 A single Windows file (`.hta`): double-click to run. Nothing to install, no network, no game files touched.
 
-Version **1.4.15** · 2026-12-24 · [中文](README.md)
+Version **1.4.16** · 2026-12-24 · [中文](README.md)
 
 ![Interface](docs/images/ui.png)
 
@@ -12,7 +12,7 @@ Version **1.4.15** · 2026-12-24 · [中文](README.md)
 
 - **Straight into the match**: 12 modes and 149 local maps. Configure the round — bots included — and save it as a `.lnk`, so double-clicking later drops you into exactly that setup.
 - **Three variants**: leave the mode alone (`DEFAULT`), lightning gun only with infinite ammo and 100% vampiric damage (`LG DUEL`), or one-shot railgun (`INSTAGIB`).
-- **Bots**: 0–15 of them, five official skill levels, names taken from the official roster. In the advanced panel you can drag the name tags to change the join order; names are pulled from the top of that order.
+- **Bots**: 0–15 of them, five official skill levels, names taken from the official roster. In the advanced panel you can drag the name tags to change the join order — names are pulled from the top of that order — and set challenge mode (`bot_challenge`) and think time (`bot_thinktime`).
 - **The map waits for you**: bots never fill the ready count, so the match starts when you hit ready — and in race you can run a solo timed run with 0 bots.
 
 ## Getting started
