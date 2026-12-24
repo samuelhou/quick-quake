@@ -15,10 +15,12 @@ function grabArr(name) {
 }
 const fn = (src.match(/function buildArgs[\s\S]*?\n\}/) || [''])[0];
 if (!fn) throw new Error('抽不到 buildArgs');
+const fnAim = (src.match(/function aimSkill[\s\S]*?\n\}/) || [''])[0];
+if (!fnAim) throw new Error('抽不到 aimSkill');
 
 const ctx = {};
 new Function('exports',
-  [grabArr('MODES'), grabArr('BOT_NAMES'), fn,
+  [grabArr('MODES'), grabArr('BOT_NAMES'), grabArr('AIM_INSTA'), fnAim, fn,
    'exports.MODES = MODES; exports.BOT_NAMES = BOT_NAMES; exports.buildArgs = buildArgs;'].join('\n')
 )(ctx);
 const { MODES, BOT_NAMES, buildArgs } = ctx;
@@ -65,6 +67,9 @@ for (const mode of MODES) {
     const count = mode.duel ? 1 : 7;   // 竞速不强制 ≥1：0 个 = 准备阶段单人计时
     const slots = Math.min(16, Math.max(4, count + 1));
     const iMap = s.indexOf('+map');
+    // 1.4.17 起 insta 的玩法块走裸写（`+g_instagib 1`），把 +set 折成 + 之后
+    // 两种写法在结构检查里等价；只用于检查，原始串仍留着核对写法本身
+    const n = s.replace(/\+set /g, '+');
 
     eq(+s.match(/\+set sv_maxclients (\d+)/)[1] === slots, `${tag} sv_maxclients 应为 ${slots}`);
     eq((s.match(/\+addbot/g) || []).length === count, `${tag} addbot 应为 ${count} 条`);
@@ -77,11 +82,12 @@ for (const mode of MODES) {
     // 玩法块必须在 +map 与第一条 addbot 之间（1.3.7：写在 +map 前会被工厂块盖掉）
     const iBot = s.indexOf('+addbot');
     const block = s.slice(iMap, iBot < 0 ? s.length : iBot);
+    const nblock = n.slice(n.indexOf('+map'), n.indexOf('+addbot') < 0 ? n.length : n.indexOf('+addbot'));
     for (const k of NEED[variant]) {
-      eq(block.indexOf('+set ' + k) >= 0, `${tag} ${k} 应落在 +map 之后`);
+      eq(nblock.indexOf('+' + k) >= 0, `${tag} ${k} 应落在 +map 之后`);
     }
     for (const k of FORBID[variant]) {
-      eq(block.indexOf('+set ' + k) < 0, `${tag} 不该出现 ${k}`);
+      eq(nblock.indexOf('+' + k) < 0, `${tag} 不该出现 ${k}`);
     }
     if (mode.id === 'ft') {
       eq(s.indexOf('+set g_gametype 9') < iMap, `${tag} g_gametype 必须在 +map 之前（否则引擎重开一局）`);
@@ -89,7 +95,9 @@ for (const mode of MODES) {
 
     // 玩法块前后各写一遍（载入期 + 压住工厂），同名 cvar 至多两次且两次的值必须一样；
     // 用户 extra 与内置重名是设计内行为：后写的赢，所以 timelimit 不参与这条检查
-    const pairs = [...s.matchAll(/\+set (\w+)(?: (\S+))?/g)].map(m => [m[1], m[2] || '']);
+    const CMDS = new Set(['map', 'addbot', 'team', 'wait', 'bot_challenge', 'bot_thinktime', 'bot_instaGibAimSkill']);
+    const pairs = [...n.matchAll(/\+(\w+)(?: (\S+))?/g)].map(m => [m[1], m[2] || ''])
+      .filter(([k]) => !CMDS.has(k));
     const byKey = {};
     for (const [k, v] of pairs) (byKey[k] = byKey[k] || []).push(v);
     const tooMany = Object.keys(byKey).filter(k => k !== 'timelimit' && byKey[k].length > 2);
@@ -137,6 +145,21 @@ for (const mode of MODES) {
     }
   }
 
+  // 1.4.17：instagib 的 bot 准度映射，且只在 insta 变体出现
+  for (let sk = 1; sk <= 5; sk++) {
+    const want = ['0.2', '0.4', '0.6', '0.8', '1.0'][sk - 1];
+    const s = buildArgs({ mode, map: 'aerowalk', bots: 3, skill: sk, variant: 'insta', extra: '' });
+    eq(new RegExp('\\+bot_instaGibAimSkill ' + want.replace('.', '\\.') + '( |$)').test(s),
+       `${mode.id}/insta skill ${sk} 应映射 aim ${want}`);
+    eq(!/\+set bot_instaGibAimSkill/.test(s), `${mode.id}/insta aim 走裸写`);
+  }
+  {
+    const s = buildArgs({ mode, map: 'aerowalk', bots: 3, skill: 3, variant: 'lg', extra: '' });
+    eq(!/instaGibAimSkill/.test(s), `${mode.id}/lg 不写 aim skill`);
+    const s2 = buildArgs({ mode, map: 'aerowalk', bots: 3, skill: 3, variant: 'def', extra: '' });
+    eq(!/instaGibAimSkill/.test(s2), `${mode.id}/def 不写 aim skill`);
+  }
+
   // .lnk 的 Arguments 字段上限 1023：拿最坏情况（满员 15 bot）也量一遍
   for (const variant of VARIANTS) {
     const worst = '-applaunch 282440 ' + buildArgs({ mode, map: 'aerowalk', bots: 15, skill: 5, variant, extra: '' });
@@ -149,6 +172,21 @@ for (const variant of VARIANTS) {
   eq(!/\+addbot/.test(r0), `race/${variant} 0 bot 不带 addbot`);
   eq(/\+set sv_maxclients 4/.test(r0), `race/${variant} 0 bot 槽位夹到 4`);
   eq(/\+map arkinholm race/.test(r0), `race/${variant} 0 bot 仍带 +map`);
+}
+
+// 1.4.17：insta 的玩法块在 +map 之后必须裸写，PRE_KEEP 那几条在 +map 之前必须还是 +set
+{
+  const s = buildArgs({ mode: MODES.find(m => m.id === 'ffa'),
+                        map: 'aerowalk', bots: 2, skill: 3, variant: 'insta', extra: '' });
+  const pre = s.split(' +map ')[0], post = s.split(' +map ')[1];
+  eq(/\+set g_instagib 1/.test(pre), 'insta +map 之前 g_instagib 必须用 +set（cvar 还没注册）');
+  eq(/\+g_instagib 1/.test(post) && !/\+set g_instagib 1/.test(post), 'insta +map 之后 g_instagib 裸写');
+  eq(/\+dmflags 28/.test(post) && !/\+set dmflags 28/.test(post), 'insta +map 之后 dmflags 裸写');
+  eq(/\+bot_instaGibAimSkill 0\.6 /.test(post), 'aim skill 排在 +map 之后');
+  eq(post.indexOf('+bot_instaGibAimSkill') < post.indexOf('+addbot'), 'aim skill 必须早于 +addbot');
+
+  const lg = buildArgs({ mode: MODES.find(m => m.id === 'ffa'), map: 'aerowalk', bots: 2, skill: 3, variant: 'lg', extra: '' });
+  eq(/\+set g_vampiricDamage 1/.test(lg.split(' +map ')[1]), 'lg 保持 +set 写法不变');
 }
 
 const ffa = MODES.find(m => m.id === 'ffa');

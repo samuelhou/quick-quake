@@ -1,5 +1,32 @@
 # 变更记录
 
+## 1.4.17 — Instagib 的 bot 准度按难度走
+
+`INSTAGIB` 下一枪死，但 bot 的瞄准还按原样打折（`bot_instaGibAimSkill` 默认 `0.4`），结果是难度标的越高越像慢靶子。这一版把准度接上难度。
+
+- 引擎里确实有 `bot_instaGibAimSkill`：三份游戏库（`qagamex64.so` / `qagamei386.so` / `qagamex86.dll`）各命中一次，注册表里紧跟默认串 `0.4`，实机读回也是 `default:"0.4"`。
+- 映射按难度 1–5 档线性给：`0.2` / `0.4` / `0.6` / `0.8` / `1.0`。斜率 0.2，2 档正好压在引擎默认值上，改到中间档不改变原有手感。
+- 难度那排 chip 右侧的注释跟着变：选中 `INSTAGIB` 时不再写 `3 · Hurt Me Plenty`，改写真正落进命令行的 `bot_instaGibAimSkill 0.6`，改难度即刷新；换回其它变体立刻回难度名。键名保持引擎原样的大小写，方便照着搜；值写一位小数，跟命令行里那串字面完全一致。
+- **只在 `INSTAGIB` 写**。`LG DUEL` 不受这个 cvar 影响，而它的 Arguments 只剩 4 个字符，写一条就超；其它变体同理不写。不写等于用引擎默认 `0.4`，不需要显式「重置」。
+- 为了腾出这 26 个字符，`INSTAGIB` 的玩法块在 `+map` 之后改用裸 cvar 命令（`+g_instagib 1`），15 条各省 4 个字符共 60，最坏值从 1004 落到 970。`LG DUEL` / `DEFAULT` 保持 `+set` 不变——它们不差这点长度，少改一处少一分风险。
+- `+map` **之前**那一遍（`PRE_KEEP` 五条）必须是 `+set`，裸写在那里无效：game 模块还没加载，`g_instagib` 这类 cvar 尚未注册，裸写会被当未知命令丢掉。
+- 准度那条排在 `+bot_thinktime` 之后、第一条 `+addbot` 之前：bot 出生那一刻就按它走。
+
+- 排障文档补一条实测撞出来的坑：**Steam 会把命令行里所有 `+` 开头的 token 当自己的控制台命令执行**，附加参数里手打 `+quit` 退掉的是 Steam 自己，游戏压根没起来。工具生成的 `+set` / `g_*` / `bot_*` 它都不认识，只在 Steam 日志里刷 `command not found`，不影响透传。
+
+**实测**：本机直接带参数启动 QL，控制台回显落在 `error.log`，四条一次读完——
+
+```
+"g_instaGib" is:"1"            default:"0"      ← +g_instagib 1（裸写，+map 之后）
+"bot_challenge" is:"1"         default:"0"      ← +bot_challenge 1（1.4.16 的裸写，这次一并验证）
+"bot_instaGibAimSkill" is:"0.2" default:"0.4"   ← +bot_instaGibAimSkill 0.2（默认值当场确认）
+"timelimit" is:"15"            default:"0"      ← 对照组 +set timelimit 15
+```
+
+裸写没有一条报 `Unknown command`，回退路径成立。顺带确认 `bot_challenge` 的引擎默认是 `0`（界面上默认给 `1` 是有意为之）。
+
+`node tools/test-args.js` 12 模式 × 3 变体全过，新增三条结构断言：`+map` 前必须是 `+set`、`+map` 后 `insta` 必须是裸写、`lg` 保持 `+set`；最坏 Arguments 1019 字符（`ft/lg`，15 bot，上限 1023），`insta` 968。`node tools/test-dom.js` 全过。界面无改动。
+
 ## 1.4.16 — 高级设置补上两条 bot 属性
 
 高级设置里原来能调 bot 的只有数量和难度，`bot_challenge` 与 `bot_thinktime` 这两个直接决定「bot 有多难缠」的开关没有入口。

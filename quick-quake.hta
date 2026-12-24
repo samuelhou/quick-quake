@@ -13,7 +13,7 @@
     singleinstance="yes"
     minimizebutton="no"
     maximizebutton="no"
-    version="1.4.16"
+    version="1.4.17"
 />
 
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -794,8 +794,17 @@ var BOT_NAMES = [
 ];
 
 var SKILL_LABEL = ["", "I Can Win", "Bring It On", "Hurt Me Plenty", "Hardcore", "Nightmare"];
+// instagib 下 bot 准度按难度线性给：2 档压在引擎默认 0.4 上，斜率 0.2。
+// 写成一位小数是为了命令行与界面上的注释长得一样，引擎 atof 认 "1.0"。
+var AIM_INSTA = ["0.2", "0.4", "0.6", "0.8", "1.0"];
+function aimSkill(sk) {
+    var v = parseInt(sk, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > 5) v = 5;
+    return AIM_INSTA[v - 1];
+}
 
-var VERSION = "1.4.16";
+var VERSION = "1.4.17";
 var VARIANT = "def";            // def | lg | insta
 var CHAL = 1;                   // bot_challenge：1 = 瞄得更准，默认开
 var THINK = 100;                // bot_thinktime：两个 AI 帧之间的毫秒数，100 是引擎默认
@@ -1341,8 +1350,16 @@ function onSkill() {
         var el = $("chip_" + i);
         if (el) el.className = (i === v) ? "chip on" : "chip";
     }
-    $("skillTxt").innerHTML = v + " · " + SKILL_LABEL[v];
+    paintSkillRt(v);
     updatePreview();
+}
+
+// 难度右侧那行注释：instagib 下没有「I Can Win」这种说法可用，直接摊开真正写进
+// 命令行的键与值，改了难度就跟着变；其它变体照旧显示难度名。
+function paintSkillRt(v) {
+    $("skillTxt").innerHTML = (VARIANT === "insta")
+        ? "bot_instaGibAimSkill " + aimSkill(v)
+        : v + " · " + SKILL_LABEL[v];
 }
 
 function setVar(v) {
@@ -1353,6 +1370,7 @@ function setVar(v) {
         if (el) el.className = (k === v) ? "chip on" : "chip";
     }
     $("varHint").innerHTML = VAR_HINT[v];
+    paintSkillRt(parseInt($("skill").value, 10) || 3);
     if (!nameDirty) $("name").value = defaultName();
     updatePreview();
 }
@@ -2888,13 +2906,27 @@ function buildArgs(o) {
 
     a.push("+map " + o.map + " " + o.mode.id);
 
-    for (var p = 0; p < blk.length; p++) a.push(blk[p]);
+    // 这一遍的写法按变体分两种，不是风格问题，是字符预算和引擎时序两件事：
+    //   insta —— 裸 cvar 命令（`+g_instagib 1`），15 条各省 4 个字符，共 60；
+    //            裸写成立的前提是 cvar 已经存在，+map 之后 game 模块已注册完，
+    //            控制台回退路径会把它当赋值执行（2026-12-24 实机 condump 读过回显）。
+    //   其它 —— 保持 +set。它们不需要这 60 个字符，少改一处少一分风险。
+    // 不管哪种写法，+map 之前那一遍（PRE_KEEP）必须是 +set：那时 cvar 还不存在。
+    for (var p = 0; p < blk.length; p++) {
+        a.push(o.variant === "insta" ? "+" + blk[p].substring(5) : blk[p]);
+    }
 
     // bot 属性：两条走裸 cvar 命令（`+bot_challenge 1` 与 `+set bot_challenge 1` 等价，
     // 控制台本来就是这么敲的），比 +set 写法省 8 个字符——15 bot 的 LG 组合只剩个位数余量。
     // 必须落在 +addbot 之前：bot 出生那一刻就按这两条走，晚一帧第一条命已经打完了。
     a.push("+bot_challenge " + (o.chal === 0 ? 0 : 1));   // 缺省也是开：o.chal 没给就当 1
     a.push("+bot_thinktime " + (isNaN(o.think) ? 100 : o.think));
+
+    // instagib 的 bot 准度：默认 0.4 是「按难度原样打折」，一击必杀下这个折扣太狠，
+    // 按难度做一条线性刻度，1..5 档 -> 0.2 / 0.4 / 0.6 / 0.8 / 1（斜率 0.2，
+    // 2 档正好压在默认值上）。只在 insta 写：LG DUEL 不受这个 cvar 影响，
+    // 而它的 Arguments 只剩 4 个字符，写不进去也不需要写。
+    if (o.variant === "insta") a.push("+bot_instaGibAimSkill " + aimSkill(o.skill));
 
     // 人工覆盖排最后，用户手填的 cvar 要压过上面这一套
     if (o.extra) a.push(o.extra);
