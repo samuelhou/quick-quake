@@ -1,0 +1,5 @@
+# 统一 LF 入库；.hta 必须是 UTF-8 带 BOM + LF（见 DEVELOPMENT「编码铁律」）
+* text=auto eol=lf
+*.hta text eol=lf
+*.png binary
+*.zip binary

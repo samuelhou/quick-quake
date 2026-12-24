@@ -62,7 +62,7 @@ node tools/test-args.js
 # ALL PASS（12 模式 × 3 变体 + 边界）
 
 node tools/test-dom.js
-# 元素 id: 85 个，JS 引用 48 个，onclick 处理函数 28 个，函数定义 160 个
+# 元素 id: 84 个，JS 引用 47 个，onclick 处理函数 28 个，函数定义 159 个
 # ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡 / 关于面板作者不单列 / 显形流程）
 ```
 
@@ -88,12 +88,22 @@ git archive --format=zip --prefix=quick-quake/ v1.3.18 -o quick-quake-1.3.18.zip
 
 版本号只有两处、都由 `bump.sh` 改，界面右上角读的是 `var VERSION`。发版还得手动补：`CHANGELOG` 顶部索引一行 + 新一节、`README` 状态行、`docs/00-索引.md` 的「当前版本」、界面有改动时重抓 `docs/images/` 下的截图。上一版的 zip 归档到 `历史版本/`。
 
+`*.zip` 在 `.gitignore` 里，仓库只放源码；发布包走 GitHub Releases：
+
+```bash
+git push origin main && git push --tags
+gh release create v1.3.18 quick-quake-1.3.18.zip --title v1.3.18 --notes-from-tag
+```
+
+Releases 的附件才是用户下载的东西，`README` 的下载链接指向 `releases/latest`。
+
 ## 目录
 
 ```
 quick-quake/
 ├── quick-quake.hta       # 工具本体，单文件，无依赖
 ├── README.md             # 用户向入口
+├── .gitattributes        # 强制 LF；.hta 不做换行转换
 ├── CHANGELOG.md          # 逐版本变更 + 顶部索引
 ├── LICENSE
 ├── THIRD-PARTY-NOTICES.md

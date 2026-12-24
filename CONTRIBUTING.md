@@ -40,8 +40,9 @@ node tools/test-args.js && node tools/test-dom.js
 ## 提交
 
 - 一个版本一个 commit，`1.3.18: <一句话>`，正文写「为什么」不写「改了哪些行」
-- 不推送维护者的 main、不改已发布的 tag、不动 `历史版本/` 里的旧包
-- 优先给 `git format-patch` 或 PR；能独立应用在最新 `main` 上最好
+- 不直接推 `main`，走 PR；不改已发布的 tag
+- 能用 `git format-patch` 生成独立补丁则更好，要能干净地应用在最新 `main` 上
+- 提交的内容按 [MIT](LICENSE) 授权发布
 - 涉及界面的提交附截图；涉及参数的提交附测试输出原文
 
 ## 不收的改动

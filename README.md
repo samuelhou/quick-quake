@@ -17,7 +17,7 @@ Quake Live 的本地启动器。选模式、选地图、定 bot，一键生成�
 
 ## 用起来
 
-需要 Windows 与已安装的 Quake Live（Steam 版）。把 `quick-quake.hta` 放到任意目录，双击：
+需要 Windows 与已安装的 Quake Live（Steam 版）。从 [Releases](https://github.com/samuelhou/quick-quake/releases) 取最新的 `quick-quake-X.Y.Z.zip`，解压出里面的 `quick-quake.hta`，放到任意目录，双击：
 
 1. 左栏筛地图、选地图
 2. 右栏定模式、变体、bot 数量与难度
@@ -40,6 +40,6 @@ Steam 路径默认 `C:\Program Files (x86)\Steam\steam.exe`，不对就去 `高�
 
 ## 许可
 
-源码公开，保留所有权利；再分发与商用需作者同意，详见 [LICENSE](LICENSE)。第三方商标与资源归属见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
+[MIT](LICENSE)：随便用、改、再分发，保留版权与许可声明即可。
 
-本项目非官方，与 id Software、Valve 无关。
+Quake Live 与 Quake 是 id Software LLC / ZeniMax Media 的商标，Steam 与 Valve 是 Valve Corporation 的商标。本工具非官方，与二者无关，也不打包任何游戏资源；第三方归属见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
