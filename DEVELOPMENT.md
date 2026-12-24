@@ -62,7 +62,7 @@ node tools/test-args.js
 # ALL PASS（12 模式 × 3 变体 + 边界）
 
 node tools/test-dom.js
-# 元素 id: 84 个，JS 引用 47 个，onclick 处理函数 28 个，函数定义 159 个
+# 元素 id: 84 个，JS 引用 47 个，onclick 处理函数 29 个，函数定义 160 个
 # ALL PASS（id / 处理函数 / 版本号 / 启动通道 / 结构平衡 / 关于面板作者不单列 / 显形流程）
 ```
 
