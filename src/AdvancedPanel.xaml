@@ -1,0 +1,125 @@
+<UserControl x:Class="QuickQuake.AdvancedPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <Style x:Key="Parameter" TargetType="Run">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontWeight" Value="Normal"/>
+      <Setter Property="BaselineAlignment" Value="Baseline"/>
+    </Style>
+    <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Width" Value="102"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="7,0"/>
+      <Setter Property="FontSize" Value="12.5"/>
+    </Style>
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Height="34" Margin="0,0,0,6">
+      <TextBlock Style="{StaticResource Label}" Text="{DynamicResource L.Advanced}" FontSize="17"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource Flat}" Width="32" Height="32" Click="DoneClick"
+              ToolTip="{DynamicResource L.Close}" Padding="0" Margin="12,0,0,0">
+        <Grid Width="16" Height="16">
+          <Path Data="M2,2 L14,14 M2,14 L14,2" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Grid>
+      </Button>
+      <Border BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Right"
+              VerticalAlignment="Center" Height="22" Width="36">
+        <TextBlock Text="Esc" Style="{StaticResource Meta}" HorizontalAlignment="Center"/>
+      </Border>
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Bottom" Height="34" Margin="0,10,0,0">
+      <Button Width="122" Content="{DynamicResource L.Reset}" Click="ResetClick" ToolTip="{DynamicResource L.ResetHelp}"/>
+      <Button x:Name="Done" Width="102" Style="{StaticResource Primary}" Content="{DynamicResource L.Done}" HorizontalAlignment="Right" Click="DoneClick"/>
+    </DockPanel>
+    <ScrollViewer x:Name="Scroll" SizeChanged="FitCommand" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=Scroll}" Value="Visible">
+                <Setter Property="Margin" Value="0,0,9,0"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
+        <StackPanel x:Name="Fields" SizeChanged="FitCommand">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="22"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{DynamicResource L.Name}" Style="{StaticResource Label}"/>
+              <TextBox x:Name="Shortcut" Margin="0,6,0,0" Height="32" TextChanged="NameChanged" MaxLength="220" ToolTip="{DynamicResource L.NameHelp}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="{DynamicResource L.Extra}" Style="{StaticResource Label}"/>
+              <Grid Margin="0,6,0,0">
+                <TextBox x:Name="Extra" Height="32" TextChanged="OptionsChanged" MaxLength="30000"/>
+                <TextBlock x:Name="ExtraHint" Text="+set g_…" Style="{StaticResource Meta}" Margin="10,0" IsHitTestVisible="False"/>
+              </Grid>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="FileHint" Style="{StaticResource Meta}" Margin="0,3,0,7"/>
+          <TextBlock Text="{DynamicResource L.Steam}" Style="{StaticResource Label}"/>
+          <DockPanel Margin="0,5,0,8" Height="32">
+            <Button Content="{DynamicResource L.Browse}" Style="{StaticResource Action}" DockPanel.Dock="Right" Click="Browse" Margin="8,0,0,0"/>
+            <TextBox x:Name="Steam" TextChanged="OptionsChanged"/>
+          </DockPanel>
+          <DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource L.Game}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Content="{DynamicResource L.Rescan}" Click="RescanClick" Margin="8,0,0,0"/>
+            <Button x:Name="Extract" DockPanel.Dock="Right" Click="ExtractClick" Content="{DynamicResource L.Previews}" Style="{StaticResource Action}" Width="146"/>
+            <TextBlock x:Name="Stats" Style="{StaticResource Meta}" Margin="12,0"/>
+          </DockPanel>
+          <TextBlock x:Name="Game" Style="{StaticResource Meta}" Margin="0,2,0,8"/>
+          <Border Height="1" Background="{StaticResource Edge}"/>
+          <DockPanel Margin="0,7,0,5">
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource L.Order}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Content="{DynamicResource L.OrderReset}" Click="ResetOrderClick"/>
+            <TextBlock Style="{StaticResource Meta}" Text="{DynamicResource L.OrderHelp}" Margin="12,0"/>
+          </DockPanel>
+          <ItemsControl x:Name="Order" Margin="0,0,-5,0" PreviewMouseLeftButtonDown="DragStart" PreviewMouseMove="DragMove" PreviewKeyDown="MoveKey">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Content="{Binding}" Margin="0,0,5,5" FontSize="12" Padding="2,0" Height="24" AllowDrop="True" DragOver="DragOverBot" DragLeave="DragLeaveBot" Drop="DropBot" Cursor="SizeAll"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid x:Name="BotAttributes" Margin="0,6,0,10" Height="32">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="22"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel>
+              <UniformGrid DockPanel.Dock="Right" Columns="2" Width="105" Margin="6,0,-3,0">
+                <RadioButton x:Name="Off" GroupName="Challenge" Content="0" Checked="OptionsChanged"/>
+                <RadioButton x:Name="On" GroupName="Challenge" Content="1" Checked="OptionsChanged"/>
+              </UniformGrid>
+              <TextBlock x:Name="ChallengeLabel" Style="{StaticResource Label}">
+                <Run Text="{DynamicResource L.Challenge}"/><Run Style="{StaticResource Parameter}" Text="&#x2002;bot_challenge"/>
+              </TextBlock>
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+              <Grid DockPanel.Dock="Right" Width="102">
+                <TextBox x:Name="Think" Padding="6,0,24,0" MaxLength="4" TextChanged="OptionsChanged" LostKeyboardFocus="CommitThink" TextAlignment="Center" ToolTip="0 – 1000 ms"/>
+                <TextBlock Text="ms" Style="{StaticResource Meta}" IsHitTestVisible="False" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+              </Grid>
+              <TextBlock x:Name="ThinkLabel" Style="{StaticResource Label}">
+                <Run Text="{DynamicResource L.Think}"/><Run Style="{StaticResource Parameter}" Text="&#x2002;bot_thinktime"/>
+              </TextBlock>
+            </DockPanel>
+          </Grid>
+          <Border Height="1" Background="{StaticResource Edge}"/>
+          <DockPanel Margin="0,7,0,5">
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource L.Command}"/>
+            <Button Content="{DynamicResource L.Copy}" Style="{StaticResource Action}" DockPanel.Dock="Right" Click="CopyClick"/>
+            <TextBlock x:Name="Length" Style="{StaticResource Meta}" Margin="12,0,0,0"/>
+          </DockPanel>
+        </StackPanel>
+        <Border x:Name="CommandArea" Grid.Row="1" Background="{StaticResource Ground}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="4" Padding="9,6,2,6">
+          <ScrollViewer x:Name="CommandScroll" MinHeight="56" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <TextBlock x:Name="Preview" TextWrapping="Wrap" Foreground="#B3C3D6" FontSize="12" FontFamily="Consolas" Margin="0,0,6,0"/>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

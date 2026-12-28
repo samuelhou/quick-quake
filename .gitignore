@@ -1,0 +1,22 @@
+# Build output and IDE state
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.suo
+*.user
+*.pdb
+*_wpftmp.csproj
+*.exe
+*.zip
+
+# Local matches, preferences and test output
+*.lnk
+quick-quake.fav.txt
+quick-quake.bots.txt
+language.txt
+mapscache/
+smoke/
+*.part
+Thumbs.db
+Desktop.ini

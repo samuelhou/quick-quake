@@ -1,0 +1,40 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>QuickQuake</AssemblyName>
+    <RootNamespace>QuickQuake</RootNamespace>
+    <OutputPath>bin\</OutputPath>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FrameworkPathOverride Condition="Exists('$(MSBuildToolsPath)\WPF\PresentationFramework.dll')">$(MSBuildToolsPath)</FrameworkPathOverride>
+    <ApplicationIcon>quick-quake.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <CodePage>65001</CodePage>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <StartupObject>QuickQuake.App</StartupObject>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Smoke)'=='true'">
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Smoke</AssemblyName>
+    <OutputPath>bin\tests\</OutputPath>
+    <StartupObject>QuickQuake.Smoke</StartupObject>
+    <DefineConstants>SMOKE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/>
+    <Reference Include="System.Core"/>
+    <Reference Include="System.Xaml"/>
+    <Reference Include="System.Xml"/>
+    <Reference Include="System.IO.Compression"/>
+    <Reference Include="System.IO.Compression.FileSystem"/>
+    <Reference Include="WindowsBase"><HintPath>$(MSBuildToolsPath)\WPF\WindowsBase.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="PresentationCore"><HintPath>$(MSBuildToolsPath)\WPF\PresentationCore.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="PresentationFramework"><HintPath>$(MSBuildToolsPath)\WPF\PresentationFramework.dll</HintPath><Private>False</Private></Reference>
+    <Compile Include="*.cs"/>
+    <Compile Include="..\tests\*.cs" Condition="'$(Smoke)'=='true'"/>
+    <Page Include="*.xaml"/>
+    <Resource Include="quick-quake.ico"/>
+    <Resource Include="badge.png"/>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>
